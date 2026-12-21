@@ -50,7 +50,7 @@ Today the checks are by hand. A small check protects the next steps.
 Decisions needed from you: the host and the domain.
 - The site is static, so Amplify, or S3 with CloudFront, both work.
 - Copy `three.module.js` (and the files it imports) into a `vendor/` folder and point the import map to it. Today the import map points to `node_modules`, which is not deployed.
-- Put the project in a git repository. Check that no secret is in the files.
+- The project is in a private git repository (done). Check again that no secret is in the files before you make it public.
 - Check the page at the live URL (the same smoke check from step 1).
 - Optional: a custom domain.
 

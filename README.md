@@ -4,7 +4,7 @@ A one-page CV website for Felipe Sanhueza Celis. The page is a 3D card game tabl
 
 The site is plain HTML and JavaScript. It uses three.js. There is no build step.
 
-The plan and backlog are in `PLAN.md`. The CV text in plain form is in `cv.md`.
+The plan and backlog are in `PLAN.md`. The request history is in `HISTORY.md`. The CV text in plain form is in `cv.md`.
 
 ## Run it
 
@@ -112,4 +112,4 @@ There is no automated test in the project yet. See `PLAN.md`.
 - Mobile and touch layouts are not checked. Touch drag is enabled but not tested.
 - The page needs WebGL. There is no fallback for browsers without it.
 - `node_modules` is in `.gitignore`, and the import map points to it. A deploy needs the three.js file copied into the project first.
-- This folder is not a git repository yet.
+- The code is in the private repo https://github.com/Sanhuezafce/onepage-cv.
