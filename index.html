@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CV · Playmat</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #140828; overflow: hidden; font-family: Georgia, serif; }
+    canvas { display: block; touch-action: none; }
+    #ui { position: fixed; top: 16px; left: 0; right: 0; text-align: center; color: #ff71ce; text-shadow: 0 0 12px #ff71ce, 2px 2px 0 #01cdfe;
+          pointer-events: none; letter-spacing: .08em; }
+    #ui p { margin: 4px 0 0; opacity: .6; font-size: .9rem; }
+  </style>
+  <style>
+    #cycle { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); display: flex; gap: 16px; align-items: center;
+             color: #ff71ce; font-size: 1.1rem; letter-spacing: .1em; }
+    #cycle[hidden] { display: none; }
+    #cycle button { background: #2a1060; color: #01cdfe; border: 2px solid #ff71ce; border-radius: 8px; width: 48px; height: 40px;
+                    font-size: 1.2rem; cursor: pointer; }
+    #cycle button:hover { background: #4a1d8c; }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "./node_modules/three/build/three.module.js" } }
+  </script>
+</head>
+<body>
+  <div id="ui"><p id="hint">Click or drag a card up to play it</p></div>
+  <div id="cycle" hidden><button id="prev" aria-label="Previous">◀</button><span id="cycle-count"></span><button id="next" aria-label="Next">▶</button></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
