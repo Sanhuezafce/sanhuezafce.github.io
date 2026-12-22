@@ -340,7 +340,6 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
 
     statusEl.textContent = parsonsStatus.text;
     statusEl.className = "parsons-status" + (parsonsStatus.ok === true ? " ok" : parsonsStatus.ok === false ? " err" : "");
-    if (activeMode === "parsons") tv.setCustomDraw(drawParsonsOnCRT);
   }
 
   if (parsonsPanel) {
