@@ -122,24 +122,32 @@ async function main() {
     assert.match(afterEn.hint, /Click or drag/i);
     await snap(page, "02-hand-en-1440");
 
-    // 3. Play Book card (Contact) -> 3D Book view + clickable links + page turn, and TV card (Frust) -> TV view
-    const contactIdx = CARDS.findIndex((c) => c.links && c.links.length === 3);
-    const frustIdx = CARDS.findIndex((c) => c.target === "tv");
-    const iticseIdx = CARDS.findIndex((c) => c.target === "left" && c.slot === 1);
+    // 3. Play Book chip (Education) -> enlarged 3D Book view + cycle to Contact chapter (3 links), and TV chip (Programming) -> TV slides
+    const bookIdx = CARDS.findIndex((c) => c.target === "book");
+    const tvIdx = CARDS.findIndex((c) => c.target === "tv");
+    const certIdx = CARDS.findIndex((c) => c.target === "left");
     const galleryIdx = CARDS.findIndex((c) => c.target === "right");
+    assert.equal(CARDS.length, 4, "Hand should have 4 streamlined section chips");
 
-    await page.evaluate((i) => window.__CV__.playCard(i), contactIdx);
+    await page.evaluate((i) => window.__CV__.playCard(i), bookIdx);
     await waitForView(page, "book");
+    await snap(page, "03-book-profile-en");
+    // Cycle to Contact chapter (slot 4: 0->1->2->3->4) and confirm 3 clickable links
+    for (let step = 0; step < 4; step++) {
+      await page.click("#next");
+      await page.waitForTimeout(220);
+    }
     const bookLinks = await page.locator("#links a").count();
     assert.equal(bookLinks, 3, "Contact book chapter should render 3 clickable links");
-    await page.click("#next");
-    await page.waitForTimeout(550);
-    await snap(page, "03-book-profile-en");
     await page.keyboard.press("Escape");
     await waitForView(page, "hand");
 
-    await page.evaluate((i) => window.__CV__.playCard(i), frustIdx);
+    await page.evaluate((i) => window.__CV__.playCard(i), tvIdx);
     await waitForView(page, "tv");
+    assert.equal(await page.locator("#cycle-count").textContent(), "1 / 4", "Programming TV should expose 4 slides");
+    await page.click("#next");
+    await page.waitForTimeout(350);
+    assert.equal(await page.locator("#cycle-count").textContent(), "2 / 4", "TV next button should advance slide");
     await snap(page, "03b-tv-programming-en");
 
     // Esc returns to hand
@@ -147,20 +155,24 @@ async function main() {
     await waitForView(page, "hand");
     assert.equal(await page.locator("#action-bar").isHidden(), true, "action-bar should hide on return");
 
-    // 4. Play Left stand card (ITiCSE 2024, slot 1) -> Left view + ACM link + cycle arrows
-    await page.evaluate((i) => window.__CV__.playCard(i), iticseIdx);
+    // 4. Play Certificates chip -> Left stand (AWS SAA slot 0 -> ArrowRight to ITiCSE 2024 slot 1)
+    await page.evaluate((i) => window.__CV__.playCard(i), certIdx);
     await waitForView(page, "left");
+    assert.equal(await page.locator("#cycle-count").textContent(), `1 / ${CERTIFICATES.length}`);
+    const credlyHref = await page.locator("#links a").first().getAttribute("href");
+    assert.match(credlyHref || "", /credly\.com/, "AWS certificate should link to Credly");
+
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(600);
     assert.equal(await page.locator("#cycle-count").textContent(), `2 / ${CERTIFICATES.length}`);
     const acmHref = await page.locator("#links a").first().getAttribute("href");
     assert.match(acmHref || "", /dl\.acm\.org/, "ITiCSE certificate should link to ACM DL");
     await snap(page, "04-left-iticse-en");
 
-    // ArrowLeft cycles to AWS SAA (slot 0) with Credly link
+    // ArrowLeft back to AWS SAA (slot 0) and switch to ES
     await page.keyboard.press("ArrowLeft");
     await page.waitForTimeout(600);
     assert.equal(await page.locator("#cycle-count").textContent(), `1 / ${CERTIFICATES.length}`);
-    const credlyHref = await page.locator("#links a").first().getAttribute("href");
-    assert.match(credlyHref || "", /credly\.com/, "AWS certificate should link to Credly");
 
     // Switch back to ES while viewing the certificate stand
     await page.click('#lang-toggle button[data-lang="es"]');

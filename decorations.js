@@ -2,7 +2,7 @@
 // Left station: open 3D Synthwave hardcover book (non-programming/academia) + redesigned floating diplomas hovering above it.
 // Right station: rotating neon-wireframe 3D gallery pedestal.
 import * as THREE from "three";
-import { CARDS, CERTIFICATES, GALLERY_ITEMS } from "./cv-data.js";
+import { BOOK_CHAPTERS, CERTIFICATES, GALLERY_ITEMS } from "./cv-data.js";
 import { addNeonEdges } from "./synthwave.js";
 import { FELIPE_ASCII } from "./ascii-portrait.js";
 
@@ -98,104 +98,106 @@ function certTexture({ heading, title, line }) {
 
 // ---------- Open 3D Synthwave Book two-page spread texture ----------
 function bookSpreadTexture(chapter, curLang, pageIdx, total) {
-  const W = 1024, H = 640, cv = document.createElement("canvas");
+  const W = 1536, H = 960, cv = document.createElement("canvas");
   cv.width = W; cv.height = H;
   const g = cv.getContext("2d");
   const loc = chapter[curLang] || chapter.es;
 
-  // Warm physical cream ivory paper with soft central binding gutter shadow (zero neon!)
+  // High-contrast warm ivory paper with soft central binding gutter shadow (zero neon)
   const bg = g.createLinearGradient(0, 0, W, 0);
-  bg.addColorStop(0, "#ede4d1");
-  bg.addColorStop(0.06, "#f7f1e3");
-  bg.addColorStop(0.45, "#f5efe0");
+  bg.addColorStop(0, "#efe6d4");
+  bg.addColorStop(0.05, "#fbf6ea");
+  bg.addColorStop(0.46, "#faf4e6");
   bg.addColorStop(0.495, "#cfc1a6");
   bg.addColorStop(0.5, "#b3a386");
   bg.addColorStop(0.505, "#cfc1a6");
-  bg.addColorStop(0.55, "#f5efe0");
-  bg.addColorStop(0.94, "#f7f1e3");
-  bg.addColorStop(1, "#ede4d1");
+  bg.addColorStop(0.54, "#faf4e6");
+  bg.addColorStop(0.95, "#fbf6ea");
+  bg.addColorStop(1, "#efe6d4");
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
 
-  // Classic understated bookplate double rule in muted warm umber
-  g.strokeStyle = "rgba(105, 82, 58, 0.34)"; g.lineWidth = 2;
-  g.strokeRect(26, 26, W / 2 - 44, H - 52);
-  g.strokeRect(W / 2 + 18, 26, W / 2 - 44, H - 52);
-  g.strokeStyle = "rgba(124, 45, 66, 0.18)"; g.lineWidth = 1;
-  g.strokeRect(34, 34, W / 2 - 60, H - 68);
-  g.strokeRect(W / 2 + 26, 34, W / 2 - 60, H - 68);
+  // Crisp classic bookplate border in warm umber
+  g.strokeStyle = "rgba(105, 82, 58, 0.34)"; g.lineWidth = 3;
+  g.strokeRect(36, 36, W / 2 - 60, H - 72);
+  g.strokeRect(W / 2 + 24, 36, W / 2 - 60, H - 72);
 
-  // ---- LEFT PAGE: Chapter header + title + ASCII portrait (Perfil) or summary ----
-  const lx = 54, lw = W / 2 - 102;
+  // ---- LEFT PAGE: Chapter header + bold title + ASCII portrait (Perfil) or large summary ----
+  const lx = 74, lw = W / 2 - 138;
   g.textBaseline = "top"; g.textAlign = "left";
-  g.fillStyle = "#7c2d42"; g.font = "bold 17px Menlo, Consolas, monospace";
-  g.fillText(`CH. ${String(pageIdx + 1).padStart(2, "0")}  ·  ${curLang === "en" ? "DOSSIER" : "ARCHIVO"}`, lx, 52);
 
-  let ts = 46;
+  // Chapter pill badge
+  g.fillStyle = "rgba(124, 45, 66, 0.12)";
+  g.fillRect(lx, 66, 280, 38);
+  g.fillStyle = "#7c2d42"; g.font = "bold 22px Menlo, Consolas, monospace";
+  g.fillText(`CH. ${String(pageIdx + 1).padStart(2, "0")} · ${curLang === "en" ? "DOSSIER" : "ARCHIVO"}`, lx + 14, 74);
+
+  let ts = 66;
   do {
     g.font = `bold ${ts}px Georgia, serif`;
     ts -= 2;
-  } while (g.measureText(loc.title).width > lw && ts > 26);
-  g.fillStyle = "#1d1816"; g.fillText(loc.title, lx, 86);
+  } while (g.measureText(loc.title).width > lw && ts > 36);
+  g.fillStyle = "#161210"; g.fillText(loc.title, lx, 126);
 
-  let ss = 23;
+  let ss = 31;
   do {
-    g.font = `italic ${ss}px Georgia, serif`;
+    g.font = `italic 600 ${ss}px Georgia, serif`;
     ss -= 1;
-  } while (g.measureText(loc.sub).width > lw && ss > 16);
-  g.fillStyle = "#6c3645"; g.fillText(loc.sub, lx, 146);
+  } while (g.measureText(loc.sub).width > lw && ss > 22);
+  g.fillStyle = "#6c2a3c"; g.fillText(loc.sub, lx, 212);
 
-  // Fine warm ink divider rule
-  g.strokeStyle = "rgba(124, 45, 66, 0.4)"; g.lineWidth = 1.5;
-  g.beginPath(); g.moveTo(lx, 186); g.lineTo(lx + lw, 186); g.stroke();
+  // Warm ink divider rule
+  g.strokeStyle = "rgba(124, 45, 66, 0.45)"; g.lineWidth = 2.5;
+  g.beginPath(); g.moveTo(lx, 266); g.lineTo(lx + lw, 266); g.stroke();
 
   if (chapter.es.title === "Perfil") {
-    // Crisp dark-ink ASCII etching on warm cream book page!
+    // Crisp dark-ink ASCII etching on warm cream book page
     const rows = FELIPE_ASCII.length;
     const cols = FELIPE_ASCII[0].length;
-    const fontPx = Math.floor(Math.min(lw / (cols * 0.6), 340 / rows));
+    const fontPx = Math.floor(Math.min(lw / (cols * 0.6), 540 / rows));
     const lineH = fontPx;
-    const startY = 204 + (350 - rows * lineH) / 2 + fontPx * 0.7;
+    const startY = 290 + (540 - rows * lineH) / 2 + fontPx * 0.7;
     g.font = `bold ${fontPx}px Menlo, Consolas, monospace`;
     g.textAlign = "center"; g.textBaseline = "alphabetic";
     for (let r = 0; r < rows; r++) {
-      g.fillStyle = "#26201c";
+      g.fillStyle = "#1c1714";
       g.fillText(FELIPE_ASCII[r], lx + lw / 2, startY + r * lineH);
     }
     g.textAlign = "left"; g.textBaseline = "top";
   } else {
-    g.fillStyle = "#2c2521";
-    g.font = "italic 26px Georgia, serif";
+    g.fillStyle = "#221c18";
+    g.font = "36px Georgia, serif";
     const summaryLines = wrapLines(g, loc.body, lw);
-    summaryLines.forEach((l, i) => g.fillText(l, lx, 222 + i * 38));
+    summaryLines.forEach((l, i) => g.fillText(l, lx, 310 + i * 52));
 
-    // Subtle embossed FSC monogram crest at bottom of left page
-    const cx = lx + lw / 2, cy = 468;
-    g.strokeStyle = "rgba(124, 45, 66, 0.24)"; g.lineWidth = 2;
-    g.beginPath(); g.arc(cx, cy, 46, 0, Math.PI * 2); g.stroke();
-    g.beginPath(); g.arc(cx, cy, 38, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = "rgba(124, 45, 66, 0.28)";
-    g.font = "bold 24px Georgia, serif"; g.textAlign = "center"; g.textBaseline = "middle";
-    g.fillText("FSC", cx, cy + 1);
-    g.textAlign = "left"; g.textBaseline = "top";
+    // Compact chapter navigation hint at bottom of left page
+    g.fillStyle = "rgba(108, 42, 60, 0.72)";
+    g.font = "bold 21px Menlo, Consolas, monospace";
+    g.fillText(
+      curLang === "en"
+        ? `SECTION ${pageIdx + 1} OF ${total} · USE ◀ ▶`
+        : `CAPÍTULO ${pageIdx + 1} DE ${total} · USA ◀ ▶`,
+      lx,
+      H - 134
+    );
   }
 
-  g.fillStyle = "rgba(70, 56, 44, 0.65)"; g.font = "bold 16px Georgia, serif";
-  g.fillText(`${pageIdx * 2 + 1}`, lx, H - 62);
+  g.fillStyle = "rgba(70, 56, 44, 0.75)"; g.font = "bold 22px Georgia, serif";
+  g.fillText(`${pageIdx * 2 + 1}`, lx, H - 84);
 
-  // ---- RIGHT PAGE: Clean dark-ink editorial body text (or structured calling card for Contact) ----
-  const rx = W / 2 + 48, rw = W / 2 - 98;
+  // ---- RIGHT PAGE: Large, scannable dark-ink editorial body text (or calling cards for Contact) ----
+  const rx = W / 2 + 64, rw = W / 2 - 132;
   const isContact = chapter.es.title === "Contacto";
-  g.fillStyle = "#7c2d42"; g.font = "bold 17px Menlo, Consolas, monospace";
+  g.fillStyle = "#7c2d42"; g.font = "bold 23px Menlo, Consolas, monospace";
   g.fillText(
     isContact
       ? (curLang === "en" ? "DIRECT CHANNELS" : "CANALES DIRECTOS")
-      : (curLang === "en" ? "NOTES & DETAILS" : "DETALLE Y TRAYECTORIA"),
+      : (curLang === "en" ? "KEY DETAILS" : "DETALLE Y TRAYECTORIA"),
     rx,
-    52
+    74
   );
 
-  g.strokeStyle = "rgba(105, 82, 58, 0.35)"; g.lineWidth = 1.5;
-  g.beginPath(); g.moveTo(rx, 84); g.lineTo(rx + rw, 84); g.stroke();
+  g.strokeStyle = "rgba(105, 82, 58, 0.42)"; g.lineWidth = 2.5;
+  g.beginPath(); g.moveTo(rx, 118); g.lineTo(rx + rw, 118); g.stroke();
 
   if (isContact) {
     const entries = [
@@ -205,41 +207,70 @@ function bookSpreadTexture(chapter, curLang, pageIdx, total) {
       { k: "LINKEDIN", v: "linkedin.com/in/sanhuezafce" },
     ];
     entries.forEach((row, idx) => {
-      const y = 112 + idx * 96;
-      g.fillStyle = "rgba(124, 45, 66, 0.08)";
-      g.fillRect(rx, y, rw, 78);
+      const y = 158 + idx * 144;
+      g.fillStyle = "rgba(124, 45, 66, 0.09)";
+      g.fillRect(rx, y, rw, 118);
       g.fillStyle = "#7c2d42";
-      g.fillRect(rx, y, 5, 78);
-      g.font = "bold 14px Menlo, Consolas, monospace";
-      g.fillText(row.k, rx + 18, y + 12);
-      g.fillStyle = "#1f1916";
-      g.font = "bold 22px Georgia, serif";
-      g.fillText(row.v, rx + 18, y + 36);
+      g.fillRect(rx, y, 8, 118);
+      g.font = "bold 21px Menlo, Consolas, monospace";
+      g.fillText(row.k, rx + 26, y + 18);
+      g.fillStyle = "#161210";
+      g.font = "bold 33px Georgia, serif";
+      g.fillText(row.v, rx + 26, y + 54);
     });
-    g.fillStyle = "#6c3645";
-    g.font = "italic 18px Georgia, serif";
+    g.fillStyle = "#6c2a3c";
+    g.font = "italic 26px Georgia, serif";
     g.fillText(
       curLang === "en"
         ? "Use the quick-action dock below to open directly."
         : "Usa los botones de abajo para abrir cada enlace.",
       rx,
-      514
+      768
     );
   } else {
-    let bSize = 25, detailLines = [];
-    for (; bSize >= 17; bSize -= 1) {
+    const paragraphs = (loc.detail || loc.body).split("\n").filter((p, idx, arr) => p.trim() || (idx > 0 && arr[idx - 1].trim()));
+    let bSize = 34;
+    let blocks = [];
+    for (; bSize >= 23; bSize -= 1) {
       g.font = `${bSize}px Georgia, serif`;
-      detailLines = wrapLines(g, loc.detail || loc.body, rw);
-      if (detailLines.length * (bSize * 1.44) <= H - 178) break;
+      const lh = Math.round(bSize * 1.42);
+      blocks = [];
+      let totalH = 0;
+      for (const p of paragraphs) {
+        if (!p.trim()) {
+          totalH += Math.round(bSize * 0.55);
+          blocks.push({ gap: Math.round(bSize * 0.55) });
+          continue;
+        }
+        const isBullet = p.trim().startsWith("•");
+        const padX = isBullet ? 20 : 0;
+        const wrapped = wrapLines(g, p.trim(), rw - padX - 8);
+        const bh = wrapped.length * lh + (isBullet ? 18 : 6);
+        blocks.push({ isBullet, lines: wrapped, lh, bh });
+        totalH += bh + 12;
+      }
+      if (totalH <= H - 230) break;
     }
-    const lh = Math.round(bSize * 1.44);
-    g.fillStyle = "#221d1a";
-    detailLines.forEach((l, i) => g.fillText(l, rx, 108 + i * lh));
+
+    let cy = 152;
+    g.font = `${bSize}px Georgia, serif`;
+    for (const blk of blocks) {
+      if (blk.gap) { cy += blk.gap; continue; }
+      if (blk.isBullet) {
+        g.fillStyle = "rgba(124, 45, 66, 0.065)";
+        g.fillRect(rx, cy - 6, rw, blk.bh);
+        g.fillStyle = "#7c2d42";
+        g.fillRect(rx, cy - 6, 5, blk.bh);
+      }
+      g.fillStyle = "#181310";
+      blk.lines.forEach((l, i) => g.fillText(l, rx + (blk.isBullet ? 20 : 0), cy + 4 + i * blk.lh));
+      cy += blk.bh + 12;
+    }
   }
 
-  g.fillStyle = "rgba(70, 56, 44, 0.65)"; g.font = "bold 16px Georgia, serif";
+  g.fillStyle = "rgba(70, 56, 44, 0.75)"; g.font = "bold 22px Georgia, serif";
   g.textAlign = "right";
-  g.fillText(`${pageIdx * 2 + 2} / ${total * 2}`, rx + rw, H - 62);
+  g.fillText(`${pageIdx * 2 + 2} / ${total * 2}`, rx + rw, H - 84);
 
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
@@ -267,46 +298,46 @@ export function academicStation(certItems, bookChapters, initialLang = "es") {
   collar.position.y = 0.58;
   group.add(base, stem, collar);
 
-  // Open Physical Hardcover Book (oxblood cloth cover + cream ivory pages + ribbon bookmark)
+  // Enlarged Open Physical Hardcover Book (oxblood cloth cover + cream ivory pages + ribbon bookmark)
   const bookGroup = new THREE.Group();
-  bookGroup.position.set(0, 1.68, 0.22);
-  bookGroup.rotation.x = -0.34;
+  bookGroup.position.set(0, 1.92, 0.25);
+  bookGroup.rotation.x = -0.25;
 
-  const cover = new THREE.Mesh(new THREE.BoxGeometry(4.42, 2.78, 0.14), coverMat);
-  const spine = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.82, 0.2), coverMat);
+  const cover = new THREE.Mesh(new THREE.BoxGeometry(5.55, 3.55, 0.16), coverMat);
+  const spine = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.60, 0.22), coverMat);
   spine.position.z = -0.02;
 
-  const pageBlock = new THREE.Mesh(new THREE.BoxGeometry(4.18, 2.58, 0.15), pageMat);
-  pageBlock.position.z = 0.12;
+  const pageBlock = new THREE.Mesh(new THREE.BoxGeometry(5.30, 3.34, 0.17), pageMat);
+  pageBlock.position.z = 0.13;
 
   // Satin burgundy ribbon bookmark peeking below the spine
   const ribbon = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.14, 0.55),
+    new THREE.PlaneGeometry(0.16, 0.62),
     new THREE.MeshBasicMaterial({ color: 0x8f223d, side: THREE.DoubleSide })
   );
-  ribbon.position.set(0.08, -1.52, 0.16);
+  ribbon.position.set(0.10, -1.94, 0.17);
   ribbon.rotation.z = 0.08;
 
   const spreadMat = new THREE.MeshBasicMaterial({ map: bookTextures[0] });
-  const spreadPlane = new THREE.Mesh(new THREE.PlaneGeometry(4.12, 2.52), spreadMat);
-  spreadPlane.position.z = 0.205;
+  const spreadPlane = new THREE.Mesh(new THREE.PlaneGeometry(5.22, 3.26), spreadMat);
+  spreadPlane.position.z = 0.225;
 
   // Animated 3D turning cream paper leaf hinged along the spine
   const turnPivot = new THREE.Group();
-  turnPivot.position.set(0, 0, 0.22);
+  turnPivot.position.set(0, 0, 0.24);
   turnPivot.visible = false;
-  const leafGeo = new THREE.PlaneGeometry(2.04, 2.5);
-  leafGeo.translate(1.02, 0, 0);
+  const leafGeo = new THREE.PlaneGeometry(2.58, 3.24);
+  leafGeo.translate(1.29, 0, 0);
   const leafMesh = new THREE.Mesh(
     leafGeo,
-    new THREE.MeshBasicMaterial({ color: 0xf2ead7, side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ color: 0xf7f1e3, side: THREE.DoubleSide })
   );
   turnPivot.add(leafMesh);
 
   bookGroup.add(cover, spine, pageBlock, ribbon, spreadPlane, turnPivot);
   group.add(bookGroup);
 
-  // Calmer Floating Diplomas hovering gracefully above the open book (matte brass frame)
+  // Calmer Floating Diplomas hovering gracefully above the enlarged book (matte brass frame)
   const frame = new THREE.Mesh(new THREE.BoxGeometry(3.45, 2.45, 0.14), dark);
   addNeonEdges(frame, 0xd8b25a, 0.72);
   const paper = new THREE.Mesh(
@@ -323,7 +354,7 @@ export function academicStation(certItems, bookChapters, initialLang = "es") {
   });
   board.add(frame, paper);
   board.rotation.x = -0.08;
-  const BASE_Y = 4.65;
+  const BASE_Y = 5.25;
   board.position.set(0, BASE_Y, -0.2);
   group.add(board);
 
@@ -1054,31 +1085,10 @@ export function gallery(pieces, items, initialLang = "es") {
   return group;
 }
 
-const HOBBIES_CHAPTER = {
-  style: "creative",
-  rank: "06",
-  suit: "UB",
-  target: "book",
-  es: {
-    title: "Hobbies · Dimir {U/B}",
-    sub: "Magic: The Gathering · Próximamente fotos",
-    body: "Espacio reservado para fotos e historias personales — guiño a Magic: The Gathering y la Casa Dimir (Azul/Negro).",
-    detail: "Sección en preparación para sumar fotos personales.\n\nMientras tanto, un guiño a Magic: The Gathering y los colores Dimir {U/B} (Azul/Negro — estrategia, información y control). También puedes ver la moneda 3D flotante del Sello Dimir en la Galería 3D a la derecha.",
-  },
-  en: {
-    title: "Hobbies · Dimir {U/B}",
-    sub: "Magic: The Gathering · Photos coming soon",
-    body: "Placeholder reserved for personal photos & stories — with a nod to Magic: The Gathering and House Dimir (Blue/Black).",
-    detail: "Section on standby for personal photos.\n\nIn the meantime, a nod to Magic: The Gathering and Dimir {U/B} colors (Blue/Black — strategy, knowledge, and control). Check out the floating 3D Dimir Signet / {U/B} mana coin in the 3D Gallery on the right.",
-  },
-};
-
-const BOOK_CHAPTERS = [...CARDS.filter((c) => c.target === "book"), HOBBIES_CHAPTER];
-
 // Where each decoration sits on the table. x < 0 is left, x > 0 is right.
 // turn = 0.82 angles the camera outward so the wider TV stays completely out of frame on wide screens.
 export const DECORATIONS = [
-  { id: "left", x: -10.3, z: 0, turn: 0.82, focusY: 3.55, dist: 3.0, bookFocusY: 1.28, bookDist: 3.75,
+  { id: "left", x: -10.3, z: 0, turn: 0.82, focusY: 3.98, dist: 3.0, bookFocusY: 1.44, bookDist: 3.55,
     make: (lang) => academicStation(CERTIFICATES, BOOK_CHAPTERS, lang) },
   { id: "right", x: 10.3, z: 0, turn: 0.82, focusY: 1.42, dist: 3.85,
     make: (lang) => gallery(PLACEHOLDER_PIECES, GALLERY_ITEMS, lang) },

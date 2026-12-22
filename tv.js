@@ -530,7 +530,14 @@ export function createTV(profile, ui, initialLang = "es") {
   }
 
   let customDraw = null;
-  function setCustomDraw(fn) {
+  let customAnimated = false;
+  let lastCustomDrawT = -1;
+  let crtUploads = 0;
+  function markTexDirty() {
+    tex.needsUpdate = true;
+    crtUploads++;
+  }
+  function setCustomDraw(fn, { animated = true } = {}) {
     qrState = null;
     if (fn && activeHolo >= 0) {
       activeHolo = -1;
@@ -539,9 +546,13 @@ export function createTV(profile, ui, initialLang = "es") {
       figButtons.forEach((b) => { b.position.z = 1.92; });
     }
     customDraw = fn;
+    customAnimated = Boolean(fn && animated);
+    lastCustomDrawT = -1;
     if (fn) {
-      fn(g, W, H, performance.now() / 1000);
-      tex.needsUpdate = true;
+      const now = performance.now() / 1000;
+      fn(g, W, H, now);
+      lastCustomDrawT = now;
+      markTexDirty();
     } else {
       redrawCurrentScreen();
     }
@@ -549,6 +560,7 @@ export function createTV(profile, ui, initialLang = "es") {
   function clearCustomDraw() {
     if (!customDraw) return;
     customDraw = null;
+    customAnimated = false;
     redrawCurrentScreen();
   }
 
@@ -558,8 +570,8 @@ export function createTV(profile, ui, initialLang = "es") {
   ];
   function getScreenRect(camera) {
     screen.updateWorldMatrix(true, false);
-    const hw = screen.geometry.parameters.width / 2;
-    const hh = screen.geometry.parameters.height / 2;
+    const hw = screen.geometry.parameters.width / 2 + 0.08;
+    const hh = screen.geometry.parameters.height / 2 + 0.05;
     _scrCorners[0].set(-hw,  hh, 0);
     _scrCorners[1].set( hw,  hh, 0);
     _scrCorners[2].set(-hw, -hh, 0);
@@ -604,6 +616,7 @@ export function createTV(profile, ui, initialLang = "es") {
     setCustomDraw,
     clearCustomDraw,
     isCustomMode: () => Boolean(customDraw),
+    getUploadCount: () => crtUploads,
     getScreenRect,
     spinKnob,
     getWaveFormula: () => WAVE_FORMULAS[waveMode],
@@ -632,9 +645,10 @@ export function createTV(profile, ui, initialLang = "es") {
       redrawCurrentScreen();
     },
     update(now, audioBands = null) {
-      if (customDraw && crtResetT < 0) {
+      if (customDraw && customAnimated && crtResetT < 0 && now - lastCustomDrawT >= 0.066) {
         customDraw(g, W, H, now);
-        tex.needsUpdate = true;
+        lastCustomDrawT = now;
+        markTexDirty();
       }
       // Smoothly rotate TV knobs + spin any projected holographic 3D figure inside the TV
       knobGroups.forEach((k) => {

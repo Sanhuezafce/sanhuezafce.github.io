@@ -1,7 +1,7 @@
 // 3D playmat CV. Each CV entry is a card in your hand.
 // Click or drag a card up: it flies onto the mat and the camera focuses on the TV, certificate stand, or 3D gallery.
 import * as THREE from "three";
-import { CARDS, DIORAMA_MATH_STOPS, PROFILE, UI } from "./cv-data.js";
+import { BOOK_CHAPTERS, CARDS, DIORAMA_MATH_STOPS, PROFILE, TV_SLIDES, UI } from "./cv-data.js";
 import { DECORATIONS } from "./decorations.js";
 import { createTV } from "./tv.js";
 import { createTraces } from "./traces.js";
@@ -224,8 +224,8 @@ function syncResponsiveCamera() {
   const n = new THREE.Vector3(Math.sin(leftObj.rotation.y), 0, Math.cos(leftObj.rotation.y));
   const leftDist = Math.max(leftD.dist, 1.55 / safeHalfTanX);
   VIEW_LEFT.pos.copy(VIEW_LEFT.look).addScaledVector(n, leftDist).add(new THREE.Vector3(0, 0.22, 0));
-  const bookDist = Math.max(leftD.bookDist, 1.95 / safeHalfTanX);
-  const bookElev = 1.32 * (bookDist / leftD.bookDist);
+  const bookDist = Math.max(leftD.bookDist, 2.35 / safeHalfTanX);
+  const bookElev = 0.92 * (bookDist / leftD.bookDist);
   VIEW_BOOK.pos.copy(VIEW_BOOK.look).addScaledVector(n, bookDist).add(new THREE.Vector3(0, bookElev, 0));
 }
 syncResponsiveCamera();
@@ -249,6 +249,7 @@ const MATH_STOP_VIEWS = {
   overview:  OVERVIEW_VIEW,
 };
 let rightTourIndex = 0;
+let tvSlideIndex = 0;
 let view = VIEW_HAND;
 const camPos = VIEW_HAND.pos.clone(), camLook = VIEW_HAND.look.clone();
 
@@ -260,7 +261,7 @@ function handGap() {
   const visH = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const visW = visH * camera.aspect;
   const maxSpan = Math.max(3.2, visW * 0.86 - CARD_W * 1.15);
-  return Math.min(1.06, maxSpan / Math.max(CARDS.length - 1, 1));
+  return Math.min(2.15, maxSpan / Math.max(CARDS.length - 1, 1));
 }
 const chipEdgeMat = new THREE.MeshStandardMaterial({ color: 0x181c24, roughness: 0.65, metalness: 0.25 });
 const chipBackMat = new THREE.MeshStandardMaterial({ color: 0x13161e, roughness: 0.72, metalness: 0.2 });
@@ -273,22 +274,30 @@ const cards = CARDS.map((data, i) => {
   return mesh;
 });
 
+const _handPos = new THREE.Vector3();
+const _handEuler = new THREE.Euler();
+const _handQuat = new THREE.Quaternion();
+const _handOut = { pos: _handPos, q: _handQuat, scale: 1 };
+const _dragQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.2, 0, 0));
 function handPose(i, hover) {
   const t = i - mid;
-  const pos = new THREE.Vector3(
+  _handPos.set(
     t * handGap() * (hover ? 0.86 : 1),
     2.85 + (hover ? 1.15 : 0) - Math.abs(t) * 0.1,
     5.4 + Math.abs(t) * 0.09 + i * 0.06 + (hover ? 1.75 : 0)
   );
-  const q = new THREE.Quaternion().setFromEuler(
-    new THREE.Euler(hover ? -0.16 : -0.5, 0, hover ? 0 : -t * 0.075)
-  );
-  return { pos, q, scale: hover ? 1.42 : 1 };
+  _handEuler.set(hover ? -0.16 : -0.5, 0, hover ? 0 : -t * 0.075);
+  _handQuat.setFromEuler(_handEuler);
+  _handOut.scale = hover ? 1.42 : 1;
+  return _handOut;
 }
+const _playedPose = {
+  pos: new THREE.Vector3(0, 0.135, CELL_Z),
+  q: new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)),
+  scale: PLAYED_SCALE,
+};
 function playedPose() {
-  // Chip lands flat and parallel inside the recessed table reader bay!
-  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
-  return { pos: new THREE.Vector3(0, 0.135, CELL_Z), q, scale: PLAYED_SCALE };
+  return _playedPose;
 }
 cards.forEach((m, i) => { const p = handPose(i, false); m.position.copy(p.pos); m.quaternion.copy(p.q); });
 
@@ -615,7 +624,7 @@ function syncActionBar() {
     captionEl.hidden = !meta.caption;
     renderLinks(meta.links);
     // Offer playable 2-column Parsons Problem TV demo on Thesis & Teaching chapters
-    if (b.index === 1 || b.index === 2) {
+    if (BOOK_CHAPTERS[b.index]?.parsonsChapter) {
       const pBtn = document.createElement("button");
       pBtn.type = "button";
       pBtn.className = "neon-btn";
@@ -657,16 +666,39 @@ function syncActionBar() {
       captionEl.hidden = false;
       renderLinks([]);
     }
+    // Quick-launch buttons for playable TV demos inside the DEMO section
+    const pBtn = document.createElement("button");
+    pBtn.type = "button";
+    pBtn.className = "neon-btn";
+    pBtn.textContent = lang === "es" ? "🧩 Parsons (TV)" : "🧩 Parsons (TV)";
+    pBtn.addEventListener("click", () => tvApps.openParsons());
+    const cBtn = document.createElement("button");
+    cBtn.type = "button";
+    cBtn.className = "neon-btn";
+    cBtn.textContent = ">_ CLI (TV)";
+    cBtn.addEventListener("click", () => tvApps.openCli());
+    linksEl.append(pBtn, cBtn);
+    linksEl.hidden = false;
     actionBar.hidden = false;
     syncFormulaPlaque();
     return;
   }
   if (target === "tv" && view === VIEW_TV) {
-    const card = CARDS[played.userData.i];
-    cycleUI.hidden = true;
-    captionEl.hidden = true;
-    const links = (card.links || []).map((l) => ({ url: l.url, label: l.label[lang] || l.label.es }));
+    const slide = TV_SLIDES[tvSlideIndex] || TV_SLIDES[0];
+    cycleCount.textContent = `${tvSlideIndex + 1} / ${TV_SLIDES.length}`;
+    cycleUI.hidden = false;
+    const loc = slide[lang] || slide.es;
+    captionEl.textContent = `${loc.title} · ${loc.sub}`;
+    captionEl.hidden = false;
+    const links = (slide.links || []).map((l) => ({ url: l.url, label: l.label[lang] || l.label.es }));
     renderLinks(links);
+    const cBtn = document.createElement("button");
+    cBtn.type = "button";
+    cBtn.className = "neon-btn";
+    cBtn.textContent = ">_ CLI";
+    cBtn.addEventListener("click", () => tvApps.openCli());
+    linksEl.appendChild(cBtn);
+    linksEl.hidden = false;
     actionBar.hidden = false;
     syncFormulaPlaque();
   }
@@ -736,6 +768,13 @@ function applyRightTourView() {
 }
 
 function cycleBy(dir) {
+  if (target === "tv") {
+    tvSlideIndex = (tvSlideIndex + dir + TV_SLIDES.length) % TV_SLIDES.length;
+    tv.turnOn(performance.now() / 1000, TV_SLIDES[tvSlideIndex], tvSlideIndex);
+    syncActionBar();
+    remoteHost?.broadcast();
+    return;
+  }
   if (target === "book") {
     decorById.left.userData.book.cycle(dir);
     syncActionBar();
@@ -786,7 +825,11 @@ function updateSeq(now) {
   }
   if (e > 0.4 && view === VIEW_TOP) view = VIEW_MID;
   traces.update(Math.min(Math.max((e - 0.32) / 0.68, 0), 1));
-  if (e > 1.1 && !tvIsOn) { tvIsOn = true; tv.turnOn(now, CARDS[played.userData.i], played.userData.i); }
+  if (e > 1.1 && !tvIsOn) {
+    tvIsOn = true;
+    tvSlideIndex = 0;
+    tv.turnOn(now, TV_SLIDES[tvSlideIndex], tvSlideIndex);
+  }
   if (e > 1.6 && view === VIEW_MID) {
     view = VIEW_TV;
     syncActionBar();
@@ -927,7 +970,7 @@ addEventListener("wheel", (e) => {
 }, { passive: false });
 addEventListener("keydown", (e) => {
   if (e.key === "Escape" && (played || qrViewActive || tvApps?.isActive())) back();
-  if (played && (target === "left" || target === "right" || target === "book")) {
+  if (played && (target === "tv" || target === "left" || target === "right" || target === "book") && !tvApps?.isActive()) {
     if (e.key === "ArrowRight") cycleBy(1);
     if (e.key === "ArrowLeft") cycleBy(-1);
   }
@@ -986,8 +1029,8 @@ function getRemoteSnapshot() {
     view: view === VIEW_HAND ? "hand" : view === VIEW_TV ? "tv" : view === VIEW_LEFT ? "left"
       : view === VIEW_BOOK ? "book"
       : view === VIEW_RIGHT || Object.values(MATH_STOP_VIEWS).includes(view) ? "right" : "transition",
-    cycleIndex: target === "right" ? rightTourIndex : target === "book" ? decorById.left.userData.book.index : (target && decorById[target] ? decorById[target].userData.index : null),
-    cycleCount: target === "right" ? totalRight : target === "book" ? decorById.left.userData.book.count : (target && decorById[target] ? decorById[target].userData.count : null),
+    cycleIndex: target === "tv" ? tvSlideIndex : target === "right" ? rightTourIndex : target === "book" ? decorById.left.userData.book.index : (target && decorById[target] ? decorById[target].userData.index : null),
+    cycleCount: target === "tv" ? TV_SLIDES.length : target === "right" ? totalRight : target === "book" ? decorById.left.userData.book.count : (target && decorById[target] ? decorById[target].userData.count : null),
     leftMountain: backdrop.getSideFormula("left").id,
     leftMountainName: backdrop.getSideFormula("left").name[lang] || backdrop.getSideFormula("left").name.es,
     rightMountain: backdrop.getSideFormula("right").id,
@@ -1015,7 +1058,7 @@ function handleRemoteCmd(msg) {
   } else if (msg.action === "tvControl" && msg.ctrl) {
     activateTVControl(msg.ctrl);
   } else if (msg.action === "cycle") {
-    if (played && (target === "left" || target === "right" || target === "book")) cycleBy(msg.delta || 1);
+    if (played && (target === "tv" || target === "left" || target === "right" || target === "book")) cycleBy(msg.delta || 1);
   } else if (msg.action === "cycleFormula") {
     if (played && target === "right" && formulaPlaque && !formulaPlaque.hidden) {
       formulaPlaque.click();
@@ -1146,8 +1189,8 @@ window.__CV__ = {
     view: view === VIEW_HAND ? "hand" : view === VIEW_TV ? "tv" : view === VIEW_LEFT ? "left"
       : view === VIEW_BOOK ? "book"
       : view === VIEW_RIGHT || Object.values(MATH_STOP_VIEWS).includes(view) ? "right" : "transition",
-    cycleIndex: target === "book" ? decorById.left.userData.book.index : (target && decorById[target] ? decorById[target].userData.index : null),
-    cycleCount: target === "book" ? decorById.left.userData.book.count : (target && decorById[target] ? decorById[target].userData.count : null),
+    cycleIndex: target === "tv" ? tvSlideIndex : target === "book" ? decorById.left.userData.book.index : (target && decorById[target] ? decorById[target].userData.index : null),
+    cycleCount: target === "tv" ? TV_SLIDES.length : target === "book" ? decorById.left.userData.book.count : (target && decorById[target] ? decorById[target].userData.count : null),
     leftMountain: backdrop.getSideFormula("left").id,
     rightMountain: backdrop.getSideFormula("right").id,
     waveFormula: tv.getWaveFormula().id,
@@ -1169,6 +1212,11 @@ window.__CV__ = {
   openCli: () => tvApps.openCli(),
   runCliCommand: (cmd) => tvApps.runCliCommand(cmd),
   closeTVApps: () => tvApps.closeAll(),
+  getPerfInfo: () => ({
+    calls: renderer.info.render.calls,
+    triangles: renderer.info.render.triangles,
+    crtUploads: tv.getUploadCount(),
+  }),
 };
 
 // ---------- Loop ----------
@@ -1195,7 +1243,7 @@ function tick() {
     const dragged = drag && drag.moved && drag.m === m;
     const isHovered = m.userData.hover && !drag && !played;
     const p = m === played ? playedPose()
-      : dragged ? { pos: drag.point, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.2, 0, 0)), scale: drag.armed ? 1.4 : 1.2 }
+      : dragged ? { pos: drag.point, q: _dragQuat, scale: drag.armed ? 1.4 : 1.2 }
       : handPose(i, isHovered);
     m.position.lerp(p.pos, k);
     m.quaternion.slerp(p.q, k);
