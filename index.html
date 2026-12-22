@@ -110,8 +110,10 @@
       box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.75);
       padding: 14px 20px; max-width: min(410px, calc(100vw - 32px));
       font-family: "Times New Roman", "STIX Two Math", "Cambria Math", Georgia, serif;
+      text-align: left;
       cursor: pointer; user-select: none;
     }
+    #formula-plaque:focus-visible { outline: 3px solid #00e5ff; outline-offset: 3px; }
     #formula-plaque[hidden] { display: none; }
     #formula-plaque .plaque-kicker {
       font-family: Menlo, Consolas, monospace;
@@ -242,11 +244,11 @@
     </div>
   </div>
 
-  <div id="formula-plaque" hidden role="region" aria-label="Mathematical formula">
-    <p class="plaque-kicker" id="plaque-kicker"></p>
-    <div class="plaque-math" id="plaque-math"></div>
-    <p class="plaque-sub" id="plaque-sub"></p>
-  </div>
+  <button id="formula-plaque" type="button" hidden aria-label="Switch mathematical formula">
+    <span class="plaque-kicker" id="plaque-kicker" style="display:block"></span>
+    <span class="plaque-math" id="plaque-math"></span>
+    <span class="plaque-sub" id="plaque-sub" style="display:block"></span>
+  </button>
 
   <div id="action-bar" hidden>
     <p id="caption" hidden></p>
