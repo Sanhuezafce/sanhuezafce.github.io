@@ -218,12 +218,44 @@ async function main() {
     assert.equal((await page.evaluate(() => window.__CV__.getState().activeHolo)), -1);
     assert.equal((await page.evaluate(() => window.__CV__.getState().leftMountain)), "gabor", "TV reset should only reset the screen, not mountains");
 
+    // 5c. Phone Remote QR modal & remote command hooks
+    await page.click("#remote-toggle");
+    await page.waitForTimeout(200);
+    assert.equal(await page.locator("#remote-modal").isVisible(), true, "Remote QR modal should open");
+    assert.equal(await page.locator("#remote-qr svg").count(), 1, "QR SVG should be rendered");
+    const remoteUrl = await page.locator("#remote-url").inputValue();
+    assert.match(remoteUrl, /remote\.html#cv-[a-z0-9]{6}$/, "Remote URL should contain room hash");
+    await page.click("#remote-close");
+    assert.equal(await page.locator("#remote-modal").isVisible(), false, "Remote QR modal should close");
+
+    await page.evaluate(() => {
+      window.__CV__.handleRemoteCmd({ action: "jumpOverview" });
+      window.__CV__.handleRemoteCmd({ action: "orbitDelta", dyaw: 0.4, dpitch: 0.1, ddist: -4 });
+    });
+    const afterRemote = await page.evaluate(() => window.__CV__.getState());
+    assert.equal(afterRemote.view, "right", "jumpOverview should enter diorama overview");
+    assert.ok(Math.abs(afterRemote.orbit.yaw - 1.02) < 0.01, "orbitDelta should update yaw");
+    await page.evaluate(() => window.__CV__.handleRemoteCmd({ action: "back" }));
+    await waitForView(page, "hand");
+
     // 6. Mobile viewport (375x667) -> no horizontal scroll
     await page.setViewportSize({ width: 375, height: 667 });
     await page.waitForTimeout(400);
     const overflow375 = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow375, false, "no horizontal scroll at 375px");
     await snap(page, "07-mobile-hand-375");
+
+    // 7. Standalone phone remote UI renders cleanly at 375x667
+    const remotePage = await context.newPage();
+    remotePage.on("pageerror", (e) => errors.push(`remote pageerror: ${e.message}`));
+    await remotePage.setViewportSize({ width: 375, height: 667 });
+    const remoteBase = targetUrl.endsWith("/") ? `${targetUrl}remote.html` : `${targetUrl}/remote.html`;
+    await remotePage.goto(`${remoteBase}#cv-test01`, { waitUntil: "domcontentloaded" });
+    await remotePage.waitForSelector("#cards-grid .card-btn");
+    assert.equal(await remotePage.locator("#cards-grid .card-btn").count(), CARDS.length, "Remote should list all CV cards");
+    assert.equal(await remotePage.locator("#orbit-pad").isVisible(), true, "Remote should show orbit touchpad");
+    assert.equal(await remotePage.locator("#btn-gyro").isVisible(), true, "Remote should show gyro toggle");
+    await remotePage.close();
 
     assert.deepEqual(errors, [], `Unexpected browser errors: ${errors.join("; ")}`);
     console.log("ALL SMOKE CHECKS PASSED");

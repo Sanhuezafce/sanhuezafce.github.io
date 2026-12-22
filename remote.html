@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>CV Remote — Felipe Sanhueza Celis</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b0422'/%3E%3Crect x='5' y='5' width='54' height='54' rx='9' fill='none' stroke='%2300e5ff' stroke-width='4'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='30' font-family='sans-serif' font-weight='bold' fill='%23ff3fd8'%3EFS%3C/text%3E%3C/svg%3E" />
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      background: radial-gradient(circle at 50% -10%, #260b52, #090319 55%, #04010c 100%);
+      color: #f4ecff;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      overscroll-behavior: none;
+    }
+    .shell {
+      max-width: 440px; margin: 0 auto;
+      padding: calc(12px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 12px; border-radius: 12px;
+      background: rgba(14, 6, 38, 0.88);
+      border: 1px solid rgba(0, 229, 255, 0.55);
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.2);
+    }
+    .status {
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: .74rem; font-weight: 700; letter-spacing: .04em;
+      color: #ffe680; display: flex; align-items: center; gap: 6px;
+      min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .status.online { color: #05ffa1; text-shadow: 0 0 10px rgba(5, 255, 161, 0.5); }
+    .status.error { color: #ff5588; }
+    .top-btns { display: flex; gap: 6px; flex-shrink: 0; }
+    .pill {
+      border: 1px solid rgba(0, 229, 255, 0.7);
+      background: rgba(9, 4, 26, 0.9); color: #d6f7ff;
+      border-radius: 999px; padding: 6px 11px;
+      font-family: inherit; font-size: .74rem; font-weight: 700;
+      letter-spacing: .05em; cursor: pointer;
+    }
+    .pill.active {
+      background: linear-gradient(135deg, #ff3fd8, #00e5ff);
+      color: #080218; border-color: transparent;
+    }
+    .panel {
+      background: rgba(12, 5, 34, 0.88);
+      border: 1px solid rgba(255, 63, 216, 0.45);
+      border-radius: 14px; padding: 12px;
+      box-shadow: 0 0 20px rgba(255, 63, 216, 0.14);
+    }
+    .panel-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .kicker {
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: .68rem; font-weight: 700; letter-spacing: .12em;
+      text-transform: uppercase; color: #00e5ff;
+    }
+    .now-badge {
+      font-size: .72rem; color: #ffe680; font-weight: 600;
+      max-width: 60%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .btn {
+      border: 1px solid rgba(0, 229, 255, 0.7);
+      background: linear-gradient(180deg, rgba(24, 12, 62, 0.95), rgba(10, 4, 30, 0.96));
+      color: #f4ecff; border-radius: 10px;
+      padding: 11px 10px; font-family: inherit;
+      font-size: .8rem; font-weight: 700; letter-spacing: .04em;
+      cursor: pointer; user-select: none;
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.18);
+      transition: transform .08s, box-shadow .12s, border-color .12s;
+    }
+    .btn:active { transform: scale(0.95); }
+    .btn.pink { border-color: rgba(255, 63, 216, 0.8); box-shadow: 0 0 12px rgba(255, 63, 216, 0.22); }
+    .btn.mint { border-color: rgba(5, 255, 161, 0.8); color: #c8ffea; }
+    .btn.danger {
+      border-color: #ff4567;
+      background: linear-gradient(180deg, rgba(90, 12, 34, 0.95), rgba(40, 4, 18, 0.96));
+      color: #ffd5dc; box-shadow: 0 0 14px rgba(255, 69, 103, 0.35);
+    }
+    .btn.active-glow {
+      background: linear-gradient(135deg, #00e5ff, #ff3fd8);
+      color: #080218; border-color: #ffffff;
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.65);
+    }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .knob-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 8px; }
+    .knob-sub {
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: .64rem; color: #00e5ff; font-weight: 600;
+      max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .holo-0 { border-color: #00e5ff; color: #9ff6ff; }
+    .holo-1 { border-color: #ff3fd8; color: #ffb8f2; }
+    .holo-2 { border-color: #ffe680; color: #fff4be; }
+    .holo-3 { border-color: #05ffa1; color: #b8ffe4; }
+    .holo-on {
+      box-shadow: 0 0 18px currentColor !important;
+      background: rgba(255, 255, 255, 0.16) !important;
+    }
+
+    #orbit-pad {
+      position: relative; height: 150px; border-radius: 12px;
+      margin-top: 8px;
+      border: 1.5px solid rgba(0, 229, 255, 0.65);
+      background:
+        linear-gradient(rgba(0, 229, 255, 0.12) 1px, transparent 1px) 0 0 / 24px 24px,
+        linear-gradient(90deg, rgba(255, 63, 216, 0.12) 1px, transparent 1px) 0 0 / 24px 24px,
+        radial-gradient(circle at 50% 50%, rgba(28, 12, 68, 0.92), rgba(7, 2, 22, 0.96));
+      touch-action: none;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    #orbit-pad span {
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: .72rem; color: rgba(200, 246, 255, 0.72);
+      pointer-events: none; text-align: center; padding: 0 12px;
+    }
+    .pad-dot {
+      position: absolute; width: 22px; height: 22px; border-radius: 50%;
+      background: radial-gradient(circle, #05ffa1, #00e5ff);
+      box-shadow: 0 0 16px #00e5ff;
+      transform: translate(-50%, -50%);
+      pointer-events: none; opacity: 0; transition: opacity .15s;
+    }
+    .orbit-controls {
+      display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 8px;
+      margin-top: 8px;
+    }
+    .cards-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+    }
+    .card-btn {
+      text-align: left; padding: 9px 10px;
+      display: flex; align-items: center; gap: 7px;
+      font-size: .76rem;
+    }
+    .card-rank {
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: .7rem; color: #ffe680; flex-shrink: 0;
+    }
+    .card-title {
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .card-btn.is-played {
+      border-color: #05ffa1;
+      box-shadow: 0 0 14px rgba(5, 255, 161, 0.45);
+      background: rgba(5, 255, 161, 0.14);
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="topbar">
+      <div id="status" class="status">◌ Connecting…</div>
+      <div class="top-btns">
+        <button id="btn-bgm" class="pill" type="button">♫ BGM</button>
+        <button id="btn-lang" class="pill" type="button">ES / EN</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <span class="kicker" id="lbl-nav">Diorama &amp; Tour</span>
+        <span class="now-badge" id="now-label">Hand</span>
+      </div>
+      <div class="row-4">
+        <button id="btn-prev" class="btn" type="button">◀</button>
+        <button id="btn-next" class="btn" type="button">▶</button>
+        <button id="btn-formula" class="btn pink" type="button">ƒ(x)</button>
+        <button id="btn-back" class="btn" type="button">↩</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <span class="kicker" id="lbl-tv">TV Hardware</span>
+      </div>
+      <div class="row-2" style="margin-bottom:8px;">
+        <button id="btn-knob-l" class="btn knob-btn" type="button">
+          <span id="lbl-knob-l">⟲ Left Knob</span>
+          <span class="knob-sub" id="val-knob-l">Harmonic</span>
+        </button>
+        <button id="btn-knob-r" class="btn knob-btn" type="button">
+          <span id="lbl-knob-r">⟳ Right Knob</span>
+          <span class="knob-sub" id="val-knob-r">Harmonic</span>
+        </button>
+      </div>
+      <div class="row-4" style="margin-bottom:8px;">
+        <button class="btn holo-0" data-holo="0" type="button">3D 01</button>
+        <button class="btn holo-1" data-holo="1" type="button">3D 02</button>
+        <button class="btn holo-2" data-holo="2" type="button">3D 03</button>
+        <button class="btn holo-3" data-holo="3" type="button">3D 04</button>
+      </div>
+      <button id="btn-reset" class="btn danger" type="button" style="width:100%;">⏻ CRT RESET</button>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <span class="kicker" id="lbl-orbit">Sky Overview · Touchpad &amp; Gyro</span>
+      </div>
+      <div class="orbit-controls">
+        <button id="btn-overview" class="btn mint" type="button">☁ Sky View</button>
+        <button id="btn-gyro" class="btn pink" type="button">◎ Gyro: OFF</button>
+        <button id="btn-zoom-in" class="btn" type="button" aria-label="Zoom in">＋</button>
+        <button id="btn-zoom-out" class="btn" type="button" aria-label="Zoom out">－</button>
+      </div>
+      <div id="orbit-pad">
+        <span id="pad-hint">Drag here to orbit 360°</span>
+        <div id="pad-dot" class="pad-dot"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <span class="kicker" id="lbl-deck">CV Card Deck</span>
+      </div>
+      <div id="cards-grid" class="cards-grid"></div>
+    </div>
+  </div>
+
+  <script defer src="vendor/peerjs/peerjs.min.js"></script>
+  <script type="module" src="remote.js"></script>
+</body>
+</html>
