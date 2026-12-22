@@ -308,12 +308,16 @@ scene.add(tvShadow);
 const traces = createTraces(scene);
 
 const VIEW_HAND = { pos: new THREE.Vector3(0, 6.2, 15.2), look: new THREE.Vector3(0, 4.1, -1.5) };
+const VIEW_TV   = { pos: new THREE.Vector3(0, 6.1, -0.3), look: new THREE.Vector3(0, 6.08, -9.14) };
 function syncResponsiveCamera() {
   const aspect = innerWidth / innerHeight;
   camera.aspect = aspect;
   camera.fov = responsiveFov(aspect);
   camera.updateProjectionMatrix();
   VIEW_HAND.pos.set(0, aspect < 0.85 ? 6.8 : 6.2, aspect < 0.85 ? 17.5 : 15.2);
+  const halfTanX = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect;
+  const tvDist = Math.max(8.84, 6.35 / Math.max(halfTanX, 0.22));
+  VIEW_TV.pos.set(0, 6.1, -9.14 + tvDist);
 }
 syncResponsiveCamera();
 const VIEW_TOP  = { pos: new THREE.Vector3(0, 8, CELL_Z + 0.01), look: new THREE.Vector3(0, 0, CELL_Z) };
@@ -325,7 +329,6 @@ function decorView(id) {
   return { pos: look.clone().addScaledVector(n, d.dist).add(new THREE.Vector3(0, 0.55, 0)), look };
 }
 const VIEW_LEFT = decorView("left"), VIEW_RIGHT = decorView("right");
-const VIEW_TV   = { pos: new THREE.Vector3(0, 6.1, -0.3), look: new THREE.Vector3(0, 6.08, -9.14) };
 const OVERVIEW_LOOK = new THREE.Vector3(0, 4.5, -14);
 const OVERVIEW_VIEW = { pos: new THREE.Vector3(20, 23, 14), look: OVERVIEW_LOOK };
 const orbitState = { yaw: 0.62, pitch: 0.52, dist: 39 };
