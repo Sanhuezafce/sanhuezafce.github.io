@@ -459,7 +459,9 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
     } else if (head === "play") {
       const q = rest.toLowerCase();
       const idx = cards.findIndex((c) =>
-        `${c.es.title} ${c.en.title}`.toLowerCase().includes(q)
+        `${c.es.title} ${c.en.title} ${c.es.sub || ""} ${c.en.sub || ""} ${c.es.body || ""} ${c.en.body || ""}`
+          .toLowerCase()
+          .includes(q)
       );
       if (q && idx >= 0) {
         closeAll();
