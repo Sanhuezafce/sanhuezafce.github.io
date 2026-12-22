@@ -722,11 +722,230 @@ function makeFinOpsSurface() {
   return g;
 }
 
+// 5. Floating 3D Dimir {U/B} Mana Coin / House Dimir Signet (Magic: The Gathering · #7)
+function makeDimirCoinFace(side) {
+  const S = 512, cx = S / 2, cy = S / 2, R = 236;
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = S;
+  const g = cv.getContext("2d");
+
+  g.fillStyle = "#111622";
+  g.fillRect(0, 0, S, S);
+
+  g.save();
+  g.beginPath();
+  g.arc(cx, cy, R, 0, Math.PI * 2);
+  g.clip();
+
+  if (side === "mana") {
+    // Diagonal Blue / Black hybrid mana split ({U/B})
+    g.fillStyle = "#a9dcf3";
+    g.beginPath();
+    g.moveTo(0, 0); g.lineTo(S, 0); g.lineTo(0, S);
+    g.closePath();
+    g.fill();
+
+    g.fillStyle = "#bdb5b0";
+    g.beginPath();
+    g.moveTo(S, 0); g.lineTo(S, S); g.lineTo(0, S);
+    g.closePath();
+    g.fill();
+
+    // Subtle metallic sheen over the coin face
+    const sheen = g.createLinearGradient(0, 0, S, S);
+    sheen.addColorStop(0, "rgba(255,255,255,0.18)");
+    sheen.addColorStop(0.5, "rgba(255,255,255,0)");
+    sheen.addColorStop(1, "rgba(0,0,0,0.2)");
+    g.fillStyle = sheen;
+    g.fillRect(0, 0, S, S);
+
+    // Top-left: Blue mana water droplet
+    g.save();
+    g.translate(178, 168);
+    g.fillStyle = "#0b1820";
+    g.beginPath();
+    g.moveTo(14, -104);
+    g.bezierCurveTo(32, -52, 66, -10, 66, 36);
+    g.bezierCurveTo(66, 80, 32, 108, -10, 108);
+    g.bezierCurveTo(-52, 108, -82, 76, -82, 34);
+    g.bezierCurveTo(-82, -14, -22, -62, 14, -104);
+    g.closePath();
+    g.fill();
+    // Specular drop highlight
+    g.fillStyle = "#a9dcf3";
+    g.beginPath();
+    g.moveTo(32, 6);
+    g.quadraticCurveTo(50, 34, 34, 68);
+    g.quadraticCurveTo(18, 42, 32, 6);
+    g.fill();
+    g.restore();
+
+    // Bottom-right: Black mana Swamp skull
+    g.save();
+    g.translate(338, 340);
+    g.fillStyle = "#0e0c0d";
+    // Cranium
+    g.beginPath();
+    g.arc(0, -14, 78, Math.PI, 0, false);
+    g.bezierCurveTo(78, 28, 52, 46, 44, 58);
+    g.lineTo(44, 88);
+    g.lineTo(24, 88); g.lineTo(24, 66);
+    g.lineTo(10, 66); g.lineTo(10, 92);
+    g.lineTo(-10, 92); g.lineTo(-10, 66);
+    g.lineTo(-24, 66); g.lineTo(-24, 88);
+    g.lineTo(-44, 88); g.lineTo(-44, 58);
+    g.bezierCurveTo(-52, 46, -78, 28, -78, -14);
+    g.closePath();
+    g.fill();
+    // Eye sockets & nose cavity
+    g.fillStyle = "#bdb5b0";
+    g.beginPath(); g.ellipse(-30, 8, 22, 18, -0.18, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(30, 8, 22, 18, 0.18, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.moveTo(0, 20); g.lineTo(-11, 44); g.lineTo(11, 44); g.closePath(); g.fill();
+    // Subtle skull cracks
+    g.strokeStyle = "#bdb5b0"; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(-48, -70); g.lineTo(-36, -50); g.moveTo(42, -74); g.lineTo(30, -54); g.stroke();
+    g.restore();
+  } else {
+    // Back face: House Dimir Signet (dark obsidian stone + glowing cyan spider-eye crest)
+    const bg = g.createRadialGradient(cx, cy, 20, cx, cy, R);
+    bg.addColorStop(0, "#172538");
+    bg.addColorStop(0.65, "#0d1320");
+    bg.addColorStop(1, "#060910");
+    g.fillStyle = bg;
+    g.fillRect(0, 0, S, S);
+
+    // Subtle stone texture rings
+    g.strokeStyle = "rgba(80, 170, 220, 0.18)";
+    g.lineWidth = 4;
+    g.beginPath(); g.arc(cx, cy, R - 26, 0, Math.PI * 2); g.stroke();
+
+    // Glowing Dimir spider-eye guild crest
+    g.save();
+    g.translate(cx, cy);
+    g.strokeStyle = "#3dd8ff";
+    g.fillStyle = "#162a3d";
+    g.lineWidth = 8;
+    g.shadowColor = "#3dd8ff";
+    g.shadowBlur = 18;
+
+    // 6 symmetrical curved spider-blade legs (3 left, 3 right)
+    [-1, 1].forEach((dir) => {
+      // Upper leg
+      g.beginPath();
+      g.moveTo(dir * 34, -44);
+      g.quadraticCurveTo(dir * 96, -110, dir * 136, -42);
+      g.quadraticCurveTo(dir * 96, -66, dir * 56, -24);
+      g.closePath();
+      g.fill(); g.stroke();
+      // Middle leg
+      g.beginPath();
+      g.moveTo(dir * 52, -8);
+      g.quadraticCurveTo(dir * 138, -28, dir * 150, 44);
+      g.quadraticCurveTo(dir * 114, 14, dir * 54, 18);
+      g.closePath();
+      g.fill(); g.stroke();
+      // Lower fang/leg
+      g.beginPath();
+      g.moveTo(dir * 42, 34);
+      g.quadraticCurveTo(dir * 98, 72, dir * 72, 134);
+      g.quadraticCurveTo(dir * 56, 86, dir * 24, 54);
+      g.closePath();
+      g.fill(); g.stroke();
+    });
+
+    // Top crown spikes
+    g.beginPath();
+    g.moveTo(-24, -68); g.lineTo(-10, -118); g.lineTo(0, -82);
+    g.lineTo(10, -118); g.lineTo(24, -68);
+    g.closePath();
+    g.fill(); g.stroke();
+
+    // Central Dimir eye body
+    g.beginPath();
+    g.ellipse(0, 0, 56, 74, 0, 0, Math.PI * 2);
+    g.fill(); g.stroke();
+
+    // Glowing cyan eye & vertical pupil
+    g.fillStyle = "#8ef6ff";
+    g.beginPath();
+    g.ellipse(0, 0, 34, 20, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = "#060c14";
+    g.shadowBlur = 0;
+    g.beginPath();
+    g.ellipse(0, 0, 9, 15, 0, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  }
+
+  g.restore();
+
+  // Outer metallic coin rim ring
+  g.strokeStyle = side === "mana" ? "#3c4b60" : "#3dd8ff";
+  g.lineWidth = 14;
+  g.beginPath();
+  g.arc(cx, cy, R - 4, 0, Math.PI * 2);
+  g.stroke();
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+function makeDimirCoin() {
+  const g = new THREE.Group();
+  const rimMat = new THREE.MeshStandardMaterial({
+    color: 0x263144,
+    metalness: 0.78,
+    roughness: 0.28,
+  });
+  const frontMat = new THREE.MeshStandardMaterial({
+    map: makeDimirCoinFace("mana"),
+    metalness: 0.35,
+    roughness: 0.38,
+  });
+  const backMat = new THREE.MeshStandardMaterial({
+    map: makeDimirCoinFace("signet"),
+    emissive: 0x16445e,
+    emissiveIntensity: 0.38,
+    metalness: 0.42,
+    roughness: 0.34,
+  });
+
+  // Upright metallic coin cylinder (materials: [side, top/front, bottom/back])
+  const coin = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.76, 0.76, 0.14, 48),
+    [rimMat, frontMat, backMat]
+  );
+  coin.rotation.x = Math.PI / 2;
+  g.add(coin);
+
+  // Subtle counter-tilted Blue {U} & Black {B} mana orbit rings
+  const ringU = new THREE.Mesh(
+    new THREE.TorusGeometry(0.95, 0.016, 8, 48),
+    new THREE.MeshBasicMaterial({ color: 0x45e8ff, transparent: true, opacity: 0.6 })
+  );
+  ringU.rotation.set(0.55, 0.35, 0);
+  g.add(ringU);
+
+  const ringB = new THREE.Mesh(
+    new THREE.TorusGeometry(1.03, 0.016, 8, 48),
+    new THREE.MeshBasicMaterial({ color: 0x7b52ab, transparent: true, opacity: 0.55 })
+  );
+  ringB.rotation.set(-0.62, -0.28, 0.2);
+  g.add(ringB);
+
+  return g;
+}
+
 export const PLACEHOLDER_PIECES = [
   makePlantSat3U,
   makeSuchai1U,
   makeParsonsStack,
   makeFinOpsSurface,
+  makeDimirCoin,
 ];
 
 // userData: count, index, cycle(dir), goto(i), setLang(lang), getMeta(lang)
@@ -783,7 +1002,26 @@ export function gallery(pieces, items, initialLang = "es") {
   return group;
 }
 
-const BOOK_CHAPTERS = CARDS.filter((c) => c.target === "book");
+const HOBBIES_CHAPTER = {
+  style: "creative",
+  rank: "06",
+  suit: "UB",
+  target: "book",
+  es: {
+    title: "Hobbies · Dimir {U/B}",
+    sub: "Magic: The Gathering · Próximamente fotos",
+    body: "Espacio reservado para fotos e historias personales — guiño a Magic: The Gathering y la Casa Dimir (Azul/Negro).",
+    detail: "Sección en preparación para sumar fotos personales.\n\nMientras tanto, un guiño a Magic: The Gathering y los colores Dimir {U/B} (Azul/Negro — estrategia, información y control). También puedes ver la moneda 3D flotante del Sello Dimir en la Galería 3D a la derecha.",
+  },
+  en: {
+    title: "Hobbies · Dimir {U/B}",
+    sub: "Magic: The Gathering · Photos coming soon",
+    body: "Placeholder reserved for personal photos & stories — with a nod to Magic: The Gathering and House Dimir (Blue/Black).",
+    detail: "Section on standby for personal photos.\n\nIn the meantime, a nod to Magic: The Gathering and Dimir {U/B} colors (Blue/Black — strategy, knowledge, and control). Check out the floating 3D Dimir Signet / {U/B} mana coin in the 3D Gallery on the right.",
+  },
+};
+
+const BOOK_CHAPTERS = [...CARDS.filter((c) => c.target === "book"), HOBBIES_CHAPTER];
 
 // Where each decoration sits on the table. x < 0 is left, x > 0 is right.
 // turn = 0.82 angles the camera outward so the wider TV stays completely out of frame on wide screens.

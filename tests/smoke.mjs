@@ -182,16 +182,23 @@ async function main() {
     assert.equal(await page.locator("#cycle-count").textContent(), `2 / ${rightTotal}`);
     await snap(page, "06-right-gallery-es");
 
-    // Jump to Moving Mountains (stop 5) and TV Antenna Wave (stop 6) and confirm B&W formula plaque appears
-    for (let k = 0; k < 3; k++) await page.click("#next");
+    // Step to the 5th 3D gallery piece (Dimir {U/B} Mana Coin / Signet) and snap it
+    for (let k = 0; k < GALLERY_ITEMS.length - 2; k++) await page.click("#next");
+    await page.waitForTimeout(450);
+    assert.equal(await page.locator("#cycle-count").textContent(), `${GALLERY_ITEMS.length} / ${rightTotal}`);
+    await snap(page, "06a-dimir-coin");
+
+    // Jump to Moving Mountains (first math stop) and TV Antenna Wave (second math stop)
+    const mathStart = GALLERY_ITEMS.length + 1;
+    await page.click("#next");
     await page.waitForTimeout(900);
-    assert.equal(await page.locator("#cycle-count").textContent(), `5 / ${rightTotal}`);
+    assert.equal(await page.locator("#cycle-count").textContent(), `${mathStart} / ${rightTotal}`);
     assert.equal(await page.locator("#formula-plaque").isVisible(), true, "Mountains stop should show B&W formula plaque");
     await snap(page, "06b-math-mountains");
 
     await page.click("#next");
     await page.waitForTimeout(900);
-    assert.equal(await page.locator("#cycle-count").textContent(), `6 / ${rightTotal}`);
+    assert.equal(await page.locator("#cycle-count").textContent(), `${mathStart + 1} / ${rightTotal}`);
     assert.equal(await page.locator("#formula-plaque").isVisible(), true, "Antenna stop should show B&W formula plaque");
     // Click plaque to cycle antenna wave equation live
     await page.click("#formula-plaque");
@@ -199,16 +206,16 @@ async function main() {
     assert.equal((await page.evaluate(() => window.__CV__.getState().waveFormula)), "packet");
     await snap(page, "06c-math-antenna");
 
-    // Advance to Grid (stop 7)
+    // Advance to Grid (third math stop)
     await page.click("#next");
     await page.waitForTimeout(400);
     await page.click("#formula-plaque");
     assert.equal((await page.evaluate(() => window.__CV__.getState().gridFormula)), "gravity");
 
-    // Advance to Sky Overview (stop 8) -> plaque hidden, panoramic orbit view
+    // Advance to Sky Overview (fourth math stop) -> plaque hidden, panoramic orbit view
     await page.click("#next");
     await page.waitForTimeout(900);
-    assert.equal(await page.locator("#cycle-count").textContent(), `8 / ${rightTotal}`);
+    assert.equal(await page.locator("#cycle-count").textContent(), `${mathStart + 3} / ${rightTotal}`);
     assert.equal(await page.locator("#formula-plaque").isVisible(), false, "Sky overview stop should not cover view with plaque");
     await snap(page, "06f-sky-overview");
 
