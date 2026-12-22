@@ -9,7 +9,7 @@ import { addNeonEdges, createBloomPipeline, createOutrunBackdrop } from "./synth
 import { createRemoteHost } from "./remote-host.js";
 import { cardTexture } from "./cards.js";
 import { createTVApps } from "./tv-apps.js";
-import { BGM_TRACKS, SPOTIFY_EMBED_URL, createAudioEngine } from "./synth-audio.js";
+import { BGM_TRACKS, createAudioEngine } from "./synth-audio.js";
 
 // ---------- Language state ----------
 function initialLang() {
@@ -385,15 +385,6 @@ function syncBgmBtn() {
   }
 }
 
-let spotifyLoaded = false;
-function stopSpotifyEmbed() {
-  if (!spotifyWrap || !spotifyLoaded) return;
-  spotifyWrap.textContent = "";
-  spotifyWrap.hidden = true;
-  spotifyLoaded = false;
-  if (spotifyToggle) spotifyToggle.textContent = "Spotify Playlist ▾";
-}
-
 if (mdTracksEl) {
   BGM_TRACKS.forEach((tr, i) => {
     const b = document.createElement("button");
@@ -401,7 +392,6 @@ if (mdTracksEl) {
     b.className = "md-track";
     b.textContent = `${i + 1}. ${tr.name}`;
     b.addEventListener("click", () => {
-      stopSpotifyEmbed();
       audioEngine.selectTrack(i);
       syncBgmBtn();
       remoteHost?.broadcast();
@@ -419,38 +409,9 @@ if (tracksBtn && musicDrawer) {
   if (musicDrawerClose) musicDrawerClose.addEventListener("click", () => setDrawerOpen(false));
 }
 
-if (spotifyToggle && spotifyWrap) {
-  spotifyToggle.addEventListener("click", () => {
-    const show = spotifyWrap.hidden;
-    spotifyWrap.hidden = !show;
-    spotifyToggle.textContent = show ? "Spotify Playlist ▴" : "Spotify Playlist ▾";
-    if (show) {
-      if (!spotifyLoaded) {
-        const iframe = document.createElement("iframe");
-        iframe.style.borderRadius = "10px";
-        iframe.src = SPOTIFY_EMBED_URL;
-        iframe.width = "100%";
-        iframe.height = "152";
-        iframe.frameBorder = "0";
-        iframe.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
-        iframe.loading = "lazy";
-        spotifyWrap.appendChild(iframe);
-        spotifyLoaded = true;
-      }
-      // Pause built-in BGM temporarily without overwriting saved mute preference
-      if (!audioEngine.isMuted()) {
-        audioEngine.setMuted(true, { persist: false });
-        syncBgmBtn();
-      }
-    }
-  });
-}
-
 if (bgmBtn) {
   bgmBtn.addEventListener("click", () => {
-    const nextMuted = !audioEngine.isMuted();
-    if (!nextMuted) stopSpotifyEmbed();
-    audioEngine.setMuted(nextMuted);
+    audioEngine.setMuted(!audioEngine.isMuted());
     syncBgmBtn();
     remoteHost?.broadcast();
   });
@@ -1068,12 +1029,10 @@ function handleRemoteCmd(msg) {
   } else if (msg.action === "toggleBgm") {
     if (bgmBtn) bgmBtn.click();
   } else if (msg.action === "nextTrack") {
-    stopSpotifyEmbed();
     audioEngine.nextTrack();
     syncBgmBtn();
     remoteHost?.broadcast();
   } else if (msg.action === "selectTrack" && Number.isInteger(msg.index)) {
-    stopSpotifyEmbed();
     audioEngine.selectTrack(msg.index);
     syncBgmBtn();
     remoteHost?.broadcast();
