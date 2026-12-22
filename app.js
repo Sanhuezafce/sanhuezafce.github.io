@@ -189,6 +189,23 @@ scene.add(chipDock);
 
 const VIEW_HAND = { pos: new THREE.Vector3(0, 6.2, 15.2), look: new THREE.Vector3(0, 4.1, -1.5) };
 const VIEW_TV   = { pos: new THREE.Vector3(0, 5.4, 1.5), look: new THREE.Vector3(0, 5.3, -9.14) };
+const VIEW_TOP  = { pos: new THREE.Vector3(0, 8, CELL_Z + 0.01), look: new THREE.Vector3(0, 0, CELL_Z) };
+const VIEW_MID  = { pos: new THREE.Vector3(0, 13, 13), look: new THREE.Vector3(0, 2.2, -3) };
+function decorView(id, distOverride = null) {
+  const d = DECORATIONS.find((x) => x.id === id), obj = decorById[id];
+  const n = new THREE.Vector3(Math.sin(obj.rotation.y), 0, Math.cos(obj.rotation.y));
+  const look = new THREE.Vector3(d.x, d.focusY, d.z);
+  const elev = id === "left" ? 0.22 : 0.65;
+  const dist = distOverride ?? d.dist;
+  return { pos: look.clone().addScaledVector(n, dist).add(new THREE.Vector3(0, elev, 0)), look };
+}
+const VIEW_LEFT = decorView("left"), VIEW_RIGHT = decorView("right");
+const VIEW_BOOK = (() => {
+  const d = DECORATIONS.find((x) => x.id === "left"), obj = decorById.left;
+  const n = new THREE.Vector3(Math.sin(obj.rotation.y), 0, Math.cos(obj.rotation.y));
+  const look = new THREE.Vector3(d.x, d.bookFocusY, d.z).addScaledVector(n, 0.16);
+  return { pos: look.clone().addScaledVector(n, d.bookDist).add(new THREE.Vector3(0, 1.32, 0)), look };
+})();
 function syncResponsiveCamera() {
   const aspect = innerWidth / innerHeight;
   camera.aspect = aspect;
@@ -196,25 +213,20 @@ function syncResponsiveCamera() {
   camera.updateProjectionMatrix();
   VIEW_HAND.pos.set(0, aspect < 0.85 ? 6.8 : 6.2, aspect < 0.85 ? 17.5 : 15.2);
   const halfTanX = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect;
-  const tvDist = Math.max(10.8, 7.6 / Math.max(halfTanX, 0.22));
+  const safeHalfTanX = Math.max(halfTanX, 0.22);
+  const tvDist = Math.max(10.8, 7.6 / safeHalfTanX);
   VIEW_TV.pos.set(0, 5.4, -9.14 + tvDist);
+
+  // Pull left diploma & book cameras back on narrow portrait viewports so side text never clips
+  const leftD = DECORATIONS.find((x) => x.id === "left"), leftObj = decorById.left;
+  const n = new THREE.Vector3(Math.sin(leftObj.rotation.y), 0, Math.cos(leftObj.rotation.y));
+  const leftDist = Math.max(leftD.dist, 1.55 / safeHalfTanX);
+  VIEW_LEFT.pos.copy(VIEW_LEFT.look).addScaledVector(n, leftDist).add(new THREE.Vector3(0, 0.22, 0));
+  const bookDist = Math.max(leftD.bookDist, 1.95 / safeHalfTanX);
+  const bookElev = 1.32 * (bookDist / leftD.bookDist);
+  VIEW_BOOK.pos.copy(VIEW_BOOK.look).addScaledVector(n, bookDist).add(new THREE.Vector3(0, bookElev, 0));
 }
 syncResponsiveCamera();
-const VIEW_TOP  = { pos: new THREE.Vector3(0, 8, CELL_Z + 0.01), look: new THREE.Vector3(0, 0, CELL_Z) };
-const VIEW_MID  = { pos: new THREE.Vector3(0, 13, 13), look: new THREE.Vector3(0, 2.2, -3) };
-function decorView(id) {
-  const d = DECORATIONS.find((x) => x.id === id), obj = decorById[id];
-  const n = new THREE.Vector3(Math.sin(obj.rotation.y), 0, Math.cos(obj.rotation.y));
-  const look = new THREE.Vector3(d.x, d.focusY, d.z);
-  return { pos: look.clone().addScaledVector(n, d.dist).add(new THREE.Vector3(0, 0.55, 0)), look };
-}
-const VIEW_LEFT = decorView("left"), VIEW_RIGHT = decorView("right");
-const VIEW_BOOK = (() => {
-  const d = DECORATIONS.find((x) => x.id === "left"), obj = decorById.left;
-  const n = new THREE.Vector3(Math.sin(obj.rotation.y), 0, Math.cos(obj.rotation.y));
-  const look = new THREE.Vector3(d.x, d.bookFocusY, d.z + 0.16);
-  return { pos: look.clone().addScaledVector(n, d.bookDist).add(new THREE.Vector3(0, 1.35, 0)), look };
-})();
 const OVERVIEW_LOOK = new THREE.Vector3(0, 4.5, -14);
 const OVERVIEW_VIEW = { pos: new THREE.Vector3(20, 23, 14), look: OVERVIEW_LOOK };
 const orbitState = { yaw: 0.62, pitch: 0.52, dist: 39 };
@@ -741,7 +753,8 @@ function updateSeq(now) {
   if (seqT0 < 0) return;
   const e = now - seqT0;
   if (target !== "tv") {
-    if (e > 0.5 && view === VIEW_TOP) {
+    traces.update(Math.min(Math.max((e - 0.12) / 0.55, 0), 1));
+    if (e > 0.65 && view === VIEW_TOP) {
       if (target === "right") {
         rightTourIndex = 0;
         applyRightTourView();
@@ -762,7 +775,7 @@ function updateSeq(now) {
     return;
   }
   if (e > 0.4 && view === VIEW_TOP) view = VIEW_MID;
-  traces.update(Math.min(Math.max((e - 0.4) / 0.6, 0), 1));
+  traces.update(Math.min(Math.max((e - 0.32) / 0.68, 0), 1));
   if (e > 1.1 && !tvIsOn) { tvIsOn = true; tv.turnOn(now, CARDS[played.userData.i], played.userData.i); }
   if (e > 1.6 && view === VIEW_MID) {
     view = VIEW_TV;
@@ -777,6 +790,7 @@ function play(m) {
   played = m; view = VIEW_TOP; fxArmed = true;
   const card = CARDS[m.userData.i];
   target = card.target || TARGETS[card.style] || "tv";
+  traces.randomize(target);
   syncHint();
 }
 function back() {

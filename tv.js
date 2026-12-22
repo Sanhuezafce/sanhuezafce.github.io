@@ -75,8 +75,26 @@ export function createTV(profile, ui, initialLang = "es") {
   add(new THREE.BoxGeometry(0.1, 3.34, 0.18), shellMid, -2.4, 2.7, 1.72, 0, 0, 0, rimSteel, 0.42);
   add(new THREE.BoxGeometry(0.1, 3.34, 0.18), shellMid, 2.4, 2.7, 1.72, 0, 0, 0, rimSteel, 0.42);
 
-  // Matte-charcoal side speaker enclosures with subtle steel edge highlights & pastel audio-reactive bars
+  // Matte-charcoal side speaker enclosures with subtle steel edge highlights & audio-reactive woofers/bars
+  const makeWooferGlowTex = (rgbStr) => {
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = 128;
+    const ctx = cv.getContext("2d");
+    const g = ctx.createRadialGradient(64, 64, 30, 64, 64, 62);
+    g.addColorStop(0.0, `rgba(${rgbStr}, 0)`);
+    g.addColorStop(0.36, `rgba(${rgbStr}, 0)`);
+    g.addColorStop(0.50, `rgba(${rgbStr}, 0.85)`);
+    g.addColorStop(0.62, `rgba(${rgbStr}, 0.35)`);
+    g.addColorStop(0.84, `rgba(${rgbStr}, 0.08)`);
+    g.addColorStop(1.0, `rgba(${rgbStr}, 0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  };
   const speakerBars = [[], []];
+  const speakerWoofers = [];
   for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
     const sx = sideIdx === 0 ? -1 : 1;
     const pod = new THREE.Group();
@@ -90,8 +108,23 @@ export function createTV(profile, ui, initialLang = "es") {
     };
     pAdd(new THREE.BoxGeometry(0.95, 3.1, 1.25), shell, 0, 0, 0, 0, 0, 0, rimSteel, 0.45);
     pAdd(new THREE.BoxGeometry(0.75, 2.75, 0.12), dark, 0, 0, 0.64, 0, 0, 0, rimSteel, 0.25);
-    pAdd(new THREE.CylinderGeometry(0.28, 0.34, 0.14, 8), shellMid, 0, 0.68, 0.7, Math.PI / 2, 0, 0, rimSteel, 0.55);
-    pAdd(new THREE.CylinderGeometry(0.14, 0.16, 0.18, 8), sx < 0 ? neonPink : neonCyan, 0, 0.68, 0.72, Math.PI / 2);
+
+    // Circular woofer cone + pulsing center dome + soft feathered rim glow (no hard ring edge)
+    const accentHex = sx < 0 ? 0xd97ce8 : 0x5fe0f5;
+    const accentRgb = sx < 0 ? "217, 124, 232" : "95, 224, 245";
+    const cone = pAdd(new THREE.CylinderGeometry(0.28, 0.34, 0.14, 20), shellMid, 0, 0.68, 0.7, Math.PI / 2, 0, 0, rimSteel, 0.55);
+    const domeMat = new THREE.MeshBasicMaterial({ color: accentHex });
+    const dome = pAdd(new THREE.CylinderGeometry(0.14, 0.16, 0.18, 20), domeMat, 0, 0.68, 0.72, Math.PI / 2);
+    const haloMat = new THREE.MeshBasicMaterial({
+      map: makeWooferGlowTex(accentRgb),
+      transparent: true,
+      opacity: 0.16,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const halo = pAdd(new THREE.PlaneGeometry(0.96, 0.96), haloMat, 0, 0.68, 0.715);
+    speakerWoofers.push({ cone, dome, domeMat, halo, haloMat, baseColor: new THREE.Color(accentHex), glowColor: new THREE.Color(0xffffff) });
+
     for (let i = 0; i < 5; i++) {
       const bar = pAdd(new THREE.BoxGeometry(0.56, 0.07, 0.08), i % 2 ? neonCyan : neonPink, 0, -0.05 - i * 0.24, 0.7);
       speakerBars[sideIdx].push(bar);
@@ -508,8 +541,26 @@ export function createTV(profile, ui, initialLang = "es") {
         holoGroup.position.y = 2.72 + Math.sin(now * 2.2) * 0.08;
       }
 
-      // Music-reactive side speaker bars (subtly pulse when BGM plays; settle to rest when paused/muted)
+      // Music-reactive side speaker bars & woofers (subtly pulse & glow when BGM plays; settle to rest when muted)
+      const bass = audioBands ? Math.min(1, audioBands[0] * 0.65 + audioBands[1] * 0.35) : 0;
       for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
+        const w = speakerWoofers[sideIdx];
+        const targetConeScale = 1.0 + bass * 0.09;
+        const targetDomeScale = 1.0 + bass * 0.17;
+        const targetZ = 0.70 + bass * 0.045;
+        w.cone.scale.x += (targetConeScale - w.cone.scale.x) * 0.22;
+        w.cone.scale.z += (targetConeScale - w.cone.scale.z) * 0.22;
+        w.cone.position.z += (targetZ - w.cone.position.z) * 0.22;
+        w.dome.scale.x += (targetDomeScale - w.dome.scale.x) * 0.24;
+        w.dome.scale.z += (targetDomeScale - w.dome.scale.z) * 0.24;
+        w.dome.position.z += ((targetZ + 0.025) - w.dome.position.z) * 0.24;
+        w.domeMat.color.copy(w.baseColor).lerp(w.glowColor, bass * 0.38);
+        const haloScale = 1.0 + bass * 0.12;
+        w.halo.scale.x += (haloScale - w.halo.scale.x) * 0.2;
+        w.halo.scale.y += (haloScale - w.halo.scale.y) * 0.2;
+        w.halo.position.z = w.cone.position.z + 0.015;
+        w.haloMat.opacity += ((0.18 + bass * 0.55) - w.haloMat.opacity) * 0.2;
+
         for (let i = 0; i < 5; i++) {
           const bar = speakerBars[sideIdx][i];
           const level = audioBands ? audioBands[i] : 0;
