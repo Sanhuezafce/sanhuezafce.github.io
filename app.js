@@ -30,12 +30,12 @@ function showFallback() {
 
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
 } catch {
   showFallback();
   throw new Error("WebGL unavailable");
 }
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight, false);
 document.body.appendChild(renderer.domElement);
 
@@ -985,7 +985,10 @@ window.__CV__ = {
 
 // ---------- Loop ----------
 let lastT = performance.now() / 1000;
+let lastMathT = "";
 function tick() {
+  requestAnimationFrame(tick);
+  if (document.hidden) { lastT = performance.now() / 1000; return; }
   const now = performance.now() / 1000, dt = Math.min(now - lastT, 0.1); lastT = now;
   const k = 1 - Math.exp(-7.7 * dt);
   const camK = 1 - Math.exp(-5.7 * dt);
@@ -995,7 +998,10 @@ function tick() {
   updateSeq(now);
   tv.update(now, sampleAudioBands());
   backdrop.update(now);
-  if (mathTEl) mathTEl.textContent = `t=${now.toFixed(1)}s`;
+  if (mathTEl) {
+    const tStr = `t=${now.toFixed(1)}s`;
+    if (tStr !== lastMathT) { lastMathT = tStr; mathTEl.textContent = tStr; }
+  }
   cards.forEach((m, i) => {
     const dragged = drag && drag.moved && drag.m === m;
     const isHovered = m.userData.hover && !drag && !played;
@@ -1014,6 +1020,5 @@ function tick() {
   camPos.lerp(view.pos, camK); camLook.lerp(view.look, camK);
   camera.position.copy(camPos); camera.lookAt(camLook);
   bloom.render();
-  requestAnimationFrame(tick);
 }
 tick();

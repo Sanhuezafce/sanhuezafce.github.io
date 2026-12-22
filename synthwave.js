@@ -427,14 +427,14 @@ export function createBloomPipeline(renderer, scene, camera) {
     samples,
   });
 
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const MAX_DPR = 1.5;
+  const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
   let fullW = Math.max(1, Math.floor(window.innerWidth * dpr));
   let fullH = Math.max(1, Math.floor(window.innerHeight * dpr));
   let bloomW = Math.max(1, Math.floor(fullW / 4));
   let bloomH = Math.max(1, Math.floor(fullH / 4));
 
-  const maxSamples = Math.min(4, renderer.capabilities.maxSamples || 0);
-  let sceneRT = mkRT(fullW, fullH, maxSamples);
+  let sceneRT = mkRT(fullW, fullH, 0);
   let bloomA = mkRT(bloomW, bloomH, 0);
   let bloomB = mkRT(bloomW, bloomH, 0);
 
@@ -522,7 +522,7 @@ export function createBloomPipeline(renderer, scene, camera) {
   const compScene = makePass(compMat);
 
   function resize(w, h) {
-    const curDpr = Math.min(window.devicePixelRatio || 1, 2);
+    const curDpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
     renderer.setPixelRatio(curDpr);
     renderer.setSize(w, h, false);
     fullW = Math.max(1, Math.floor(w * curDpr));
@@ -548,19 +548,17 @@ export function createBloomPipeline(renderer, scene, camera) {
     renderer.setRenderTarget(bloomA);
     renderer.render(brightScene, orthoCam);
 
-    // Tight two-pass blur for crisp, well-defined neon halos
-    for (let pass = 0; pass < 2; pass++) {
-      const spread = pass === 0 ? 0.75 : 1.35;
-      blurMat.uniforms.tDiffuse.value = bloomA.texture;
-      blurMat.uniforms.uDir.value.set(spread / bloomW, 0);
-      renderer.setRenderTarget(bloomB);
-      renderer.render(blurScene, orthoCam);
+    // Single separable 9-tap Gaussian pass (H + V) for crisp neon halos at half the blur cost
+    const spread = 1.15;
+    blurMat.uniforms.tDiffuse.value = bloomA.texture;
+    blurMat.uniforms.uDir.value.set(spread / bloomW, 0);
+    renderer.setRenderTarget(bloomB);
+    renderer.render(blurScene, orthoCam);
 
-      blurMat.uniforms.tDiffuse.value = bloomB.texture;
-      blurMat.uniforms.uDir.value.set(0, spread / bloomH);
-      renderer.setRenderTarget(bloomA);
-      renderer.render(blurScene, orthoCam);
-    }
+    blurMat.uniforms.tDiffuse.value = bloomB.texture;
+    blurMat.uniforms.uDir.value.set(0, spread / bloomH);
+    renderer.setRenderTarget(bloomA);
+    renderer.render(blurScene, orthoCam);
 
     compMat.uniforms.tScene.value = sceneRT.texture;
     compMat.uniforms.tBloom.value = bloomA.texture;
