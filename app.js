@@ -668,7 +668,36 @@ function renderLinks(links) {
   linksEl.hidden = false;
 }
 
+let qrViewActive = false;
+
+function renderQRPairingActions(screenData) {
+  actionBar.hidden = false;
+  cycleUI.hidden = true;
+  captionEl.hidden = true;
+  linksEl.textContent = "";
+  const copyBtn = document.createElement("button");
+  copyBtn.type = "button";
+  copyBtn.className = "neon-btn";
+  copyBtn.textContent = screenData.copyLabel || "Copy link";
+  copyBtn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(screenData.url);
+      copyBtn.textContent = screenData.copiedLabel || "Copied!";
+      setTimeout(() => { copyBtn.textContent = screenData.copyLabel || "Copy link"; }, 1600);
+    } catch { /* ignore */ }
+  });
+  linksEl.appendChild(copyBtn);
+  linksEl.hidden = false;
+  backBtn.textContent = tr().backLabel;
+}
+
 function syncActionBar() {
+  if (qrViewActive) {
+    const data = remoteHost?.getScreenData();
+    if (data) renderQRPairingActions(data);
+    syncFormulaPlaque();
+    return;
+  }
   if (!played) {
     actionBar.hidden = true;
     cycleUI.hidden = true;
@@ -723,7 +752,9 @@ function syncActionBar() {
 
 function syncHint() {
   const s = tr();
-  if (!played) {
+  if (qrViewActive) {
+    hint.textContent = s.hintTV;
+  } else if (!played) {
     hint.textContent = s.hintIdle;
   } else if (target !== "tv" && view !== VIEW_TOP) {
     hint.textContent = s.hintCycle;
@@ -831,16 +862,21 @@ function updateSeq(now) {
 }
 
 function play(m) {
+  qrViewActive = false;
+  tv.clearQR();
   played = m; view = VIEW_TOP; fxArmed = true;
   const card = CARDS[m.userData.i];
   target = card.target || TARGETS[card.style] || "tv";
   syncHint();
 }
 function back() {
+  qrViewActive = false;
+  tv.clearQR();
   played = null; view = VIEW_HAND; fxArmed = false;
   seqT0 = -1; tvIsOn = false; tv.turnOff(); traces.hide(); target = null;
   syncActionBar();
   syncHint();
+  remoteHost?.broadcast();
 }
 
 // ---------- Input ----------
@@ -892,7 +928,7 @@ addEventListener("pointerdown", (e) => {
   }
   const ctrl = (!played || target === "tv") ? pickTVControl(e) : null;
   if (ctrl) { tvCtrlDown = ctrl; return; }
-  if (played) return;
+  if (played || qrViewActive) return;
   const h = pick(e);
   if (h) drag = { m: h, x: e.clientX, y: e.clientY, moved: false, armed: false, point: h.position.clone() };
 });
@@ -924,7 +960,7 @@ addEventListener("pointermove", (e) => {
     return;
   }
   const ctrl = (!played || target === "tv") && !isUIEvent(e) ? pickTVControl(e) : null;
-  const h = played || isUIEvent(e) || ctrl ? null : pick(e);
+  const h = played || qrViewActive || isUIEvent(e) || ctrl ? null : pick(e);
   cards.forEach((m) => (m.userData.hover = m === h));
   renderer.domElement.style.cursor = ctrl ? "pointer" : h ? "grab" : "default";
 });
@@ -941,7 +977,7 @@ addEventListener("pointerup", (e) => {
     return;
   }
   if (view === OVERVIEW_VIEW) return;
-  if (played) { back(); return; }
+  if (played || qrViewActive) { back(); return; }
   if (!drag) return;
   const d = drag; drag = null;
   syncHint();
@@ -954,7 +990,7 @@ addEventListener("wheel", (e) => {
   syncOverviewCamera();
 }, { passive: false });
 addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && played) back();
+  if (e.key === "Escape" && (played || qrViewActive)) back();
   if (played && (target === "left" || target === "right")) {
     if (e.key === "ArrowRight") cycleBy(1);
     if (e.key === "ArrowLeft") cycleBy(-1);
@@ -1035,7 +1071,7 @@ function handleRemoteCmd(msg) {
     if (played && played !== cards[msg.index]) back();
     play(cards[msg.index]);
   } else if (msg.action === "back") {
-    if (played) back();
+    if (played || qrViewActive) back();
   } else if (msg.action === "tvControl" && msg.ctrl) {
     activateTVControl(msg.ctrl);
   } else if (msg.action === "cycle") {
@@ -1069,10 +1105,29 @@ function handleRemoteCmd(msg) {
   }
 }
 
+function showRemoteQROnTV(screenData) {
+  if (!screenData) return;
+  if (qrViewActive) {
+    back();
+    return;
+  }
+  if (played) back();
+  qrViewActive = true;
+  target = "tv";
+  view = VIEW_TV;
+  tv.showQR(screenData);
+  renderQRPairingActions(screenData);
+  syncHint();
+}
+
 remoteHost = createRemoteHost({
   getSnapshot: getRemoteSnapshot,
   onCommand: handleRemoteCmd,
   getLang: () => lang,
+  onToggleTV: showRemoteQROnTV,
+  onStatusChange: (screenData) => {
+    if (qrViewActive && screenData) tv.showQR(screenData);
+  },
 });
 
 // Test/inspection helper (read-only state + deterministic play trigger for smoke tests)
@@ -1094,6 +1149,8 @@ window.__CV__ = {
     activeHolo: tv.getActiveHolo(),
     orbit: { ...orbitState },
     remoteRoomId: remoteHost.getRoomId(),
+    remoteUrl: remoteHost.getRemoteUrl(),
+    tvShowingQR: tv.isShowingQR(),
   }),
   playCard: (i) => { if (cards[i]) play(cards[i]); },
   triggerTVControl: (ctrl) => activateTVControl(ctrl),

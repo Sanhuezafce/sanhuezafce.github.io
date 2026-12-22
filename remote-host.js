@@ -1,4 +1,4 @@
-// Desktop WebRTC host for QR-paired phone remote control (PeerJS + vendored QR SVG).
+// Desktop WebRTC host for QR-paired phone remote control (displayed directly on the 3D TV screen).
 function randomRoomId() {
   const chars = "abcdefghjkmnpqrstuvwxyz23456789";
   const bytes = new Uint8Array(6);
@@ -12,49 +12,35 @@ function randomRoomId() {
   return `cv-${code}`;
 }
 
-function renderQrSvg(url) {
-  if (typeof window.qrcode !== "function") return "";
-  const qr = window.qrcode(0, "M");
-  qr.addData(url);
-  qr.make();
-  return qr.createSvgTag({ cellSize: 5, margin: 4, scalable: true });
-}
-
-export function createRemoteHost({ getSnapshot, onCommand, getLang }) {
+export function createRemoteHost({ getSnapshot, onCommand, getLang, onToggleTV, onStatusChange }) {
   const toggleBtn = document.getElementById("remote-toggle");
-  const modal = document.getElementById("remote-modal");
-  const closeBtn = document.getElementById("remote-close");
-  const qrBox = document.getElementById("remote-qr");
-  const statusEl = document.getElementById("remote-status");
-  const urlInput = document.getElementById("remote-url");
-  const copyBtn = document.getElementById("remote-copy");
-  const titleEl = document.getElementById("remote-title");
-  const descEl = document.getElementById("remote-desc");
-
-  if (!toggleBtn || !modal) {
-    return { broadcast() {}, syncLang() {}, getRoomId: () => null };
+  if (!toggleBtn) {
+    return {
+      broadcast() {}, syncLang() {}, getRoomId: () => null,
+      getRemoteUrl: () => "", getScreenData: () => null,
+    };
   }
 
   const STR = {
     es: {
       btn: "📱 Remote",
-      title: "CONTROL REMOTO TELEFÓNICO",
+      title: "PHONE REMOTE",
       desc: "Escanea el QR con tu celular para controlar el diorama, la TV y la órbita 3D en vivo.",
-      waiting: "Esperando conexión del celular…",
-      ready: "Listo · Escanea el QR",
-      connected: (n) => `${n} celular${n > 1 ? "es" : ""} conectado${n > 1 ? "s" : ""} ●`,
-      error: "Sin señalización WebRTC (reintentando…)",
+      waiting: "ESPERANDO CONEXIÓN…",
+      ready: "LISTO · ESCANEA EL QR",
+      connected: (n) => `${n} CELULAR${n > 1 ? "ES" : ""} CONECTADO${n > 1 ? "S" : ""} ●`,
+      error: "SEÑALIZACIÓN OFFLINE…",
       copy: "Copiar link",
       copied: "¡Copiado!",
     },
     en: {
       btn: "📱 Remote",
-      title: "PHONE REMOTE CONTROL",
-      desc: "Scan the QR with your phone to control the diorama, TV hardware, and 3D orbit live.",
-      waiting: "Waiting for phone connection…",
-      ready: "Ready · Scan the QR code",
-      connected: (n) => `${n} phone${n > 1 ? "s" : ""} connected ●`,
-      error: "WebRTC signaling offline (retrying…)",
+      title: "PHONE REMOTE",
+      desc: "Scan this QR with your phone to control the diorama, TV hardware, and 3D orbit live.",
+      waiting: "WAITING FOR PHONE…",
+      ready: "READY · SCAN QR CODE",
+      connected: (n) => `${n} PHONE${n > 1 ? "S" : ""} CONNECTED ●`,
+      error: "SIGNALING OFFLINE…",
       copy: "Copy link",
       copied: "Copied!",
     },
@@ -68,20 +54,29 @@ export function createRemoteHost({ getSnapshot, onCommand, getLang }) {
   let peerErr = false;
   const conns = new Set();
 
+  function getScreenData() {
+    const t = s();
+    return {
+      url: remoteUrl,
+      title: t.title,
+      desc: t.desc,
+      status: conns.size > 0
+        ? t.connected(conns.size)
+        : peerErr ? t.error
+        : peerReady ? t.ready
+        : t.waiting,
+      online: conns.size > 0,
+      copyLabel: t.copy,
+      copiedLabel: t.copied,
+    };
+  }
+
   function updateUI() {
     const t = s();
     toggleBtn.textContent = conns.size > 0 ? "📱 LIVE ●" : t.btn;
     toggleBtn.classList.toggle("connected", conns.size > 0);
-    if (titleEl) titleEl.textContent = t.title;
-    if (descEl) descEl.textContent = t.desc;
-    if (copyBtn && copyBtn.dataset.copied !== "1") copyBtn.textContent = t.copy;
-    if (statusEl) {
-      statusEl.classList.toggle("online", conns.size > 0);
-      statusEl.textContent = conns.size > 0
-        ? t.connected(conns.size)
-        : peerErr ? t.error
-        : peerReady ? t.ready
-        : t.waiting;
+    if (typeof onStatusChange === "function" && roomId) {
+      onStatusChange(getScreenData());
     }
   }
 
@@ -106,8 +101,6 @@ export function createRemoteHost({ getSnapshot, onCommand, getLang }) {
     if (roomId) return;
     roomId = randomRoomId();
     remoteUrl = new URL(`remote.html#${roomId}`, window.location.href).href;
-    if (qrBox) qrBox.innerHTML = renderQrSvg(remoteUrl);
-    if (urlInput) urlInput.value = remoteUrl;
     updateUI();
 
     if (typeof window.Peer !== "function") {
@@ -161,40 +154,11 @@ export function createRemoteHost({ getSnapshot, onCommand, getLang }) {
     }
   }
 
-  function openModal() {
-    ensureStarted();
-    modal.hidden = false;
-    updateUI();
-  }
-  function closeModal() {
-    modal.hidden = true;
-  }
-
   toggleBtn.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (modal.hidden) openModal();
-    else closeModal();
+    ensureStarted();
+    if (typeof onToggleTV === "function") onToggleTV(getScreenData());
   });
-  if (closeBtn) closeBtn.addEventListener("click", closeModal);
-  modal.addEventListener("click", (e) => {
-    if (e.target === modal) closeModal();
-  });
-  if (copyBtn) {
-    copyBtn.addEventListener("click", async () => {
-      if (!remoteUrl) return;
-      try {
-        await navigator.clipboard.writeText(remoteUrl);
-        copyBtn.dataset.copied = "1";
-        copyBtn.textContent = s().copied;
-        setTimeout(() => {
-          delete copyBtn.dataset.copied;
-          updateUI();
-        }, 1600);
-      } catch {
-        if (urlInput) { urlInput.select(); document.execCommand?.("copy"); }
-      }
-    });
-  }
 
   updateUI();
   return {
@@ -202,5 +166,6 @@ export function createRemoteHost({ getSnapshot, onCommand, getLang }) {
     syncLang: updateUI,
     getRoomId: () => roomId,
     getRemoteUrl: () => remoteUrl,
+    getScreenData,
   };
 }

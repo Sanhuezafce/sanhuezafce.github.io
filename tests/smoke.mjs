@@ -218,15 +218,16 @@ async function main() {
     assert.equal((await page.evaluate(() => window.__CV__.getState().activeHolo)), -1);
     assert.equal((await page.evaluate(() => window.__CV__.getState().leftMountain)), "gabor", "TV reset should only reset the screen, not mountains");
 
-    // 5c. Phone Remote QR modal & remote command hooks
+    // 5c. Phone Remote zooms onto 3D TV and renders scannable QR on CRT screen
     await page.click("#remote-toggle");
-    await page.waitForTimeout(200);
-    assert.equal(await page.locator("#remote-modal").isVisible(), true, "Remote QR modal should open");
-    assert.equal(await page.locator("#remote-qr svg").count(), 1, "QR SVG should be rendered");
-    const remoteUrl = await page.locator("#remote-url").inputValue();
-    assert.match(remoteUrl, /remote\.html#cv-[a-z0-9]{6}$/, "Remote URL should contain room hash");
-    await page.click("#remote-close");
-    assert.equal(await page.locator("#remote-modal").isVisible(), false, "Remote QR modal should close");
+    await waitForView(page, "tv");
+    const qrState = await page.evaluate(() => window.__CV__.getState());
+    assert.equal(qrState.tvShowingQR, true, "TV should display QR code on CRT screen");
+    assert.match(qrState.remoteUrl, /remote\.html#cv-[a-z0-9]{6}$/, "Remote URL should contain room hash");
+    await snap(page, "06g-tv-qr-remote");
+    await page.keyboard.press("Escape");
+    await waitForView(page, "hand");
+    assert.equal((await page.evaluate(() => window.__CV__.getState().tvShowingQR)), false, "Esc should clear QR screen");
 
     await page.evaluate(() => {
       window.__CV__.handleRemoteCmd({ action: "jumpOverview" });

@@ -231,6 +231,7 @@ export function createTV(profile, ui, initialLang = "es") {
 
   let lang = initialLang;
   let on = false, t0 = 0, currentCard = null, currentIndex = 0;
+  let qrState = null;
 
   function drawScanlinesAndVignette() {
     for (let y = 0; y < H; y += 4) { g.fillStyle = "rgba(0,0,0,.15)"; g.fillRect(0, y, W, 1.5); }
@@ -311,10 +312,91 @@ export function createTV(profile, ui, initialLang = "es") {
     drawScanlinesAndVignette();
   }
 
+  function drawQR(q) {
+    const bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#1c0a42"); bg.addColorStop(1, "#060214");
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.strokeStyle = "rgba(0,229,255,.14)"; g.lineWidth = 1.5;
+    for (let x = 48; x < W; x += 48) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+    for (let y = 48; y < H; y += 48) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+
+    g.textBaseline = "top"; g.textAlign = "left";
+    g.font = "bold 24px monospace"; g.fillStyle = "#00e5ff";
+    g.fillText("CH QR", 34, 24);
+    g.textAlign = "right"; g.fillStyle = "#ff55dc";
+    g.fillText("REMOTE", W - 34, 24);
+    g.textAlign = "left";
+
+    // Crisp scanline-free QR code on the left side of the CRT screen
+    const boxSize = Math.min(H - 120, 356);
+    const boxX = 48;
+    const boxY = Math.round((H - boxSize) / 2) + 14;
+    g.fillStyle = "#ffffff";
+    g.fillRect(boxX, boxY, boxSize, boxSize);
+
+    if (typeof window !== "undefined" && typeof window.qrcode === "function" && q.url) {
+      const qr = window.qrcode(0, "M");
+      qr.addData(q.url);
+      qr.make();
+      const count = qr.getModuleCount();
+      const quietModules = 4;
+      const cell = Math.floor(boxSize / (count + quietModules * 2));
+      const qrPx = cell * count;
+      const pad = Math.floor((boxSize - qrPx) / 2);
+      g.fillStyle = "#000000";
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) {
+            g.fillRect(
+              boxX + pad + c * cell,
+              boxY + pad + r * cell,
+              cell,
+              cell
+            );
+          }
+        }
+      }
+    }
+
+    const tx = boxX + boxSize + 34;
+    const maxW = W - tx - 30;
+    g.font = "bold 36px Georgia";
+    g.fillStyle = "#00e5ff"; g.fillText(q.title || "PHONE REMOTE", tx + 2, boxY + 10);
+    g.fillStyle = "#ff55dc"; g.fillText(q.title || "PHONE REMOTE", tx, boxY + 8);
+
+    g.font = "23px Georgia"; g.fillStyle = "#f4ecff";
+    const descLines = lines(g, q.desc || "", maxW);
+    descLines.forEach((l, k) => g.fillText(l, tx, boxY + 68 + k * 32));
+
+    g.font = "bold 21px monospace";
+    g.fillStyle = q.online ? "#05ffa1" : "#ffe680";
+    const statusLines = lines(g, q.status || "", maxW);
+    statusLines.forEach((l, k) => g.fillText(l, tx, boxY + boxSize - 72 + k * 28));
+
+    tex.needsUpdate = true;
+  }
+
   function redrawCurrentScreen() {
     if (activeHolo >= 0) drawHoloStage(activeHolo);
+    else if (qrState) drawQR(qrState);
     else if (on && currentCard) drawOn(currentCard, currentIndex);
     else drawIdle();
+  }
+
+  function showQR(q) {
+    qrState = q;
+    activeHolo = -1;
+    holoGroup.visible = false;
+    holoMeshes.forEach((m) => { m.visible = false; });
+    figButtons.forEach((b) => { b.position.z = 1.92; });
+    glow.intensity = 14;
+    drawQR(qrState);
+  }
+
+  function clearQR() {
+    if (!qrState) return;
+    qrState = null;
+    redrawCurrentScreen();
   }
 
   function setHolo(idx) {
@@ -340,6 +422,7 @@ export function createTV(profile, ui, initialLang = "es") {
     crtResetT = now;
     crtSwappedIdle = false;
     activeHolo = -1;
+    qrState = null;
     holoGroup.visible = false;
     holoMeshes.forEach((m) => { m.visible = false; });
     figButtons.forEach((b) => { b.position.z = 1.92; });
@@ -355,6 +438,9 @@ export function createTV(profile, ui, initialLang = "es") {
     controls,
     setHolo,
     getActiveHolo: () => activeHolo,
+    showQR,
+    clearQR,
+    isShowingQR: () => Boolean(qrState),
     spinKnob,
     getWaveFormula: () => WAVE_FORMULAS[waveMode],
     setWaveFormula,
@@ -362,6 +448,7 @@ export function createTV(profile, ui, initialLang = "es") {
     triggerCRTReset,
     turnOn(now, card, index) {
       activeHolo = -1;
+      qrState = null;
       holoGroup.visible = false;
       holoMeshes.forEach((m) => { m.visible = false; });
       figButtons.forEach((b) => { b.position.z = 1.92; });
