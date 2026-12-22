@@ -457,11 +457,16 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
       pushCli(`Cycled ${side} mountain equation.`, "#5be4fa");
     } else if (head === "play") {
       const q = rest.toLowerCase();
-      const idx = cards.findIndex((c) =>
-        `${c.es.title} ${c.en.title} ${c.es.sub || ""} ${c.en.sub || ""} ${c.es.body || ""} ${c.en.body || ""}`
-          .toLowerCase()
-          .includes(q)
-      );
+      let idx = q
+        ? cards.findIndex((c) => `${c.es.title} ${c.en.title}`.toLowerCase().includes(q))
+        : -1;
+      if (q && idx < 0) {
+        idx = cards.findIndex((c) =>
+          `${c.es.sub || ""} ${c.en.sub || ""} ${c.es.body || ""} ${c.en.body || ""}`
+            .toLowerCase()
+            .includes(q)
+        );
+      }
       if (q && idx >= 0) {
         closeAll();
         onPlayCard?.(idx);
