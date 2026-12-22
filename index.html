@@ -277,7 +277,7 @@
     .tvapp-title { font: 700 .82rem/1.2 Menlo, Consolas, monospace; color: #5be4fa; }
     .tvapp-sub { font-size: .72rem; color: #b8d2e0; margin: 0 0 6px; flex-shrink: 0; }
     .parsons-cols { display: grid; grid-template-columns: 1fr 1.2fr; gap: 8px; flex: 1; min-height: 0; overflow-y: auto; }
-    @media (max-width: 680px) { .parsons-cols { grid-template-columns: 1fr; } }
+    @media (max-width: 680px) { .parsons-cols { grid-template-columns: 1fr; flex: 0 0 auto; min-height: 160px; overflow-y: visible; } }
     .parsons-col { background: rgba(6, 12, 18, 0.82); border: 1px solid rgba(91, 228, 250, 0.24); border-radius: 6px; padding: 6px; min-height: 110px; overflow-y: auto; }
     .parsons-tray-head, .parsons-sol-head { font: 700 .66rem/1.2 Menlo, Consolas, monospace; color: #ffe680; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 5px; }
     .parsons-sol.drag-over { outline: 2px dashed #56e6ae; background: rgba(18, 42, 48, 0.5); }

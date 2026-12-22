@@ -741,9 +741,18 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
   }
 
   function syncScreenRect(rect) {
-    if (!activeMode || !rect || rect.width < 220 || rect.height < 160) return;
+    if (!activeMode) return;
     const panel = activeMode === "parsons" ? parsonsPanel : cliPanel;
     if (!panel) return;
+    if (!rect || rect.width < 480 || rect.height < 340) {
+      panel.style.left = "";
+      panel.style.top = "";
+      panel.style.width = "";
+      panel.style.height = "";
+      panel.style.bottom = "";
+      panel.style.transform = "";
+      return;
+    }
     panel.style.left = `${Math.round(rect.left)}px`;
     panel.style.top = `${Math.round(rect.top)}px`;
     panel.style.width = `${Math.round(rect.width)}px`;
