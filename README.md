@@ -9,7 +9,6 @@ The plan and backlog are in `PLAN.md`. The request history is in `HISTORY.md`. T
 ## Run it
 
 ```
-cd /Users/fsanhueza/Documents/onepage-cv
 python3 serve.py
 ```
 
@@ -17,8 +16,8 @@ Open http://localhost:8123.
 
 - `serve.py` is a small static server. It tells the browser not to cache files.
 - A double-click on `index.html` does not work. Browsers block JavaScript modules on `file://`.
-- Port 8000 was taken by another program (uvicorn) during development. That is why the port is 8123.
-- Run `npm install` once if `node_modules` is missing. The only dependency is `three`.
+- Three.js is vendored in `vendor/three/`, so the site runs statically (including on GitHub Pages) with no build step and no `npm install` needed to serve it.
+- To run the automated smoke test: `npm install && npm test` (or `URL=https://... npm test` against a live URL).
 
 ## Files
 

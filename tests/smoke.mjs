@@ -1,0 +1,245 @@
+// Automated smoke test for onepage-cv.
+// Usage:
+//   npm test                          (starts a temporary local server)
+//   URL=https://... npm test          (tests a live deployed URL)
+//   SCREENSHOT_DIR=/tmp/shots npm test (also saves screenshots)
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright-core";
+import { CARDS, CERTIFICATES, DIORAMA_MATH_STOPS, GALLERY_ITEMS } from "../cv-data.js";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".mp3": "audio/mpeg",
+  ".glb": "model/gltf-binary",
+};
+
+function findBrowser() {
+  if (process.env.CHROME_PATH && fs.existsSync(process.env.CHROME_PATH)) return process.env.CHROME_PATH;
+  const candidates = [
+    "/home/ubuntu/.local/bin/google-chrome",
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+  ];
+  return candidates.find((p) => fs.existsSync(p));
+}
+
+function startStaticServer() {
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      const cleanUrl = (req.url || "/").split("?")[0];
+      const rel = cleanUrl === "/" ? "/index.html" : cleanUrl;
+      const filePath = path.resolve(ROOT, "." + rel);
+      if (!filePath.startsWith(ROOT) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+        res.writeHead(404);
+        res.end("Not found");
+        return;
+      }
+      const ext = path.extname(filePath);
+      res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream", "Cache-Control": "no-store" });
+      fs.createReadStream(filePath).pipe(res);
+    });
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address();
+      resolve({ server, url: `http://127.0.0.1:${port}` });
+    });
+  });
+}
+
+async function waitForView(page, expected, timeout = 8000) {
+  await page.waitForFunction((v) => window.__CV__?.getState().view === v, expected, { timeout });
+  await page.waitForTimeout(700); // let camera easing settle
+}
+
+async function main() {
+  const shotDir = process.env.SCREENSHOT_DIR;
+  if (shotDir) fs.mkdirSync(shotDir, { recursive: true });
+  const snap = async (page, name) => {
+    if (shotDir) await page.screenshot({ path: path.join(shotDir, `${name}.png`) });
+  };
+
+  let serverInfo = null;
+  const targetUrl = process.env.URL || (serverInfo = await startStaticServer()).url;
+
+  const executablePath = findBrowser();
+  const browser = await chromium.launch({
+    executablePath,
+    headless: true,
+    args: [
+      "--no-sandbox",
+      "--use-gl=angle",
+      "--use-angle=swiftshader",
+      "--enable-webgl",
+      "--ignore-gpu-blocklist",
+    ],
+  });
+
+  const errors = [];
+  try {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: "es-CL" });
+    const page = await context.newPage();
+    page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(`console.error: ${msg.text()}`);
+    });
+
+    await page.goto(targetUrl, { waitUntil: "networkidle" });
+    await page.waitForFunction(() => Boolean(window.__CV__));
+    await page.waitForTimeout(500);
+
+    // 1. Card count matches CARDS & no horizontal overflow at 1440px
+    const initial = await page.evaluate(() => window.__CV__.getState());
+    assert.equal(initial.cardsCount, CARDS.length, "card mesh count should match CARDS.length");
+    assert.equal(initial.lang, "es", "default language for es-CL locale should be es");
+    const overflow1440 = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    assert.equal(overflow1440, false, "no horizontal scroll at 1440px");
+    await snap(page, "01-hand-es-1440");
+
+    // 2. Language toggle ES -> EN -> ES
+    await page.click('#lang-toggle button[data-lang="en"]');
+    await page.waitForTimeout(250);
+    const afterEn = await page.evaluate(() => ({
+      state: window.__CV__.getState(),
+      htmlLang: document.documentElement.lang,
+      hint: document.getElementById("hint").textContent,
+    }));
+    assert.equal(afterEn.state.lang, "en");
+    assert.equal(afterEn.htmlLang, "en");
+    assert.match(afterEn.hint, /Click or drag/i);
+    await snap(page, "02-hand-en-1440");
+
+    // 3. Play TV card (Contacto) -> TV view + clickable links
+    const contactIdx = CARDS.findIndex((c) => c.links && c.links.length === 3);
+    const iticseIdx = CARDS.findIndex((c) => c.target === "left" && c.slot === 1);
+    const galleryIdx = CARDS.findIndex((c) => c.target === "right");
+
+    await page.evaluate((i) => window.__CV__.playCard(i), contactIdx);
+    await waitForView(page, "tv");
+    const tvLinks = await page.locator("#links a").count();
+    assert.equal(tvLinks, 3, "Contact card should render 3 clickable links");
+    await snap(page, "03-tv-contact-en");
+
+    // Esc returns to hand
+    await page.keyboard.press("Escape");
+    await waitForView(page, "hand");
+    assert.equal(await page.locator("#action-bar").isHidden(), true, "action-bar should hide on return");
+
+    // 4. Play Left stand card (ITiCSE 2024, slot 1) -> Left view + ACM link + cycle arrows
+    await page.evaluate((i) => window.__CV__.playCard(i), iticseIdx);
+    await waitForView(page, "left");
+    assert.equal(await page.locator("#cycle-count").textContent(), `2 / ${CERTIFICATES.length}`);
+    const acmHref = await page.locator("#links a").first().getAttribute("href");
+    assert.match(acmHref || "", /dl\.acm\.org/, "ITiCSE certificate should link to ACM DL");
+    await snap(page, "04-left-iticse-en");
+
+    // ArrowLeft cycles to AWS SAA (slot 0) with Credly link
+    await page.keyboard.press("ArrowLeft");
+    await page.waitForTimeout(600);
+    assert.equal(await page.locator("#cycle-count").textContent(), `1 / ${CERTIFICATES.length}`);
+    const credlyHref = await page.locator("#links a").first().getAttribute("href");
+    assert.match(credlyHref || "", /credly\.com/, "AWS certificate should link to Credly");
+
+    // Switch back to ES while viewing the certificate stand
+    await page.click('#lang-toggle button[data-lang="es"]');
+    await page.waitForTimeout(300);
+    const esBtnText = await page.locator("#links a").first().textContent();
+    assert.match(esBtnText || "", /Credly/, "Credly button should stay localized in ES");
+    await snap(page, "05-left-aws-es");
+
+    await page.click("#back-btn");
+    await waitForView(page, "hand");
+
+    // 5. Play Right gallery card (Galería 3D) -> Right view + cycle through 3D pieces AND diorama math stops
+    const rightTotal = GALLERY_ITEMS.length + DIORAMA_MATH_STOPS.length;
+    await page.evaluate((i) => window.__CV__.playCard(i), galleryIdx);
+    await waitForView(page, "right");
+    assert.equal(await page.locator("#cycle-count").textContent(), `1 / ${rightTotal}`);
+    await page.click("#next");
+    await page.waitForTimeout(400);
+    assert.equal(await page.locator("#cycle-count").textContent(), `2 / ${rightTotal}`);
+    await snap(page, "06-right-gallery-es");
+
+    // Jump to Moving Mountains (stop 5) and TV Antenna Wave (stop 6) and confirm B&W formula plaque appears
+    for (let k = 0; k < 3; k++) await page.click("#next");
+    await page.waitForTimeout(900);
+    assert.equal(await page.locator("#cycle-count").textContent(), `5 / ${rightTotal}`);
+    assert.equal(await page.locator("#formula-plaque").isVisible(), true, "Mountains stop should show B&W formula plaque");
+    await snap(page, "06b-math-mountains");
+
+    await page.click("#next");
+    await page.waitForTimeout(900);
+    assert.equal(await page.locator("#cycle-count").textContent(), `6 / ${rightTotal}`);
+    assert.equal(await page.locator("#formula-plaque").isVisible(), true, "Antenna stop should show B&W formula plaque");
+    // Click plaque to cycle antenna wave equation live
+    await page.click("#formula-plaque");
+    await page.waitForTimeout(200);
+    assert.equal((await page.evaluate(() => window.__CV__.getState().waveFormula)), "packet");
+    await snap(page, "06c-math-antenna");
+
+    // Advance to Grid (stop 7) and Hidden Rear Attractor (stop 8)
+    await page.click("#next");
+    await page.waitForTimeout(400);
+    await page.click("#formula-plaque");
+    assert.equal((await page.evaluate(() => window.__CV__.getState().gridFormula)), "gravity");
+
+    await page.click("#next");
+    await page.waitForTimeout(900);
+    assert.equal(await page.locator("#cycle-count").textContent(), `8 / ${rightTotal}`);
+    assert.equal(await page.locator("#formula-plaque").isVisible(), true, "Rear attractor stop should show B&W formula plaque");
+    await snap(page, "06d-math-attractor");
+
+    // Advance to Sky Overview (stop 9) -> plaque hidden, panoramic orbit view
+    await page.click("#next");
+    await page.waitForTimeout(900);
+    assert.equal(await page.locator("#cycle-count").textContent(), `9 / ${rightTotal}`);
+    assert.equal(await page.locator("#formula-plaque").isVisible(), false, "Sky overview stop should not cover view with plaque");
+    await snap(page, "06f-sky-overview");
+
+    await page.keyboard.press("Escape");
+    await waitForView(page, "hand");
+
+    // 5b. Test TV knobs (independent left/right mountains), 4 holo buttons, and CRT reset
+    await page.evaluate(() => window.__CV__.triggerTVControl({ action: "knob", side: "left" }));
+    assert.equal((await page.evaluate(() => window.__CV__.getState().leftMountain)), "gabor");
+    assert.equal((await page.evaluate(() => window.__CV__.getState().rightMountain)), "harmonic");
+    await page.evaluate(() => window.__CV__.triggerTVControl({ action: "figure", index: 0 }));
+    await page.waitForTimeout(300);
+    assert.equal((await page.evaluate(() => window.__CV__.getState().activeHolo)), 0);
+    await snap(page, "06e-tv-holo-figure");
+    await page.evaluate(() => window.__CV__.triggerTVControl({ action: "reset" }));
+    assert.equal((await page.evaluate(() => window.__CV__.getState().activeHolo)), -1);
+    assert.equal((await page.evaluate(() => window.__CV__.getState().leftMountain)), "gabor", "TV reset should only reset the screen, not mountains");
+
+    // 6. Mobile viewport (375x667) -> no horizontal scroll
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.waitForTimeout(400);
+    const overflow375 = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    assert.equal(overflow375, false, "no horizontal scroll at 375px");
+    await snap(page, "07-mobile-hand-375");
+
+    assert.deepEqual(errors, [], `Unexpected browser errors: ${errors.join("; ")}`);
+    console.log("ALL SMOKE CHECKS PASSED");
+  } finally {
+    await browser.close();
+    if (serverInfo) serverInfo.server.close();
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

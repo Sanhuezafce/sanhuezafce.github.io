@@ -1,52 +1,88 @@
 // 3D playmat CV. Each CV entry is a card in your hand.
-// Click a card: it flies onto the mat and the camera moves above the board.
+// Click or drag a card up: it flies onto the mat and the camera focuses on the TV, certificate stand, or 3D gallery.
 import * as THREE from "three";
-import { CARDS, PROFILE } from "./cv-data.js";
+import { CARDS, DIORAMA_MATH_STOPS, PROFILE, UI } from "./cv-data.js";
 import { DECORATIONS } from "./decorations.js";
 import { createTV } from "./tv.js";
 import { createTraces } from "./traces.js";
+import { addNeonEdges, createBloomPipeline, createOutrunBackdrop } from "./synthwave.js";
 
-const CARD_W = 1.7, CARD_H = 2.38;           // 63:88 ratio, like a trading card
-// Mat geometry. The grid is 7 x 7. Rows 4-6 are mine, so the middle cell of my side is column 3, row 5.
-const MAT_SIZE = 18, GRID_N = 7;
-const GRID_INSET = (50 / 1024) * MAT_SIZE;                       // matches the grid drawn in matTexture()
-const CELL = (MAT_SIZE - 2 * GRID_INSET) / GRID_N;
-const CELL_Z = -MAT_SIZE / 2 + GRID_INSET + 5.5 * CELL;          // center of that cell (x is 0)
-const PLAYED_SCALE = (CELL * 0.92) / CARD_H;                     // the card fits inside the cell
-const isRed = (s) => s === "♥" || s === "♦";
-const ART = { "♠": ["#01cdfe", "#2a1060"], "♥": ["#ff71ce", "#4a1060"],
-              "♦": ["#fffb96", "#b967ff"], "♣": ["#05ffa1", "#1b3a6b"] };
+// ---------- Language state ----------
+function initialLang() {
+  try {
+    const saved = localStorage.getItem("cv-lang");
+    if (saved === "es" || saved === "en") return saved;
+  } catch { /* ignore storage errors */ }
+  return navigator.language && navigator.language.toLowerCase().startsWith("en") ? "en" : "es";
+}
+let lang = initialLang();
+const tr = () => UI[lang] || UI.es;
 
-// ---------- Card face drawn on a 2D canvas, then used as a texture ----------
-function wrap(ctx, text, x, y, maxW, lineH) {
-  let line = "";
-  for (const word of text.split(" ")) {
-    const test = line + word + " ";
-    if (ctx.measureText(test).width > maxW && line) { ctx.fillText(line, x, y); line = word + " "; y += lineH; }
-    else line = test;
-  }
-  ctx.fillText(line, x, y);
+// ---------- WebGL fallback ----------
+const fallbackEl = document.getElementById("webgl-fallback");
+function showFallback() {
+  const s = tr();
+  document.getElementById("fb-sub").textContent = (PROFILE.tagline[lang] || PROFILE.tagline.es).join(" · ");
+  document.getElementById("fb-title").textContent = s.webglTitle;
+  document.getElementById("fb-body").textContent = s.webglBody;
+  fallbackEl.hidden = false;
 }
 
-// ---------- Card themes: academic, creative, programming ----------
-// c.style in cv-data.js picks the theme. Each theme sets colors and fonts, and draws its own art box.
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+} catch {
+  showFallback();
+  throw new Error("WebGL unavailable");
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight, false);
+document.body.appendChild(renderer.domElement);
+
+const CARD_W = 1.7, CARD_H = 2.38;
+const MAT_SIZE = 18, GRID_N = 7;
+const GRID_INSET = (50 / 1024) * MAT_SIZE;
+const CELL = (MAT_SIZE - 2 * GRID_INSET) / GRID_N;
+const CELL_Z = -MAT_SIZE / 2 + GRID_INSET + 5.5 * CELL;
+const PLAYED_SCALE = (CELL * 0.92) / CARD_H;
+const isRed = (s) => s === "♥" || s === "♦";
+const ART = {
+  "♠": ["#01cdfe", "#2a1060"], "♥": ["#ff71ce", "#4a1060"],
+  "♦": ["#fffb96", "#b967ff"], "♣": ["#05ffa1", "#1b3a6b"],
+};
+
+// ---------- Card face drawn on a 2D canvas, then used as a texture ----------
+function measureWrap(ctx, text, maxW) {
+  const lines = [];
+  let line = "";
+  for (const word of text.split(" ")) {
+    const test = line ? `${line} ${word}` : word;
+    if (ctx.measureText(test).width > maxW && line) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = test;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
 const THEMES = {
-  academic: { label: "ACADEMIC", outer: "#4a1230", frame: "#f1e7cf", bar: "#fbf6e6", edge: "#7a1f3d", ink: "#1f2a44",
+  academic: { outer: "#4a1230", frame: "#f1e7cf", bar: "#fbf6e6", edge: "#7a1f3d", ink: "#1f2a44",
     textBg: "#fbf6e6", font: "Georgia, 'Times New Roman', serif", titlePx: 36, bodyPx: 28, cost: "#7a1f3d", costInk: "#fbf6e6" },
-  creative: { label: "CREATIVE", outer: "#1a0b2e", frame: "#ffd6f2", bar: "#fff3fb", edge: "#ff71ce", ink: "#2a1060",
+  creative: { outer: "#1a0b2e", frame: "#ffd6f2", bar: "#fff3fb", edge: "#ff71ce", ink: "#2a1060",
     textBg: "#fff3fb", font: "'Marker Felt', 'Chalkboard SE', 'Comic Sans MS', cursive", titlePx: 36, bodyPx: 27, cost: "#ff71ce", costInk: "#2a1060" },
-  programming: { label: "CODE", outer: "#03060a", frame: "#0f1c17", bar: "#0b1210", edge: "#00ff9c", ink: "#7dffc6",
+  programming: { outer: "#03060a", frame: "#0f1c17", bar: "#0b1210", edge: "#00ff9c", ink: "#7dffc6",
     textBg: "#070d0b", font: "Menlo, Consolas, monospace", titlePx: 30, bodyPx: 23, cost: "#03060a", costInk: "#00ff9c" },
 };
 
-// Small seeded random generator, so a card always draws the same art.
 function seeded(text) {
   let n = [...text].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 7) >>> 0;
   return () => ((n = (Math.imul(n, 1664525) + 1013904223) >>> 0) / 4294967296);
 }
 
-// Academic art: ruled notebook paper, a big sigma, and a seal.
-function artAcademic(g, c, x, y, w, h) {
+function artAcademic(g, x, y, w, h) {
   const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, "#fbf6e6"); gr.addColorStop(1, "#e8dcbc");
   g.fillStyle = gr; g.fillRect(x, y, w, h);
   g.strokeStyle = "rgba(70,110,170,.35)"; g.lineWidth = 2;
@@ -59,7 +95,6 @@ function artAcademic(g, c, x, y, w, h) {
   g.textAlign = "left";
 }
 
-// Creative art: vaporwave gradient, paint blobs, a striped sun, and a brush stroke.
 function artCreative(g, c, x, y, w, h, rnd) {
   const [a, b] = ART[c.suit];
   const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, a); gr.addColorStop(1, b);
@@ -74,7 +109,7 @@ function artCreative(g, c, x, y, w, h, rnd) {
   g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.clip();
   g.fillStyle = sun; g.fillRect(cx - r, cy - r, 2 * r, 2 * r);
   g.fillStyle = "rgba(42,16,96,.95)";
-  for (let k = 0; k < 6; k++) g.fillRect(cx - r, cy + 10 + k * 19, 2 * r, 3 + k * 2.5);   // stripes cut into the sun
+  for (let k = 0; k < 6; k++) g.fillRect(cx - r, cy + 10 + k * 19, 2 * r, 3 + k * 2.5);
   g.restore();
   g.strokeStyle = "#fffb96"; g.lineWidth = 11; g.lineCap = "round"; g.beginPath();
   g.moveTo(x + 24, y + h - 50);
@@ -82,8 +117,7 @@ function artCreative(g, c, x, y, w, h, rnd) {
   g.stroke(); g.lineCap = "butt";
 }
 
-// Programming art: a dark code editor with line numbers and colored tokens.
-function artCode(g, c, x, y, w, h, rnd) {
+function artCode(g, title, x, y, w, h, rnd) {
   g.fillStyle = "#070d0b"; g.fillRect(x, y, w, h);
   const cols = ["#00ff9c", "#01cdfe", "#ff71ce", "#fffb96", "#b967ff"];
   g.font = "20px Menlo, Consolas, monospace";
@@ -103,16 +137,18 @@ function artCode(g, c, x, y, w, h, rnd) {
   g.fillText("{ }", x + w / 2, y + h / 2 + 70);
   g.fillStyle = "#03060a"; g.fillRect(x, y + h - 46, w, 46);
   g.fillStyle = "#00ff9c"; g.font = "bold 24px Menlo, Consolas, monospace"; g.textAlign = "left";
-  g.fillText(`> ${c.title.toLowerCase()}.run()`, x + 16, y + h - 14);
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "card";
+  g.fillText(`> ${slug}.run()`, x + 16, y + h - 14);
 }
 
-function cardTexture(c) {
+function cardTexture(c, curLang) {
   const T = THEMES[c.style] || THEMES.creative;
+  const loc = c[curLang] || c.es;
+  const themeLabel = (UI[curLang] || UI.es).themeLabels[c.style] || c.style.toUpperCase();
   const W = 630, H = 880, cv = document.createElement("canvas");
   cv.width = W; cv.height = H;
   const g = cv.getContext("2d");
   const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
-  // A filled rounded box with the theme edge. Used for the bars and the text box.
   const box = (x, y, w, h, r, fill) => { rr(x, y, w, h, r); g.fillStyle = fill; g.fill(); g.strokeStyle = T.edge; g.lineWidth = 3; g.stroke(); };
 
   rr(0, 0, W, H, 34);
@@ -121,151 +157,131 @@ function cardTexture(c) {
   g.fill();
   rr(24, 24, W - 48, H - 48, 18); g.fillStyle = T.frame; g.fill();
   if (c.style === "programming") { g.strokeStyle = T.edge; g.lineWidth = 3; g.stroke(); }
-  if (c.style === "academic") { g.strokeStyle = T.edge; g.lineWidth = 2; rr(30, 30, W - 60, H - 60, 14); g.stroke(); }  // double rule
+  if (c.style === "academic") { g.strokeStyle = T.edge; g.lineWidth = 2; rr(30, 30, W - 60, H - 60, 14); g.stroke(); }
 
-  // name bar + cost circle
+  // Name bar + cost circle (auto-fit title width)
   box(40, 40, W - 80, 64, 14, T.bar);
-  g.textBaseline = "middle"; g.textAlign = "left"; g.fillStyle = T.ink; g.font = `bold ${T.titlePx}px ${T.font}`;
-  g.fillText(c.title, 58, 73);
+  g.textBaseline = "middle"; g.textAlign = "left"; g.fillStyle = T.ink;
+  let titlePx = T.titlePx;
+  do {
+    g.font = `bold ${titlePx}px ${T.font}`;
+    titlePx -= 2;
+  } while (g.measureText(loc.title).width > W - 180 && titlePx > 20);
+  g.fillText(loc.title, 58, 73);
   g.beginPath(); g.arc(W - 80, 73, 26, 0, 7); g.fillStyle = T.cost; g.fill(); g.strokeStyle = T.edge; g.lineWidth = 3; g.stroke();
   g.fillStyle = T.costInk; g.font = "bold 28px Georgia"; g.textAlign = "center"; g.fillText(c.rank, W - 80, 74);
   g.textAlign = "left";
 
-  // art box
+  // Art box (seed stays stable across languages using rank + suit)
   g.textBaseline = "alphabetic";
-  const ax = 44, ay = 116, aw = W - 88, ah = 380, rnd = seeded(c.title + c.rank);
+  const ax = 44, ay = 116, aw = W - 88, ah = 380, rnd = seeded(c.es.title + c.rank);
   g.save(); g.beginPath(); g.rect(ax, ay, aw, ah); g.clip();
-  if (c.style === "academic") artAcademic(g, c, ax, ay, aw, ah);
-  else if (c.style === "programming") artCode(g, c, ax, ay, aw, ah, rnd);
+  if (c.style === "academic") artAcademic(g, ax, ay, aw, ah);
+  else if (c.style === "programming") artCode(g, loc.title, ax, ay, aw, ah, rnd);
   else artCreative(g, c, ax, ay, aw, ah, rnd);
   g.restore();
   g.strokeStyle = T.edge; g.lineWidth = 4; g.strokeRect(ax, ay, aw, ah);
 
-  // type line
+  // Type line (auto-fit width)
   box(40, 508, W - 80, 52, 12, T.bar);
-  g.fillStyle = T.ink; g.textBaseline = "middle"; g.font = `bold 26px ${T.font}`;
-  g.fillText((c.style === "programming" ? "// " : "") + c.sub, 58, 535);
+  const subText = (c.style === "programming" ? "// " : "") + loc.sub;
+  g.fillStyle = T.ink; g.textBaseline = "middle";
+  let subPx = 26;
+  do {
+    g.font = `bold ${subPx}px ${T.font}`;
+    subPx -= 1;
+  } while (g.measureText(subText).width > W - 116 && subPx > 16);
+  g.fillText(subText, 58, 535);
 
-  // text box
+  // Text box (auto-fit wrapped body so it never overflows box height)
   box(40, 572, W - 80, 230, 10, T.textBg);
-  g.fillStyle = T.ink; g.font = `${T.bodyPx}px ${T.font}`; g.textBaseline = "alphabetic";
-  wrap(g, (c.style === "programming" ? "// " : "") + c.body, 60, 616, W - 120, T.bodyPx + 9);
+  const bodyText = (c.style === "programming" ? "// " : "") + loc.body;
+  g.fillStyle = T.ink; g.textBaseline = "alphabetic";
+  let bodyPx = T.bodyPx, wrapped = [], lineH = bodyPx + 9;
+  for (; bodyPx >= 17; bodyPx -= 1) {
+    g.font = `${bodyPx}px ${T.font}`;
+    lineH = bodyPx + 8;
+    wrapped = measureWrap(g, bodyText, W - 120);
+    if (wrapped.length * lineH <= 198) break;
+  }
+  wrapped.forEach((l, idx) => g.fillText(l, 60, 612 + idx * lineH));
 
-  // bottom bar
+  // Bottom bar
   g.fillStyle = c.style === "programming" ? "#00ff9c" : isRed(c.suit) ? "#c2187a" : T.ink;
   g.font = `bold 24px ${T.font}`;
-  g.fillText(`${c.rank} ${c.suit}  ·  ${T.label}`, 46, H - 46);
+  g.fillText(`${c.rank} ${c.suit}  ·  ${themeLabel}`, 46, H - 46);
 
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   return tex;
 }
 
-// ---------- Playmat texture ----------
+// ---------- Playmat texture (crisp dark obsidian + glowing cyan/magenta laser grid) ----------
 function matTexture() {
   const S = 1024, cv = document.createElement("canvas"); cv.width = cv.height = S;
   const g = cv.getContext("2d");
-  const grad = g.createRadialGradient(S/2, S/2, 80, S/2, S/2, S*0.75);
-  grad.addColorStop(0, "#4a1d8c"); grad.addColorStop(1, "#120726");
+  const grad = g.createRadialGradient(S / 2, S / 2, 40, S / 2, S / 2, S * 0.72);
+  grad.addColorStop(0, "#140732"); grad.addColorStop(1, "#060214");
   g.fillStyle = grad; g.fillRect(0, 0, S, S);
-  g.strokeStyle = "#ff71ce"; g.shadowColor = "#ff71ce"; g.shadowBlur = 18; g.lineWidth = 6; g.strokeRect(30, 30, S - 60, S - 60);
-  g.lineWidth = 2; g.strokeRect(50, 50, S - 100, S - 100);
-  // Battlefield grid: 7 columns x 7 rows.
-  // Rows 0-2 belong to the opponent, row 3 is the empty middle lane, rows 4-6 belong to you.
-  const N = 7, a = 50, cell = (S - 100) / N, MID = 3;
-  g.fillStyle = "rgba(0,0,0,.28)"; g.fillRect(a, a + MID * cell, S - 2 * a, cell);   // dark middle lane
-  g.shadowColor = "#01cdfe"; g.shadowBlur = 8; g.strokeStyle = "rgba(1,205,254,.7)"; g.lineWidth = 2;
+  g.strokeStyle = "#ff3fd8"; g.lineWidth = 8; g.strokeRect(28, 28, S - 56, S - 56);
+  g.strokeStyle = "#00e5ff"; g.lineWidth = 3; g.strokeRect(48, 48, S - 96, S - 96);
+  const N = 7, a = 50, cell = (S - 2 * a) / N, MID = 3;
+  g.fillStyle = "rgba(255,63,216,.08)"; g.fillRect(a, a + MID * cell, S - 2 * a, cell);
+  g.strokeStyle = "rgba(0,229,255,.78)"; g.lineWidth = 3;
   for (let r = 0; r < N; r++) {
-    if (r === MID) continue;                                                           // no cells in the middle lane
+    if (r === MID) continue;
     for (let c = 1; c < N; c++) {
       g.beginPath(); g.moveTo(a + c * cell, a + r * cell); g.lineTo(a + c * cell, a + (r + 1) * cell); g.stroke();
     }
   }
   for (let r = 1; r < N; r++) {
-    const lane = r === MID || r === MID + 1;                                           // lane edges are pink
-    g.strokeStyle = lane ? "#ff71ce" : "rgba(1,205,254,.7)";
-    g.shadowColor = lane ? "#ff71ce" : "#01cdfe"; g.lineWidth = lane ? 4 : 2;
+    const lane = r === MID || r === MID + 1;
+    g.strokeStyle = lane ? "#ff3fd8" : "rgba(0,229,255,.78)";
+    g.lineWidth = lane ? 5 : 3;
     g.beginPath(); g.moveTo(a, a + r * cell); g.lineTo(S - a, a + r * cell); g.stroke();
   }
-  g.shadowBlur = 0;
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   return tex;
 }
 
 // ---------- Scene ----------
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
-document.body.appendChild(renderer.domElement);
-
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x140828);
-const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 100);
+scene.background = new THREE.Color(0x070215);
+function responsiveFov(aspect) {
+  return aspect < 1 ? Math.min(84, 55 / Math.pow(Math.max(aspect, 0.45), 0.45)) : 55;
+}
+const camera = new THREE.PerspectiveCamera(responsiveFov(innerWidth / innerHeight), innerWidth / innerHeight, 0.1, 160);
+const bloom = createBloomPipeline(renderer, scene, camera);
+const backdrop = createOutrunBackdrop(scene);
 
-const mat = new THREE.Mesh(new THREE.PlaneGeometry(MAT_SIZE, MAT_SIZE),
-  new THREE.MeshBasicMaterial({ map: matTexture() }));
+const mat = new THREE.Mesh(
+  new THREE.PlaneGeometry(MAT_SIZE, MAT_SIZE),
+  new THREE.MeshBasicMaterial({ map: matTexture() })
+);
 mat.rotation.x = -Math.PI / 2;
 scene.add(mat);
 
-// Table surface around the mat, so decorations have a place to stand.
-// A vaporwave checkerboard, so the table reads as a surface and not as empty space.
-function tableTexture() {
-  const S = 256, cv = document.createElement("canvas"); cv.width = cv.height = S;
-  const g = cv.getContext("2d");
-  g.fillStyle = "#3a1a7a"; g.fillRect(0, 0, S, S);
-  g.fillStyle = "#2a1060"; g.fillRect(0, 0, S / 2, S / 2); g.fillRect(S / 2, S / 2, S / 2, S / 2);
-  g.strokeStyle = "rgba(255,113,206,.35)"; g.lineWidth = 2; g.strokeRect(0, 0, S, S);
-  const tex = new THREE.CanvasTexture(cv);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(6.5, 7.5);
-  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-  return tex;
-}
-// The table is a thick slab (top at y = 0). The ground is far below it, so the table feels raised.
-const side = new THREE.MeshBasicMaterial({ color: 0x4b1d7a });
-const table = new THREE.Mesh(new THREE.BoxGeometry(26, 1.5, 30),
-  [side, side, new THREE.MeshBasicMaterial({ map: tableTexture() }), side, side, side]);
+const tableMat = new THREE.MeshStandardMaterial({ color: 0x0b0520, roughness: 0.45, metalness: 0.35, flatShading: true });
+const table = new THREE.Mesh(new THREE.BoxGeometry(26, 1.5, 30), tableMat);
 table.position.set(0, -0.77, -3);
+addNeonEdges(table, 0xff3fd8, 0.85);
 scene.add(table);
 
-// Ground: dark floor with a neon grid, plus a soft shadow under the table.
-function groundTexture() {
-  const S = 256, cv = document.createElement("canvas"); cv.width = cv.height = S;
-  const g = cv.getContext("2d");
-  g.fillStyle = "#0c0418"; g.fillRect(0, 0, S, S);
-  g.strokeStyle = "rgba(1,205,254,.55)"; g.lineWidth = 2; g.strokeRect(0, 0, S, S);
-  const tex = new THREE.CanvasTexture(cv);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(40, 40);
-  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-  return tex;
-}
-const GROUND_Y = -6;
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshBasicMaterial({ map: groundTexture() }));
-ground.rotation.x = -Math.PI / 2; ground.position.y = GROUND_Y;
-scene.add(ground);
-const gsc = document.createElement("canvas"); gsc.width = gsc.height = 128;
-const gsg = gsc.getContext("2d"), grg = gsg.createRadialGradient(64, 64, 10, 64, 64, 64);
-grg.addColorStop(0, "rgba(0,0,0,.85)"); grg.addColorStop(1, "rgba(0,0,0,0)");
-gsg.fillStyle = grg; gsg.fillRect(0, 0, 128, 128);
-const tableShadow = new THREE.Mesh(new THREE.PlaneGeometry(40, 36),
-  new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gsc), transparent: true, depthWrite: false }));
-tableShadow.rotation.x = -Math.PI / 2; tableShadow.position.y = GROUND_Y + 0.01;
-scene.add(tableShadow);
-scene.fog = new THREE.Fog(0x140828, 30, 80);
+scene.fog = new THREE.FogExp2(0x08021a, 0.0085);
 
-// Lights are only for the decorations. Cards and mat ignore them.
-scene.add(new THREE.AmbientLight(0xb9a0ff, 0.9));
-const pinkLight = new THREE.PointLight(0xff71ce, 120, 40); pinkLight.position.set(-6, 7, 6);
-const cyanLight = new THREE.PointLight(0x01cdfe, 120, 40); cyanLight.position.set(6, 7, 6);
+scene.add(new THREE.AmbientLight(0x9b82ff, 0.85));
+const pinkLight = new THREE.PointLight(0xff3fd8, 130, 44); pinkLight.position.set(-7, 8, 6);
+const cyanLight = new THREE.PointLight(0x00e5ff, 130, 44); cyanLight.position.set(7, 8, 6);
 scene.add(pinkLight, cyanLight);
 
 // Decorations from decorations.js
 const decorById = {};
 const decor = DECORATIONS.map((d) => {
-  const obj = d.make();
+  const obj = d.make(lang);
   decorById[d.id] = obj;
   obj.scale.setScalar(0.75); obj.position.set(d.x, 0, d.z); obj.rotation.y = -Math.sign(d.x) * (d.turn || 0);
   scene.add(obj);
-  // Soft dark blob under the object, so it looks like it rests on the table.
   const sc = document.createElement("canvas"); sc.width = sc.height = 128;
   const sg = sc.getContext("2d"), rg = sg.createRadialGradient(64, 64, 4, 64, 64, 64);
   rg.addColorStop(0, "rgba(0,0,0,.65)"); rg.addColorStop(1, "rgba(0,0,0,0)");
@@ -277,65 +293,101 @@ const decor = DECORATIONS.map((d) => {
   return obj;
 });
 
-// The TV stands on the table at the opponent end. The traces run from the played card to it.
-const tv = createTV(PROFILE);
-tv.group.scale.setScalar(2);                 // the TV is the main background piece
-tv.group.position.set(0, 0, -12.5);          // front face at z = -9.3, just behind the mat
+const tv = createTV(PROFILE, UI, lang);
+tv.group.scale.setScalar(2.25);
+tv.group.position.set(0, 0, -13.1);
 scene.add(tv.group);
 const tvShadowCv = document.createElement("canvas"); tvShadowCv.width = tvShadowCv.height = 128;
 const tsg = tvShadowCv.getContext("2d"), trg = tsg.createRadialGradient(64, 64, 4, 64, 64, 64);
 trg.addColorStop(0, "rgba(0,0,0,.65)"); trg.addColorStop(1, "rgba(0,0,0,0)");
 tsg.fillStyle = trg; tsg.fillRect(0, 0, 128, 128);
-const tvShadow = new THREE.Mesh(new THREE.PlaneGeometry(14, 10),
+const tvShadow = new THREE.Mesh(new THREE.PlaneGeometry(18, 11),
   new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(tvShadowCv), transparent: true, depthWrite: false }));
-tvShadow.rotation.x = -Math.PI / 2; tvShadow.position.set(0, 0.01, -12);
+tvShadow.rotation.x = -Math.PI / 2; tvShadow.position.set(0, 0.01, -12.2);
 scene.add(tvShadow);
 const traces = createTraces(scene);
 
-// Camera poses: behind the hand, above the board, over the mat toward the TV, and in front of the TV.
-// The TV screen center is at (-0.7, 4.6, -9.16).
-const VIEW_HAND = { pos: new THREE.Vector3(0, 6, 13.5), look: new THREE.Vector3(0, 3, -1) };
+const VIEW_HAND = { pos: new THREE.Vector3(0, 6.2, 15.2), look: new THREE.Vector3(0, 4.1, -1.5) };
+function syncResponsiveCamera() {
+  const aspect = innerWidth / innerHeight;
+  camera.aspect = aspect;
+  camera.fov = responsiveFov(aspect);
+  camera.updateProjectionMatrix();
+  VIEW_HAND.pos.set(0, aspect < 0.85 ? 6.8 : 6.2, aspect < 0.85 ? 17.5 : 15.2);
+}
+syncResponsiveCamera();
 const VIEW_TOP  = { pos: new THREE.Vector3(0, 8, CELL_Z + 0.01), look: new THREE.Vector3(0, 0, CELL_Z) };
-const VIEW_MID = { pos: new THREE.Vector3(0, 13, 13), look: new THREE.Vector3(0, 1.5, -3) };
-// Camera in front of a decoration, along the direction it faces.
+const VIEW_MID  = { pos: new THREE.Vector3(0, 13, 13), look: new THREE.Vector3(0, 2.2, -3) };
 function decorView(id) {
   const d = DECORATIONS.find((x) => x.id === id), obj = decorById[id];
   const n = new THREE.Vector3(Math.sin(obj.rotation.y), 0, Math.cos(obj.rotation.y));
   const look = new THREE.Vector3(d.x, d.focusY, d.z);
-  return { pos: look.clone().addScaledVector(n, d.dist).add(new THREE.Vector3(0, 0.6, 0)), look };
+  return { pos: look.clone().addScaledVector(n, d.dist).add(new THREE.Vector3(0, 0.55, 0)), look };
 }
 const VIEW_LEFT = decorView("left"), VIEW_RIGHT = decorView("right");
-const VIEW_TV  = { pos: new THREE.Vector3(-0.7, 4.7, -1.8), look: new THREE.Vector3(-0.7, 4.6, -9.16) };
+const VIEW_TV   = { pos: new THREE.Vector3(0, 6.1, -0.3), look: new THREE.Vector3(0, 6.08, -9.14) };
+const OVERVIEW_LOOK = new THREE.Vector3(0, 4.5, -14);
+const OVERVIEW_VIEW = { pos: new THREE.Vector3(20, 23, 14), look: OVERVIEW_LOOK };
+const orbitState = { yaw: 0.62, pitch: 0.52, dist: 39 };
+function syncOverviewCamera() {
+  const horiz = orbitState.dist * Math.cos(orbitState.pitch);
+  OVERVIEW_VIEW.pos.set(
+    OVERVIEW_LOOK.x + horiz * Math.sin(orbitState.yaw),
+    OVERVIEW_LOOK.y + orbitState.dist * Math.sin(orbitState.pitch),
+    OVERVIEW_LOOK.z + horiz * Math.cos(orbitState.yaw)
+  );
+}
+syncOverviewCamera();
+
+const MATH_STOP_VIEWS = {
+  mountains: { pos: new THREE.Vector3(4.5, 9.2, -1.5),  look: new THREE.Vector3(25, 5.8, -26) },
+  antenna:   { pos: new THREE.Vector3(0, 13.4, -3.2),   look: new THREE.Vector3(0, 12.8, -11.2) },
+  grid:      { pos: new THREE.Vector3(0, 5.2, -15.5),   look: new THREE.Vector3(0, 2.5, -48) },
+  attractor: { pos: new THREE.Vector3(0, 7.6, -18.5),   look: new THREE.Vector3(0, 6.2, -31) },
+  overview:  OVERVIEW_VIEW,
+};
+let rightTourIndex = 0;
 let view = VIEW_HAND;
 const camPos = VIEW_HAND.pos.clone(), camLook = VIEW_HAND.look.clone();
 
 // ---------- Cards ----------
 const geo = new THREE.PlaneGeometry(CARD_W, CARD_H);
 const mid = (CARDS.length - 1) / 2;
-const HAND_GAP = Math.min(1.15, 8.5 / Math.max(CARDS.length - 1, 1));   // the hand never grows wider than about 8.5 units
+function handGap() {
+  const dist = Math.hypot(VIEW_HAND.pos.y - 2.85, VIEW_HAND.pos.z - 5.4);
+  const visH = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const visW = visH * camera.aspect;
+  const maxSpan = Math.max(3.2, visW * 0.86 - CARD_W * 1.15);
+  return Math.min(1.06, maxSpan / Math.max(CARDS.length - 1, 1));
+}
 const cards = CARDS.map((data, i) => {
-  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
-    map: cardTexture(data), transparent: true, side: THREE.DoubleSide }));
+  const mat = new THREE.MeshBasicMaterial({
+    map: cardTexture(data, lang), transparent: true, side: THREE.DoubleSide });
+  const mesh = new THREE.Mesh(geo, mat);
   mesh.userData = { i, hover: false, target: null, alpha: 1 };
   scene.add(mesh);
   return mesh;
 });
 
-// Target pose of a card sitting in the hand (fanned arc near the camera).
 function handPose(i, hover) {
   const t = i - mid;
-  const pos = new THREE.Vector3(t * HAND_GAP, 3.0 + (hover ? 0.6 : 0) - Math.abs(t) * 0.12, 5.2 + Math.abs(t) * 0.1 + i * 0.06 + (hover ? 0.4 : 0));
-  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.55, 0, -t * 0.1));
-  return { pos, q, scale: hover ? 1.15 : 1 };
+  const pos = new THREE.Vector3(
+    t * handGap(),
+    2.85 + (hover ? 1.15 : 0) - Math.abs(t) * 0.1,
+    5.4 + Math.abs(t) * 0.09 + i * 0.06 + (hover ? 1.75 : 0)
+  );
+  const q = new THREE.Quaternion().setFromEuler(
+    new THREE.Euler(hover ? -0.16 : -0.5, 0, hover ? 0 : -t * 0.075)
+  );
+  return { pos, q, scale: hover ? 1.42 : 1 };
 }
-// Target pose of the played card: lying flat on the mat, facing up.
 function playedPose() {
   const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
   return { pos: new THREE.Vector3(0, 0.08, CELL_Z), q, scale: PLAYED_SCALE };
 }
 cards.forEach((m, i) => { const p = handPose(i, false); m.position.copy(p.pos); m.quaternion.copy(p.q); });
 
-// ---------- Landing effect: a shockwave ring and a burst of sparks ----------
+// ---------- Landing effect ----------
 const ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 64),
   new THREE.MeshBasicMaterial({ color: 0xff71ce, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
 ring.rotation.x = -Math.PI / 2; ring.position.set(0, 0.14, CELL_Z);
@@ -369,65 +421,436 @@ function burst(now) {
 }
 function updateFx(now, dt) {
   if (fxStart < 0) return;
-  const t = now - fxStart;                           // seconds since the card landed
+  const t = now - fxStart;
   if (t > 1.2) { fxStart = -1; ring.material.opacity = 0; sparks.material.opacity = 0; return; }
   const k = t / 1.2;
   ring.scale.setScalar(1.2 + k * 5.5); ring.material.opacity = 1 - k;
   const pos = sparkGeo.attributes.position;
   for (let i = 0; i < SPARKS; i++) {
-    vel[i].y -= 14 * dt;                              // gravity
+    vel[i].y -= 14 * dt;
     pos.setXYZ(i, pos.getX(i) + vel[i].x * dt, Math.max(0.05, pos.getY(i) + vel[i].y * dt), pos.getZ(i) + vel[i].z * dt);
   }
   pos.needsUpdate = true; sparks.material.opacity = 1 - k * k;
 }
 
-// Which card style sends the camera where: academic to the left stand, programming to the TV, creative to the right gallery.
+// ---------- UI & Action Bar ----------
 const TARGETS = { academic: "left", programming: "tv", creative: "right" };
 let target = null;
-const cycleUI = document.getElementById("cycle"), cycleCount = document.getElementById("cycle-count");
+let played = null;
+
+const hint = document.getElementById("hint");
+const actionBar = document.getElementById("action-bar");
+const captionEl = document.getElementById("caption");
+const cycleUI = document.getElementById("cycle");
+const cycleCount = document.getElementById("cycle-count");
+const linksEl = document.getElementById("links");
+const prevBtn = document.getElementById("prev");
+const nextBtn = document.getElementById("next");
+const backBtn = document.getElementById("back-btn");
+const langButtons = [...document.querySelectorAll("#lang-toggle button")];
+
+// ---------- Background music + Web Audio API AnalyserNode for TV speaker bars ----------
+const bgmBtn = document.getElementById("bgm-toggle");
+const bgm = new Audio("./assets/bgm.mp3");
+bgm.loop = true;
+bgm.volume = 0.35;
+let bgmMuted = false;
+try { bgmMuted = localStorage.getItem("cv-bgm-muted") === "1"; } catch { /* ignore */ }
+
+let audioCtx = null, analyser = null, freqData = null;
+const audioBands = [0, 0, 0, 0, 0];
+function ensureAudioAnalyser() {
+  if (audioCtx) {
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    return;
+  }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  try {
+    audioCtx = new AC();
+    const src = audioCtx.createMediaElementSource(bgm);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 128;
+    analyser.smoothingTimeConstant = 0.78;
+    src.connect(analyser);
+    analyser.connect(audioCtx.destination);
+    freqData = new Uint8Array(analyser.frequencyBinCount);
+  } catch { /* ignore if audio graph unavailable */ }
+}
+
+function sampleAudioBands() {
+  if (bgmMuted || bgm.paused || !analyser || !freqData) return null;
+  analyser.getByteFrequencyData(freqData);
+  const ranges = [[1, 4], [4, 8], [8, 14], [14, 24], [24, 42]];
+  for (let b = 0; b < 5; b++) {
+    let sum = 0;
+    const [lo, hi] = ranges[b];
+    for (let k = lo; k < hi; k++) sum += freqData[k];
+    audioBands[b] = Math.min(1, (sum / ((hi - lo) * 255)) * 1.45);
+  }
+  return audioBands;
+}
+
+function syncBgmBtn() {
+  if (!bgmBtn) return;
+  const active = !bgmMuted;
+  bgmBtn.setAttribute("aria-pressed", String(active));
+  bgmBtn.textContent = active ? "♫ ON" : "♫ OFF";
+}
+
+function tryPlayBgm() {
+  if (bgmMuted || !bgm.paused) return;
+  ensureAudioAnalyser();
+  bgm.play().catch(() => { /* autoplay blocked until first user gesture */ });
+}
+
+if (bgmBtn) {
+  bgmBtn.addEventListener("click", () => {
+    bgmMuted = !bgmMuted;
+    try { localStorage.setItem("cv-bgm-muted", bgmMuted ? "1" : "0"); } catch { /* ignore */ }
+    if (bgmMuted) bgm.pause();
+    else tryPlayBgm();
+    syncBgmBtn();
+  });
+}
+syncBgmBtn();
+tryPlayBgm();
+const unlockBgm = () => {
+  tryPlayBgm();
+  if (!bgm.paused || bgmMuted) {
+    removeEventListener("pointerdown", unlockBgm);
+    removeEventListener("keydown", unlockBgm);
+  }
+};
+addEventListener("pointerdown", unlockBgm);
+addEventListener("keydown", unlockBgm);
+const mathChip = document.getElementById("math-chip");
+const mathNameEl = document.getElementById("math-name");
+const mathEqEl = document.getElementById("math-eq");
+const mathTEl = document.getElementById("math-t");
+const formulaPlaque = document.getElementById("formula-plaque");
+const plaqueKicker = document.getElementById("plaque-kicker");
+const plaqueMath = document.getElementById("plaque-math");
+const plaqueSub = document.getElementById("plaque-sub");
+
+const FRAC = (num, den) => `<span class="math-frac"><span>${num}</span><span>${den}</span></span>`;
+const MOUNTAIN_PLAQUES = {
+  harmonic: {
+    main: `<span class="math-var">y</span>(<span class="math-var">x, z, t</span>) = <span class="math-var">A</span>(<span class="math-var">x</span>) · |&Sigma;<sub>k=1</sub><sup>4</sup> ${FRAC("1", "2<sup>k&minus;1</sup>")} sin(&omega;<sub>k</sub><span class="math-var">x</span> + &phi;<sub>k</sub><span class="math-var">z'</span>) cos(&psi;<sub>k</sub><span class="math-var">z'</span> &minus; &omega;<sub>k</sub><span class="math-var">x</span>)|<sup>1.3</sup>`,
+    sub: "z' = z + vt  (v = 2.2 u/s) · Ridged Harmonic fBm",
+  },
+  gabor: {
+    main: `<span class="math-var">y</span>(<span class="math-var">x, z, t</span>) = <span class="math-var">A</span>(<span class="math-var">x</span>) · &Sigma; cos<sup>2</sup>(<span class="math-var">k<sub>x</sub>x</span> + <span class="math-var">k<sub>z</sub>z'</span>) · <span class="math-var">e</span><sup>&minus;&alpha; sin<sup>2</sup>(0.35z')</sup>`,
+    sub: "z' = z + vt · 2D Gabor Wavelet Packets",
+  },
+  bessel: {
+    main: `<span class="math-var">y</span>(<span class="math-var">x, z, t</span>) = <span class="math-var">A</span>(<span class="math-var">x</span>) · |<span class="math-var">J</span><sub>0</sub>(<span class="math-var">r</span><sub>1</sub>) + <span class="math-var">J</span><sub>0</sub>(<span class="math-var">r</span><sub>2</sub>)|`,
+    sub: "J₀(r) ≈ cos(r − π/4) / √(1 + 0.25r) · Radial Interference",
+  },
+  chebyshev: {
+    main: `<span class="math-var">y</span>(<span class="math-var">x, z, t</span>) = <span class="math-var">A</span>(<span class="math-var">x</span>) · |<span class="math-var">T</span><sub>3</sub>(sin 0.95<span class="math-var">x</span>) · <span class="math-var">T</span><sub>2</sub>(cos 0.85<span class="math-var">z'</span>)|`,
+    sub: "T₃(u) = 4u³ − 3u,  T₂(u) = 2u² − 1 · Chebyshev Peaks",
+  },
+};
+const ANTENNA_PLAQUES = {
+  standing: {
+    main: `${FRAC("&part;<sup>2</sup><span class='math-var'>u</span>", "&part;<span class='math-var'>t</span><sup>2</sup>")} = <span class="math-var">c</span><sup>2</sup> ${FRAC("&part;<sup>2</sup><span class='math-var'>u</span>", "&part;<span class='math-var'>x</span><sup>2</sup>")}`,
+    sub: "u(x, t) = A·sin(πx/L)·sin(nπx/L + ωt) · 1D Standing Wave",
+  },
+  packet: {
+    main: `&psi;(<span class="math-var">x, t</span>) = <span class="math-var">A</span>·<span class="math-var">e</span><sup>&minus;(<span class="math-var">x</span> &minus; <span class="math-var">x</span><sub>0</sub>(<span class="math-var">t</span>))<sup>2</sup> / 2&sigma;<sup>2</sup></sup> cos(<span class="math-var">kx</span> &minus; &omega;<span class="math-var">t</span>)`,
+    sub: "x₀(t) = ½ + 0.32 sin(3.6t) · Gaussian Wave Packet",
+  },
+  fourier: {
+    main: `<span class="math-var">f</span>(<span class="math-var">x, t</span>) = ${FRAC("4", "&pi;")} &Sigma;<sub>m=1</sub><sup>4</sup> ${FRAC("sin((2m&minus;1)(<span class='math-var'>kx</span> + &omega;<span class='math-var'>t</span>))", "2m &minus; 1")}`,
+    sub: "Odd harmonic superposition · Fourier Square-Wave Synthesis",
+  },
+  lissajous: {
+    main: `<span class="math-var">y</span> = <span class="math-var">A</span> sin(3&pi;<span class="math-var">u</span> + &omega;<sub>1</sub><span class="math-var">t</span>), &nbsp; <span class="math-var">z</span> = <span class="math-var">B</span> sin(5&pi;<span class="math-var">u</span> + &omega;<sub>2</sub><span class="math-var">t</span>)`,
+    sub: "p : q = 3 : 5 · 3D Helical Lissajous Ribbon",
+  },
+};
+const GRID_PLAQUES = {
+  lattice: {
+    main: `<span class="math-var">L</span>(<span class="math-var">x, z, t</span>) = 1 &minus; min${FRAC("|fract(<span class='math-var'>p</span> &minus; &frac12;) &minus; &frac12;|", "fwidth(<span class='math-var'>p</span>)")}`,
+    sub: "p = (x / 2.6, (z + vt) / 2.6) · Perspective Euclidean Lattice",
+  },
+  gravity: {
+    main: `<span class="math-var">p'</span> = <span class="math-var">p</span> + &alpha; ${FRAC("<span class='math-var'>c</span>", "‖<span class='math-var'>c</span>‖")} · ${FRAC("sin(0.42‖<span class='math-var'>c</span>‖ &minus; &omega;<span class='math-var'>t</span>)", "1 + 0.06‖<span class='math-var'>c</span>‖")}`,
+    sub: "c = (x, z + 32) · Spacetime Gravity Well Metric",
+  },
+  hyperbolic: {
+    main: `<span class="math-var">p'</span> = (<span class="math-var">p<sub>x</sub></span>(0.85 + 0.28 cosh <span class="math-var">z̃</span>), &nbsp; <span class="math-var">p<sub>z</sub></span> + 0.52 sin(0.24<span class="math-var">x</span> &minus; &omega;<span class="math-var">t</span>))`,
+    sub: "Non-Euclidean hyperbolic warp lattice",
+  },
+};
+const ATTRACTOR_PLAQUES = {
+  lorenz: {
+    main: `${FRAC("d<span class='math-var'>x</span>", "d<span class='math-var'>t</span>")} = &sigma;(<span class="math-var">y</span>&minus;<span class="math-var">x</span>), &nbsp; ${FRAC("d<span class='math-var'>y</span>", "d<span class='math-var'>t</span>")} = <span class="math-var">x</span>(&rho;&minus;<span class="math-var">z</span>)&minus;<span class="math-var">y</span>, &nbsp; ${FRAC("d<span class='math-var'>z</span>", "d<span class='math-var'>t</span>")} = <span class="math-var">xy</span>&minus;&beta;<span class="math-var">z</span>`,
+    sub: "σ = 10, ρ = 28, β = 8/3 · Lorenz Strange Attractor",
+  },
+  torus: {
+    main: `<span class="math-var">r</span>(&theta;) = ((<span class="math-var">R</span> + <span class="math-var">r</span> cos 5&theta;) cos 3&theta;, &nbsp; <span class="math-var">r</span> sin 5&theta;, &nbsp; (<span class="math-var">R</span> + <span class="math-var">r</span> cos 5&theta;) sin 3&theta;)`,
+    sub: "p = 3, q = 5 · Parametric (3, 5) Torus Knot",
+  },
+  rose: {
+    main: `&rho;(&theta;, <span class="math-var">t</span>) = 4.2 cos(5&theta; + &omega;<span class="math-var">t</span>), &nbsp; &phi;(&theta;, <span class="math-var">t</span>) = 0.7 sin(3&theta; &minus; &omega;<sub>2</sub><span class="math-var">t</span>)`,
+    sub: "k = 5 · Spherical Maurer Rose",
+  },
+};
+
+function syncFormulaPlaque() {
+  if (!formulaPlaque) return;
+  if (!played || target !== "right") {
+    formulaPlaque.hidden = true;
+    return;
+  }
+  const galleryCount = decorById.right.userData.count;
+  const stopIdx = rightTourIndex - galleryCount;
+  if (stopIdx < 0) {
+    formulaPlaque.hidden = true;
+    return;
+  }
+  const stop = DIORAMA_MATH_STOPS[stopIdx];
+  if (!stop || stop.noPlaque) {
+    formulaPlaque.hidden = true;
+    return;
+  }
+  const loc = stop[lang] || stop.es;
+  plaqueKicker.textContent = loc.label;
+  let eqData;
+  if (stop.id === "mountains") {
+    eqData = MOUNTAIN_PLAQUES[backdrop.getFormula().id] || MOUNTAIN_PLAQUES.harmonic;
+  } else if (stop.id === "antenna") {
+    eqData = ANTENNA_PLAQUES[tv.getWaveFormula().id] || ANTENNA_PLAQUES.standing;
+  } else if (stop.id === "grid") {
+    eqData = GRID_PLAQUES[backdrop.getGridFormula().id] || GRID_PLAQUES.lattice;
+  } else {
+    eqData = ATTRACTOR_PLAQUES[backdrop.getAttractorFormula().id] || ATTRACTOR_PLAQUES.lorenz;
+  }
+  plaqueMath.innerHTML = eqData.main;
+  plaqueSub.textContent = eqData.sub;
+  formulaPlaque.hidden = false;
+}
+
+function syncMathChip() {
+  if (!mathChip) return;
+  const fL = backdrop.getSideFormula("left");
+  const fR = backdrop.getSideFormula("right");
+  const nameL = fL.name[lang] || fL.name.es;
+  const nameR = fR.name[lang] || fR.name.es;
+  mathNameEl.textContent = fL.id === fR.id ? `f(x,z,t) · ${nameR}` : `L:${nameL} | R:${nameR}`;
+  mathEqEl.textContent = fR.eq;
+  syncFormulaPlaque();
+}
+if (mathChip) {
+  mathChip.addEventListener("click", () => {
+    backdrop.cycleFormula();
+    syncMathChip();
+  });
+}
+if (formulaPlaque) {
+  formulaPlaque.addEventListener("click", () => {
+    const galleryCount = decorById.right.userData.count;
+    const stop = DIORAMA_MATH_STOPS[rightTourIndex - galleryCount];
+    if (!stop) return;
+    if (stop.id === "mountains") backdrop.cycleFormula();
+    else if (stop.id === "antenna") tv.cycleWaveFormula();
+    else if (stop.id === "grid") backdrop.cycleGridFormula();
+    else if (stop.id === "attractor") backdrop.cycleAttractorFormula();
+    syncMathChip();
+  });
+}
+
+function renderLinks(links) {
+  linksEl.textContent = "";
+  if (!links || !links.length) {
+    linksEl.hidden = true;
+    return;
+  }
+  for (const l of links) {
+    const a = document.createElement("a");
+    a.className = "neon-btn";
+    a.href = l.url;
+    a.textContent = l.label;
+    if (!l.url.startsWith("mailto:")) {
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+    }
+    linksEl.appendChild(a);
+  }
+  linksEl.hidden = false;
+}
+
+function syncActionBar() {
+  if (!played) {
+    actionBar.hidden = true;
+    cycleUI.hidden = true;
+    captionEl.hidden = true;
+    linksEl.hidden = true;
+    syncFormulaPlaque();
+    return;
+  }
+  if (target === "left") {
+    const d = decorById.left.userData;
+    cycleCount.textContent = `${d.index + 1} / ${d.count}`;
+    cycleUI.hidden = false;
+    const meta = d.getMeta ? d.getMeta(lang) : { caption: "", links: [] };
+    captionEl.textContent = meta.caption || "";
+    captionEl.hidden = !meta.caption;
+    renderLinks(meta.links);
+    actionBar.hidden = false;
+    syncFormulaPlaque();
+    return;
+  }
+  if (target === "right") {
+    const d = decorById.right.userData;
+    const total = d.count + DIORAMA_MATH_STOPS.length;
+    cycleCount.textContent = `${rightTourIndex + 1} / ${total}`;
+    cycleUI.hidden = false;
+    if (rightTourIndex < d.count) {
+      const meta = d.getMeta ? d.getMeta(lang) : { caption: "", links: [] };
+      captionEl.textContent = meta.caption || "";
+      captionEl.hidden = !meta.caption;
+      renderLinks(meta.links);
+    } else {
+      const stop = DIORAMA_MATH_STOPS[rightTourIndex - d.count];
+      const loc = stop[lang] || stop.es;
+      captionEl.textContent = loc.caption;
+      captionEl.hidden = false;
+      renderLinks([]);
+    }
+    actionBar.hidden = false;
+    syncFormulaPlaque();
+    return;
+  }
+  if (target === "tv" && view === VIEW_TV) {
+    const card = CARDS[played.userData.i];
+    cycleUI.hidden = true;
+    captionEl.hidden = true;
+    const links = (card.links || []).map((l) => ({ url: l.url, label: l.label[lang] || l.label.es }));
+    renderLinks(links);
+    actionBar.hidden = false;
+    syncFormulaPlaque();
+  }
+}
+
+function syncHint() {
+  const s = tr();
+  if (!played) {
+    hint.textContent = s.hintIdle;
+  } else if (target !== "tv" && view !== VIEW_TOP) {
+    hint.textContent = s.hintCycle;
+  } else if (target === "tv" && view === VIEW_TV) {
+    hint.textContent = s.hintTV;
+  } else {
+    hint.textContent = s.hintMat;
+  }
+}
+
+function applyLangUI() {
+  const s = tr();
+  document.documentElement.lang = lang;
+  document.title = s.pageTitle;
+  prevBtn.setAttribute("aria-label", s.prevLabel);
+  nextBtn.setAttribute("aria-label", s.nextLabel);
+  backBtn.textContent = s.backLabel;
+  langButtons.forEach((btn) => btn.setAttribute("aria-pressed", String(btn.dataset.lang === lang)));
+  syncHint();
+  syncActionBar();
+  syncMathChip();
+}
+
+function setLang(nextLang) {
+  if (nextLang !== "es" && nextLang !== "en") return;
+  if (nextLang === lang) return;
+  lang = nextLang;
+  try { localStorage.setItem("cv-lang", lang); } catch { /* ignore */ }
+  cards.forEach((m, i) => {
+    const old = m.material.map;
+    m.material.map = cardTexture(CARDS[i], lang);
+    m.material.needsUpdate = true;
+    if (old) old.dispose();
+  });
+  tv.setLang(lang);
+  decor.forEach((o) => o.userData.setLang?.(lang));
+  applyLangUI();
+}
+
+langButtons.forEach((btn) => {
+  btn.addEventListener("click", () => setLang(btn.dataset.lang));
+});
+
+function applyRightTourView() {
+  const d = decorById.right.userData;
+  if (rightTourIndex < d.count) {
+    d.goto(rightTourIndex);
+    view = VIEW_RIGHT;
+  } else {
+    const stop = DIORAMA_MATH_STOPS[rightTourIndex - d.count];
+    view = MATH_STOP_VIEWS[stop.id] || VIEW_RIGHT;
+  }
+}
+
 function cycleBy(dir) {
+  if (target === "right") {
+    const total = decorById.right.userData.count + DIORAMA_MATH_STOPS.length;
+    rightTourIndex = (rightTourIndex + dir + total) % total;
+    applyRightTourView();
+    syncActionBar();
+    return;
+  }
   const d = decorById[target];
   if (!d || !d.userData.cycle) return;
   d.userData.cycle(dir);
-  cycleCount.textContent = `${d.userData.index + 1} / ${d.userData.count}`;
+  syncActionBar();
 }
-document.getElementById("prev").addEventListener("click", () => cycleBy(-1));
-document.getElementById("next").addEventListener("click", () => cycleBy(1));
+prevBtn.addEventListener("click", () => cycleBy(-1));
+nextBtn.addEventListener("click", () => cycleBy(1));
+backBtn.addEventListener("click", () => back());
 
-// Play sequence, timed from the moment the card lands:
-// 0.4 s camera moves over the mat, lines run for 0.6 s, 1.1 s the TV turns on, 1.6 s camera moves to the TV.
+// ---------- Play sequence ----------
 let seqT0 = -1, tvIsOn = false;
 function updateSeq(now) {
   if (seqT0 < 0) return;
   const e = now - seqT0;
-  if (target !== "tv") {                    // left or right: only the camera moves. No lines, and the TV stays on standby.
+  if (target !== "tv") {
     if (e > 0.5 && view === VIEW_TOP) {
-      view = target === "left" ? VIEW_LEFT : VIEW_RIGHT;
-      const d = decorById[target].userData;
-      const slot = CARDS[played.userData.i].slot;
-      if (slot != null) d.goto(slot);                  // open the stand or gallery on this card's item
-      cycleCount.textContent = `${d.index + 1} / ${d.count}`;
-      cycleUI.hidden = false;
-      hint.textContent = "← → to cycle · Esc or click to return";
+      if (target === "right") {
+        rightTourIndex = 0;
+        applyRightTourView();
+      } else {
+        view = VIEW_LEFT;
+        const d = decorById.left.userData;
+        const slot = CARDS[played.userData.i].slot;
+        if (slot != null) d.goto(slot);
+      }
+      syncActionBar();
+      syncHint();
     }
     return;
   }
   if (e > 0.4 && view === VIEW_TOP) view = VIEW_MID;
   traces.update(Math.min(Math.max((e - 0.4) / 0.6, 0), 1));
   if (e > 1.1 && !tvIsOn) { tvIsOn = true; tv.turnOn(now, CARDS[played.userData.i], played.userData.i); }
-  if (e > 1.6 && view === VIEW_MID) { view = VIEW_TV; hint.textContent = "Esc or click to return to your hand"; }
+  if (e > 1.6 && view === VIEW_MID) {
+    view = VIEW_TV;
+    syncActionBar();
+    syncHint();
+  }
 }
 
-let played = null;
-const hint = document.getElementById("hint");
 function play(m) {
   played = m; view = VIEW_TOP; fxArmed = true;
   const card = CARDS[m.userData.i];
-  target = card.target || TARGETS[card.style] || "tv"; hint.textContent = "Esc or click the mat to return to your hand";
+  target = card.target || TARGETS[card.style] || "tv";
+  syncHint();
 }
 function back() {
   played = null; view = VIEW_HAND; fxArmed = false;
-  seqT0 = -1; tvIsOn = false; tv.turnOff(); traces.hide(); target = null; cycleUI.hidden = true; hint.textContent = "Click or drag a card up to play it";
+  seqT0 = -1; tvIsOn = false; tv.turnOff(); traces.hide(); target = null;
+  syncActionBar();
+  syncHint();
 }
 
 // ---------- Input ----------
@@ -438,19 +861,62 @@ function pick(e) {
   const hits = ray.intersectObjects(cards);
   return hits.length ? hits[0].object : null;
 }
-// Drag a card up past this fraction of the screen height to play it.
+function pickTVControl(e) {
+  mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const hits = ray.intersectObjects(tv.controls);
+  return hits.length ? hits[0].object.userData.tvControl : null;
+}
+
+function activateTVControl(ctrl) {
+  if (!ctrl) return;
+  if (ctrl.action === "knob") {
+    tv.spinKnob(ctrl.side);
+    backdrop.cycleSideFormula(ctrl.side);
+    syncMathChip();
+  } else if (ctrl.action === "figure") {
+    tv.setHolo(ctrl.index);
+  } else if (ctrl.action === "reset") {
+    tv.triggerCRTReset(performance.now() / 1000);
+    if (played && target === "tv") back();
+  }
+}
+
 const PLAY_LINE = 0.55;
-const dragPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -6.8);   // upright plane at the hand
-let drag = null;                                                        // { m, x, y, moved, armed, point }
+const dragPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -6.8);
+let drag = null;
+let tvCtrlDown = null;
+let orbitDrag = null;
 
 function aboveLine(e) { return e.clientY < innerHeight * PLAY_LINE; }
+function isUIEvent(e) {
+  return Boolean(e.target && e.target.closest && e.target.closest("#action-bar, #top-controls, #math-chip, #formula-plaque"));
+}
 
 addEventListener("pointerdown", (e) => {
+  if (isUIEvent(e)) return;
+  if (view === OVERVIEW_VIEW) {
+    orbitDrag = { x: e.clientX, y: e.clientY };
+    renderer.domElement.style.cursor = "grabbing";
+    return;
+  }
+  const ctrl = (!played || target === "tv") ? pickTVControl(e) : null;
+  if (ctrl) { tvCtrlDown = ctrl; return; }
   if (played) return;
   const h = pick(e);
   if (h) drag = { m: h, x: e.clientX, y: e.clientY, moved: false, armed: false, point: h.position.clone() };
 });
 addEventListener("pointermove", (e) => {
+  if (orbitDrag) {
+    const dx = e.clientX - orbitDrag.x;
+    const dy = e.clientY - orbitDrag.y;
+    orbitDrag.x = e.clientX;
+    orbitDrag.y = e.clientY;
+    orbitState.yaw -= dx * 0.007;
+    orbitState.pitch = THREE.MathUtils.clamp(orbitState.pitch + dy * 0.0055, 0.14, 1.32);
+    syncOverviewCamera();
+    return;
+  }
   if (drag) {
     if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) drag.moved = true;
     if (drag.moved) {
@@ -459,22 +925,44 @@ addEventListener("pointermove", (e) => {
       ray.ray.intersectPlane(dragPlane, drag.point);
       drag.point.y = Math.max(drag.point.y, 0.6);
       drag.armed = aboveLine(e);
-      hint.textContent = drag.armed ? "Release to play" : "Drag up to play";
+      hint.textContent = drag.armed ? tr().hintRelease : tr().hintDragUp;
     }
     return;
   }
-  const h = played ? null : pick(e);
+  if (view === OVERVIEW_VIEW) {
+    renderer.domElement.style.cursor = "grab";
+    return;
+  }
+  const ctrl = (!played || target === "tv") && !isUIEvent(e) ? pickTVControl(e) : null;
+  const h = played || isUIEvent(e) || ctrl ? null : pick(e);
   cards.forEach((m) => (m.userData.hover = m === h));
-  renderer.domElement.style.cursor = h ? "grab" : "default";
+  renderer.domElement.style.cursor = ctrl ? "pointer" : h ? "grab" : "default";
 });
 addEventListener("pointerup", (e) => {
-  if (e.target.closest && e.target.closest("#cycle")) return;       // the cycle buttons do not return to the hand
+  if (orbitDrag) {
+    orbitDrag = null;
+    renderer.domElement.style.cursor = view === OVERVIEW_VIEW ? "grab" : "default";
+    return;
+  }
+  if (isUIEvent(e)) return;
+  if (tvCtrlDown) {
+    const ctrl = tvCtrlDown; tvCtrlDown = null;
+    activateTVControl(ctrl);
+    return;
+  }
+  if (view === OVERVIEW_VIEW) return;
   if (played) { back(); return; }
   if (!drag) return;
   const d = drag; drag = null;
-  hint.textContent = "Click or drag a card up to play it";
-  if (!d.moved || aboveLine(e)) play(d.m);       // a plain click also plays the card
+  syncHint();
+  if (!d.moved || aboveLine(e)) play(d.m);
 });
+addEventListener("wheel", (e) => {
+  if (view !== OVERVIEW_VIEW) return;
+  e.preventDefault();
+  orbitState.dist = THREE.MathUtils.clamp(orbitState.dist + e.deltaY * 0.03, 14, 82);
+  syncOverviewCamera();
+}, { passive: false });
 addEventListener("keydown", (e) => {
   if (e.key === "Escape" && played) back();
   if (played && (target === "left" || target === "right")) {
@@ -483,38 +971,66 @@ addEventListener("keydown", (e) => {
   }
 });
 addEventListener("resize", () => {
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
+  syncResponsiveCamera();
+  bloom.resize(innerWidth, innerHeight);
 });
 
-// ---------- Loop: ease everything toward its target ----------
-const k = 0.12;
+applyLangUI();
+
+// Test/inspection helper (read-only state + deterministic play trigger for smoke tests)
+window.__CV__ = {
+  getState: () => ({
+    lang,
+    bloom: bloom.isEnabled(),
+    cardsCount: cards.length,
+    playedIndex: played ? played.userData.i : null,
+    target,
+    view: view === VIEW_HAND ? "hand" : view === VIEW_TV ? "tv" : view === VIEW_LEFT ? "left"
+      : view === VIEW_RIGHT || Object.values(MATH_STOP_VIEWS).includes(view) ? "right" : "transition",
+    cycleIndex: target && decorById[target] ? decorById[target].userData.index : null,
+    cycleCount: target && decorById[target] ? decorById[target].userData.count : null,
+    leftMountain: backdrop.getSideFormula("left").id,
+    rightMountain: backdrop.getSideFormula("right").id,
+    waveFormula: tv.getWaveFormula().id,
+    gridFormula: backdrop.getGridFormula().id,
+    attractorFormula: backdrop.getAttractorFormula().id,
+    activeHolo: tv.getActiveHolo(),
+  }),
+  playCard: (i) => { if (cards[i]) play(cards[i]); },
+  triggerTVControl: (ctrl) => activateTVControl(ctrl),
+};
+
+// ---------- Loop ----------
 let lastT = performance.now() / 1000;
 function tick() {
-  const now = performance.now() / 1000, dt = Math.min(now - lastT, 0.05); lastT = now;
-  // Fire the effect once, when the played card arrives on the mat.
+  const now = performance.now() / 1000, dt = Math.min(now - lastT, 0.1); lastT = now;
+  const k = 1 - Math.exp(-7.7 * dt);
+  const camK = 1 - Math.exp(-5.7 * dt);
+  const alphaK = 1 - Math.exp(-13.4 * dt);
   if (fxArmed && played && played.position.distanceTo(playedPose().pos) < 0.4) { fxArmed = false; burst(now); seqT0 = now; }
   updateFx(now, dt);
   updateSeq(now);
-  tv.update(now);
+  tv.update(now, sampleAudioBands());
+  backdrop.update(now);
+  if (mathTEl) mathTEl.textContent = `t=${now.toFixed(1)}s`;
   cards.forEach((m, i) => {
     const dragged = drag && drag.moved && drag.m === m;
+    const isHovered = m.userData.hover && !drag && !played;
     const p = m === played ? playedPose()
       : dragged ? { pos: drag.point, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.2, 0, 0)), scale: drag.armed ? 1.4 : 1.2 }
-      : handPose(i, m.userData.hover && !drag);
+      : handPose(i, isHovered);
     m.position.lerp(p.pos, k);
     m.quaternion.slerp(p.q, k);
     m.scale.setScalar(m.scale.x + (p.scale - m.scale.x) * k);
-    m.renderOrder = m === played || dragged ? 2 : 1;
-    // The other cards fade out while one is played, so they never clip into the top-down view.
-    const a = m.userData.alpha += (((played && m !== played) ? 0 : 1) - m.userData.alpha) * 0.2;
+    m.renderOrder = m === played || dragged ? 2 : isHovered ? 3 : 1;
+    const a = m.userData.alpha += (((played && m !== played) ? 0 : 1) - m.userData.alpha) * alphaK;
     m.material.opacity = a; m.visible = a > 0.02;
   });
   const t = performance.now() / 1000;
   decor.forEach((o) => o.userData.update?.(t));
-  camPos.lerp(view.pos, 0.09); camLook.lerp(view.look, 0.09);
+  camPos.lerp(view.pos, camK); camLook.lerp(view.look, camK);
   camera.position.copy(camPos); camera.lookAt(camLook);
-  renderer.render(scene, camera);
+  bloom.render();
   requestAnimationFrame(tick);
 }
 tick();
