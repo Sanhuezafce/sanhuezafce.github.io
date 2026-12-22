@@ -248,6 +248,26 @@ async function main() {
     await page.evaluate(() => window.__CV__.handleRemoteCmd({ action: "back" }));
     await waitForView(page, "hand");
 
+    // 5b. Interactive TV Apps: 2-column Parsons Problem (#15) & CRT CLI Sandbox (#14)
+    await page.evaluate(() => window.__CV__.openParsons());
+    await waitForView(page, "tv");
+    assert.equal(await page.locator("#parsons-overlay").isVisible(), true, "Parsons overlay should be visible");
+    assert.equal(await page.locator("#parsons-overlay .parsons-tray .p-block").count(), 6, "Parsons tray should have 4 valid + 2 distractor blocks");
+    const solved = await page.evaluate(() => window.__CV__.solveParsonsForTest());
+    assert.equal(solved, true, "Solving Parsons Problem with valid order & indentation should pass");
+    await page.waitForTimeout(250);
+    await snap(page, "06h-tv-parsons-demo");
+
+    await page.evaluate(() => {
+      window.__CV__.openCli();
+      window.__CV__.runCliCommand("plot sin(x*3 - t*2) * cos(x*0.7)");
+    });
+    await page.waitForTimeout(250);
+    assert.equal(await page.locator("#cli-overlay").isVisible(), true, "CLI overlay should be visible");
+    await snap(page, "06i-tv-cli-sandbox");
+    await page.evaluate(() => window.__CV__.closeTVApps());
+    await waitForView(page, "hand");
+
     // 6. Mobile viewport (375x667) -> no horizontal scroll
     await page.setViewportSize({ width: 375, height: 667 });
     await page.waitForTimeout(400);

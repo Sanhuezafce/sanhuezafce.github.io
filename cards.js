@@ -434,7 +434,7 @@ export function cardTexture(c, curLang, index = 0, total = 12) {
   const tag = curLang === "es" ? pal.tagES : pal.tagEN;
   g.fillText(tag, lx + 20, ly + lh - 14);
   g.textAlign = "right";
-  g.fillText(`${c.rank}${c.suit} · ${String(index + 1).padStart(2, "0")}/${total}`, lx + lw - 20, ly + lh - 14);
+  g.fillText(`CHIP ${String(index + 1).padStart(2, "0")}/${total}`, lx + lw - 20, ly + lh - 14);
   g.textAlign = "left";
 
   // 7. Subtle brushed-gold PCB contact pads along the bottom edge

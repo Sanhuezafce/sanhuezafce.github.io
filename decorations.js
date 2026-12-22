@@ -128,7 +128,7 @@ function bookSpreadTexture(chapter, curLang, pageIdx, total) {
   const lx = 54, lw = W / 2 - 102;
   g.textBaseline = "top"; g.textAlign = "left";
   g.fillStyle = "#7c2d42"; g.font = "bold 17px Menlo, Consolas, monospace";
-  g.fillText(`CH. ${String(pageIdx + 1).padStart(2, "0")}  ·  ${chapter.rank}${chapter.suit}`, lx, 52);
+  g.fillText(`CH. ${String(pageIdx + 1).padStart(2, "0")}  ·  ${curLang === "en" ? "DOSSIER" : "ARCHIVO"}`, lx, 52);
 
   let ts = 46;
   do {
@@ -168,33 +168,74 @@ function bookSpreadTexture(chapter, curLang, pageIdx, total) {
     const summaryLines = wrapLines(g, loc.body, lw);
     summaryLines.forEach((l, i) => g.fillText(l, lx, 222 + i * 38));
 
-    // Subtle embossed suit watermark at bottom of left page
-    g.fillStyle = "rgba(124, 45, 66, 0.12)";
-    g.font = "bold 130px Georgia, serif"; g.textAlign = "center";
-    g.fillText(chapter.suit, lx + lw / 2, 412);
-    g.textAlign = "left";
+    // Subtle embossed FSC monogram crest at bottom of left page
+    const cx = lx + lw / 2, cy = 468;
+    g.strokeStyle = "rgba(124, 45, 66, 0.24)"; g.lineWidth = 2;
+    g.beginPath(); g.arc(cx, cy, 46, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(cx, cy, 38, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = "rgba(124, 45, 66, 0.28)";
+    g.font = "bold 24px Georgia, serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText("FSC", cx, cy + 1);
+    g.textAlign = "left"; g.textBaseline = "top";
   }
 
   g.fillStyle = "rgba(70, 56, 44, 0.65)"; g.font = "bold 16px Georgia, serif";
   g.fillText(`${pageIdx * 2 + 1}`, lx, H - 62);
 
-  // ---- RIGHT PAGE: Clean dark-ink editorial body text ----
+  // ---- RIGHT PAGE: Clean dark-ink editorial body text (or structured calling card for Contact) ----
   const rx = W / 2 + 48, rw = W / 2 - 98;
+  const isContact = chapter.es.title === "Contacto";
   g.fillStyle = "#7c2d42"; g.font = "bold 17px Menlo, Consolas, monospace";
-  g.fillText(curLang === "en" ? "NOTES & DETAILS" : "DETALLE Y TRAYECTORIA", rx, 52);
+  g.fillText(
+    isContact
+      ? (curLang === "en" ? "DIRECT CHANNELS" : "CANALES DIRECTOS")
+      : (curLang === "en" ? "NOTES & DETAILS" : "DETALLE Y TRAYECTORIA"),
+    rx,
+    52
+  );
 
   g.strokeStyle = "rgba(105, 82, 58, 0.35)"; g.lineWidth = 1.5;
   g.beginPath(); g.moveTo(rx, 84); g.lineTo(rx + rw, 84); g.stroke();
 
-  let bSize = 25, detailLines = [];
-  for (; bSize >= 17; bSize -= 1) {
-    g.font = `${bSize}px Georgia, serif`;
-    detailLines = wrapLines(g, loc.detail || loc.body, rw);
-    if (detailLines.length * (bSize * 1.44) <= H - 178) break;
+  if (isContact) {
+    const entries = [
+      { k: "EMAIL",    v: "fesanhue@dcc.uchile.cl" },
+      { k: curLang === "en" ? "PHONE" : "TELÉFONO", v: "+56 9 5670 5786" },
+      { k: "GITHUB",   v: "github.com/sanhuezafce" },
+      { k: "LINKEDIN", v: "linkedin.com/in/sanhuezafce" },
+    ];
+    entries.forEach((row, idx) => {
+      const y = 112 + idx * 96;
+      g.fillStyle = "rgba(124, 45, 66, 0.08)";
+      g.fillRect(rx, y, rw, 78);
+      g.fillStyle = "#7c2d42";
+      g.fillRect(rx, y, 5, 78);
+      g.font = "bold 14px Menlo, Consolas, monospace";
+      g.fillText(row.k, rx + 18, y + 12);
+      g.fillStyle = "#1f1916";
+      g.font = "bold 22px Georgia, serif";
+      g.fillText(row.v, rx + 18, y + 36);
+    });
+    g.fillStyle = "#6c3645";
+    g.font = "italic 18px Georgia, serif";
+    g.fillText(
+      curLang === "en"
+        ? "Use the quick-action dock below to open directly."
+        : "Usa los botones de abajo para abrir cada enlace.",
+      rx,
+      514
+    );
+  } else {
+    let bSize = 25, detailLines = [];
+    for (; bSize >= 17; bSize -= 1) {
+      g.font = `${bSize}px Georgia, serif`;
+      detailLines = wrapLines(g, loc.detail || loc.body, rw);
+      if (detailLines.length * (bSize * 1.44) <= H - 178) break;
+    }
+    const lh = Math.round(bSize * 1.44);
+    g.fillStyle = "#221d1a";
+    detailLines.forEach((l, i) => g.fillText(l, rx, 108 + i * lh));
   }
-  const lh = Math.round(bSize * 1.44);
-  g.fillStyle = "#221d1a";
-  detailLines.forEach((l, i) => g.fillText(l, rx, 108 + i * lh));
 
   g.fillStyle = "rgba(70, 56, 44, 0.65)"; g.font = "bold 16px Georgia, serif";
   g.textAlign = "right";

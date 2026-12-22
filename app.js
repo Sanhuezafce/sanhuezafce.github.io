@@ -8,6 +8,7 @@ import { createTraces } from "./traces.js";
 import { addNeonEdges, createBloomPipeline, createOutrunBackdrop } from "./synthwave.js";
 import { createRemoteHost } from "./remote-host.js";
 import { cardTexture } from "./cards.js";
+import { createTVApps } from "./tv-apps.js";
 
 // ---------- Language state ----------
 function initialLang() {
@@ -614,6 +615,16 @@ function syncActionBar() {
     captionEl.textContent = meta.caption || "";
     captionEl.hidden = !meta.caption;
     renderLinks(meta.links);
+    // Offer playable 2-column Parsons Problem TV demo on Thesis & Teaching chapters
+    if (b.index === 1 || b.index === 2) {
+      const pBtn = document.createElement("button");
+      pBtn.type = "button";
+      pBtn.className = "neon-btn";
+      pBtn.textContent = lang === "es" ? "🧩 Demo Parsons (TV)" : "🧩 Parsons Demo (TV)";
+      pBtn.addEventListener("click", () => tvApps.openParsons());
+      linksEl.appendChild(pBtn);
+      linksEl.hidden = false;
+    }
     actionBar.hidden = false;
     syncFormulaPlaque();
     return;
@@ -787,6 +798,7 @@ function updateSeq(now) {
 function play(m) {
   qrViewActive = false;
   tv.clearQR();
+  tvApps?.closeAll(true);
   played = m; view = VIEW_TOP; fxArmed = true;
   const card = CARDS[m.userData.i];
   target = card.target || TARGETS[card.style] || "tv";
@@ -796,6 +808,7 @@ function play(m) {
 function back() {
   qrViewActive = false;
   tv.clearQR();
+  tvApps?.closeAll(true);
   played = null; view = VIEW_HAND; fxArmed = false;
   seqT0 = -1; tvIsOn = false; tv.turnOff(); traces.hide(); target = null;
   syncActionBar();
@@ -840,7 +853,7 @@ let orbitDrag = null;
 
 function aboveLine(e) { return e.clientY < innerHeight * PLAY_LINE; }
 function isUIEvent(e) {
-  return Boolean(e.target && e.target.closest && e.target.closest("#action-bar, #top-controls, #math-chip, #formula-plaque, #remote-modal"));
+  return Boolean(e.target && e.target.closest && e.target.closest("#action-bar, #top-controls, #math-chip, #formula-plaque, #remote-modal, #parsons-overlay, #cli-overlay"));
 }
 
 addEventListener("pointerdown", (e) => {
@@ -914,7 +927,7 @@ addEventListener("wheel", (e) => {
   syncOverviewCamera();
 }, { passive: false });
 addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && (played || qrViewActive)) back();
+  if (e.key === "Escape" && (played || qrViewActive || tvApps?.isActive())) back();
   if (played && (target === "left" || target === "right" || target === "book")) {
     if (e.key === "ArrowRight") cycleBy(1);
     if (e.key === "ArrowLeft") cycleBy(-1);
@@ -1055,6 +1068,50 @@ remoteHost = createRemoteHost({
   },
 });
 
+let tvApps = null;
+tvApps = createTVApps({
+  tv,
+  cards: CARDS,
+  getLang: () => lang,
+  onFocusTV: () => {
+    qrViewActive = false;
+    tv.clearQR();
+    played = null;
+    target = "tv";
+    view = VIEW_TV;
+    actionBar.hidden = true;
+    syncFormulaPlaque();
+    syncHint();
+  },
+  onExitTV: () => {
+    back();
+  },
+  onPlayCard: (idx) => {
+    if (cards[idx]) play(cards[idx]);
+  },
+  onCycleMountain: (side) => {
+    tv.spinKnob(side);
+    backdrop.cycleSideFormula(side);
+    syncMathChip();
+  },
+});
+
+const cliToggleBtn = document.getElementById("cli-toggle");
+if (cliToggleBtn) {
+  cliToggleBtn.addEventListener("click", () => {
+    if (tvApps.getMode() === "cli") tvApps.closeAll();
+    else tvApps.openCli();
+  });
+}
+addEventListener("keydown", (e) => {
+  const tag = e.target?.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA") return;
+  if (e.key === "/") {
+    e.preventDefault();
+    tvApps.openCli();
+  }
+});
+
 // Test/inspection helper (read-only state + deterministic play trigger for smoke tests)
 window.__CV__ = {
   getState: () => ({
@@ -1077,10 +1134,16 @@ window.__CV__ = {
     remoteRoomId: remoteHost.getRoomId(),
     remoteUrl: remoteHost.getRemoteUrl(),
     tvShowingQR: tv.isShowingQR(),
+    tvAppMode: tvApps.getMode(),
   }),
   playCard: (i) => { if (cards[i]) play(cards[i]); },
   triggerTVControl: (ctrl) => activateTVControl(ctrl),
   handleRemoteCmd,
+  openParsons: () => tvApps.openParsons(),
+  solveParsonsForTest: () => tvApps.solveParsonsForTest(),
+  openCli: () => tvApps.openCli(),
+  runCliCommand: (cmd) => tvApps.runCliCommand(cmd),
+  closeTVApps: () => tvApps.closeAll(),
 };
 
 // ---------- Loop ----------
