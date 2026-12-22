@@ -115,14 +115,23 @@ function renderUI() {
     const idx = Number(b.dataset.holo);
     b.classList.toggle("holo-on", state.activeHolo === idx);
   });
+  if (state.djState) syncDjFromDesktop(state.djState);
   renderCards();
 }
 
 // ---------- Wire buttons ----------
 btnBgm.addEventListener("click", () => sendCmd("toggleBgm"));
+document.getElementById("btn-track")?.addEventListener("click", () => sendCmd("nextTrack"));
 btnLang.addEventListener("click", () => sendCmd("setLang", { lang: state.lang === "es" ? "en" : "es" }));
-btnPrev.addEventListener("click", () => sendCmd("cycle", { delta: -1 }));
-btnNext.addEventListener("click", () => sendCmd("cycle", { delta: 1 }));
+// CH ▲ / ▼ steps smoothly through channels 01-12 even from the hand (#11 usability)
+const stepChannel = (delta) => {
+  const n = (state.cards && state.cards.length) || CARDS.length;
+  const cur = typeof state.playedIndex === "number" ? state.playedIndex : (delta > 0 ? -1 : 0);
+  const next = ((cur + delta) % n + n) % n;
+  sendCmd("playCard", { index: next });
+};
+btnPrev.addEventListener("click", () => stepChannel(-1));
+btnNext.addEventListener("click", () => stepChannel(1));
 dpadPrev?.addEventListener("click", () => sendCmd("cycle", { delta: -1 }));
 dpadNext?.addEventListener("click", () => sendCmd("cycle", { delta: 1 }));
 btnFormula.addEventListener("click", () => sendCmd("cycleFormula"));
@@ -135,6 +144,120 @@ btnZoomIn.addEventListener("click", () => sendCmd("orbitDelta", { ddist: -5, aut
 btnZoomOut.addEventListener("click", () => sendCmd("orbitDelta", { ddist: 5, autoOverview: true }));
 holoBtns.forEach((b) => {
   b.addEventListener("click", () => sendCmd("tvControl", { ctrl: { action: "figure", index: Number(b.dataset.holo) } }));
+});
+
+// ---------- Mode Tabs (#11) & DJ / Synthwave Controller (#16) ----------
+const tabTv = document.getElementById("tab-tv");
+const tabDj = document.getElementById("tab-dj");
+const paneTv = document.getElementById("pane-tv");
+const paneDj = document.getElementById("pane-dj");
+const setMode = (mode) => {
+  const isDj = mode === "dj";
+  tabTv?.classList.toggle("active", !isDj);
+  tabDj?.classList.toggle("active", isDj);
+  tabTv?.setAttribute("aria-selected", String(!isDj));
+  tabDj?.setAttribute("aria-selected", String(isDj));
+  if (paneTv) paneTv.hidden = isDj;
+  if (paneDj) paneDj.hidden = !isDj;
+};
+tabTv?.addEventListener("click", () => setMode("tv"));
+tabDj?.addEventListener("click", () => setMode("dj"));
+
+let djVoice = "lead";
+let djArpOn = false;
+const voiceBtns = [...document.querySelectorAll("[data-voice]")];
+voiceBtns.forEach((b) => {
+  b.addEventListener("click", () => {
+    djVoice = b.dataset.voice;
+    voiceBtns.forEach((x) => x.classList.toggle("active", x === b));
+    sendCmd("djParam", { patch: { voice: djVoice } });
+  });
+});
+
+const djArpBtn = document.getElementById("dj-arp");
+djArpBtn?.addEventListener("click", () => {
+  djArpOn = !djArpOn;
+  djArpBtn.textContent = djArpOn ? "ARP ON" : "ARP OFF";
+  djArpBtn.classList.toggle("active", djArpOn);
+  sendCmd("djParam", { patch: { arpOn: djArpOn } });
+});
+
+const djCutoffEl = document.getElementById("dj-cutoff");
+const djSvolEl = document.getElementById("dj-svol");
+const djBvolEl = document.getElementById("dj-bvol");
+
+function syncDjFromDesktop(dj) {
+  if (!dj || typeof dj !== "object") return;
+  if (typeof dj.voice === "string") {
+    djVoice = dj.voice;
+    voiceBtns.forEach((x) => x.classList.toggle("active", x.dataset.voice === djVoice));
+  }
+  if (typeof dj.arpOn === "boolean" && djArpBtn) {
+    djArpOn = dj.arpOn;
+    djArpBtn.textContent = djArpOn ? "ARP ON" : "ARP OFF";
+    djArpBtn.classList.toggle("active", djArpOn);
+  }
+  if (typeof dj.cutoff === "number" && djCutoffEl) djCutoffEl.value = String(Math.round(dj.cutoff));
+  if (typeof dj.synthVol === "number" && djSvolEl) djSvolEl.value = String(Math.round(dj.synthVol * 100));
+  if (typeof dj.bgmVol === "number" && djBvolEl) djBvolEl.value = String(Math.round(dj.bgmVol * 100));
+}
+
+document.querySelectorAll(".dj-pad").forEach((pad) => {
+  const midi = Number(pad.dataset.midi);
+  const down = (e) => {
+    e.preventDefault();
+    if (pad.classList.contains("pressed")) return;
+    pad.classList.add("pressed");
+    sendCmd("djNoteOn", { midi, voice: djVoice });
+  };
+  const up = () => {
+    if (!pad.classList.contains("pressed")) return;
+    pad.classList.remove("pressed");
+    sendCmd("djNoteOff", { midi });
+  };
+  pad.addEventListener("pointerdown", down);
+  pad.addEventListener("pointerup", up);
+  pad.addEventListener("pointercancel", up);
+  pad.addEventListener("pointerleave", up);
+  pad.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && !e.repeat) down(e);
+  });
+  pad.addEventListener("keyup", (e) => {
+    if (e.key === "Enter" || e.key === " ") up();
+  });
+});
+
+document.querySelectorAll(".dj-chord").forEach((btn) => {
+  const notes = btn.dataset.chord.split(",").map(Number);
+  const fire = (e) => { e.preventDefault(); sendCmd("djChord", { notes }); };
+  btn.addEventListener("pointerdown", fire);
+  btn.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && !e.repeat) fire(e);
+  });
+});
+
+document.querySelectorAll(".dj-drum").forEach((btn) => {
+  const kind = btn.dataset.drum;
+  const fire = (e) => { e.preventDefault(); sendCmd("djDrum", { kind }); };
+  btn.addEventListener("pointerdown", fire);
+  btn.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && !e.repeat) fire(e);
+  });
+});
+
+document.querySelectorAll("[data-fx]").forEach((btn) => {
+  btn.addEventListener("click", () => sendCmd("djFx", { kind: btn.dataset.fx }));
+});
+document.getElementById("dj-next-track")?.addEventListener("click", () => sendCmd("nextTrack"));
+
+djCutoffEl?.addEventListener("input", (e) => {
+  sendCmd("djParam", { patch: { cutoff: Number(e.target.value) } });
+});
+djSvolEl?.addEventListener("input", (e) => {
+  sendCmd("djParam", { patch: { synthVol: Number(e.target.value) / 100 } });
+});
+djBvolEl?.addEventListener("input", (e) => {
+  sendCmd("djParam", { patch: { bgmVol: Number(e.target.value) / 100 } });
 });
 
 // ---------- Orbit Touchpad ----------

@@ -145,10 +145,34 @@ export function createTV(profile, ui, initialLang = "es") {
     controls.push(hb);
   };
 
-  [neonPink, neonCyan, neonYel, neonMint].forEach((mat, i) => {
+  const makeBtnFaceMat = (bgHex, glyph) => {
+    const cv = document.createElement("canvas");
+    cv.width = 128; cv.height = 64;
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = bgHex;
+    ctx.fillRect(0, 0, 128, 64);
+    ctx.strokeStyle = "rgba(10, 16, 26, 0.38)";
+    ctx.lineWidth = 5;
+    ctx.strokeRect(4, 4, 120, 56);
+    ctx.fillStyle = "#0b111c";
+    ctx.font = "bold 36px 'Segoe UI Symbol', 'DejaVu Sans', sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(glyph, 64, 34);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshBasicMaterial({ map: tex });
+  };
+  [
+    [neonPink, "#d97ce8", "∞"],
+    [neonCyan, "#5fe0f5", "⬡"],
+    [neonYel,  "#f4cf6b", "◆"],
+    [neonMint, "#56e6ae", "⬢"],
+  ].forEach(([mat, hex, glyph], i) => {
     const bx = -1.72 + i * 0.52;
     const ctrl = { action: "figure", index: i };
-    const btn = add(new THREE.BoxGeometry(0.38, 0.19, 0.18), mat, bx, 0.78, 1.92);
+    const faceMat = makeBtnFaceMat(hex, glyph);
+    const btn = add(new THREE.BoxGeometry(0.38, 0.19, 0.18), [mat, mat, mat, mat, faceMat, mat], bx, 0.78, 1.92);
     btn.userData.tvControl = ctrl;
     controls.push(btn);
     figButtons.push(btn);
@@ -340,8 +364,8 @@ export function createTV(profile, ui, initialLang = "es") {
     g.font = "bold 24px monospace"; g.fillStyle = "#76d5e6";
     g.fillText(`CH ${String(index + 1).padStart(2, "0")}`, 36, 26);
     g.textAlign = "right"; g.fillText(strings.play, W - 36, 26); g.textAlign = "left";
-    g.font = "320px Georgia"; g.fillStyle = "rgba(120, 215, 232, 0.08)"; g.textAlign = "right";
-    g.fillText(c.suit, W - 24, 96); g.textAlign = "left";
+    g.font = "bold 210px Menlo, Consolas, monospace"; g.fillStyle = "rgba(120, 215, 232, 0.06)"; g.textAlign = "right";
+    g.fillText(String(index + 1).padStart(2, "0"), W - 32, 130); g.textAlign = "left";
     let ts = 72;
     do { g.font = `bold ${ts}px Georgia`; ts -= 2; } while (g.measureText(loc.title).width > W - 150 && ts > 38);
     g.fillStyle = "#8cecf6"; g.fillText(loc.title, 36, 79);
@@ -448,6 +472,7 @@ export function createTV(profile, ui, initialLang = "es") {
 
   function showQR(q) {
     qrState = q;
+    customDraw = null;
     activeHolo = -1;
     holoGroup.visible = false;
     holoMeshes.forEach((m) => { m.visible = false; });
@@ -481,11 +506,29 @@ export function createTV(profile, ui, initialLang = "es") {
     return WAVE_FORMULAS[waveMode];
   }
 
+  let customDraw = null;
+  function setCustomDraw(fn) {
+    qrState = null;
+    customDraw = fn;
+    if (fn) {
+      fn(g, W, H, performance.now() / 1000);
+      tex.needsUpdate = true;
+    } else {
+      redrawCurrentScreen();
+    }
+  }
+  function clearCustomDraw() {
+    if (!customDraw) return;
+    customDraw = null;
+    redrawCurrentScreen();
+  }
+
   function triggerCRTReset(now) {
     crtResetT = now;
     crtSwappedIdle = false;
     activeHolo = -1;
     qrState = null;
+    customDraw = null;
     holoGroup.visible = false;
     holoMeshes.forEach((m) => { m.visible = false; });
     figButtons.forEach((b) => { b.position.z = 1.92; });
@@ -504,6 +547,9 @@ export function createTV(profile, ui, initialLang = "es") {
     showQR,
     clearQR,
     isShowingQR: () => Boolean(qrState),
+    setCustomDraw,
+    clearCustomDraw,
+    isCustomMode: () => Boolean(customDraw),
     spinKnob,
     getWaveFormula: () => WAVE_FORMULAS[waveMode],
     setWaveFormula,
@@ -512,6 +558,7 @@ export function createTV(profile, ui, initialLang = "es") {
     turnOn(now, card, index) {
       activeHolo = -1;
       qrState = null;
+      customDraw = null;
       holoGroup.visible = false;
       holoMeshes.forEach((m) => { m.visible = false; });
       figButtons.forEach((b) => { b.position.z = 1.92; });
@@ -530,6 +577,10 @@ export function createTV(profile, ui, initialLang = "es") {
       redrawCurrentScreen();
     },
     update(now, audioBands = null) {
+      if (customDraw && crtResetT < 0) {
+        customDraw(g, W, H, now);
+        tex.needsUpdate = true;
+      }
       // Smoothly rotate TV knobs + spin any projected holographic 3D figure inside the TV
       knobGroups.forEach((k) => {
         k.group.rotation.z += (k.targetRot - k.group.rotation.z) * 0.18;

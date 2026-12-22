@@ -182,7 +182,7 @@ export const DIORAMA_MATH_STOPS = [
 export const CARDS = [
   // --- 1. Intro ---
   {
-    style: "creative", rank: "A", suit: "♠", target: "book", slot: 0,
+    style: "creative", rank: "01", suit: "ID", target: "book", slot: 0,
     es: {
       title: "Perfil", sub: "Ing. Civil · Mg. Cs. Computación",
       body: "Comunicación efectiva, docencia clara y autonomía académica.",
@@ -197,7 +197,7 @@ export const CARDS = [
 
   // --- 2-5. Engineering & Data (programming) ---
   {
-    style: "programming", rank: "K", suit: "♣", target: "tv",
+    style: "programming", rank: "02", suit: "ENG", target: "tv",
     es: {
       title: "Frust", sub: "Ingeniero de Software · Feb 2025 – hoy",
       body: "Cloud Optimization Copilot. Software, I+D y asesoría cloud.",
@@ -210,7 +210,7 @@ export const CARDS = [
     },
   },
   {
-    style: "programming", rank: "Q", suit: "♣", target: "tv",
+    style: "programming", rank: "03", suit: "ENG", target: "tv",
     es: {
       title: "FONIS & IMFD", sub: "Datos e Investigación · 2021 & 2024",
       body: "Asesoría FONIS (UV) y series de tiempo en Instituto Milenio.",
@@ -223,7 +223,7 @@ export const CARDS = [
     },
   },
   {
-    style: "programming", rank: "J", suit: "♣", target: "tv",
+    style: "programming", rank: "04", suit: "ENG", target: "tv",
     es: {
       title: "Lab. SPEL", sub: "Practicante · Dic 2018 – Ene 2019",
       body: "Panel de control y pruebas físicas para nanosatélite SUCHAI.",
@@ -236,7 +236,7 @@ export const CARDS = [
     },
   },
   {
-    style: "programming", rank: "10", suit: "♣", target: "tv",
+    style: "programming", rank: "05", suit: "ENG", target: "tv",
     es: {
       title: "Habilidades", sub: "Full-Stack · Cloud · ML · Datos",
       body: "Python, TS/JS, Java, C#, AWS, FastAPI, Django, React, Vue.",
@@ -251,7 +251,7 @@ export const CARDS = [
 
   // --- 6-10. Academia & Credentials (academic) ---
   {
-    style: "academic", rank: "A", suit: "♥", target: "book", slot: 1,
+    style: "academic", rank: "06", suit: "EDU", target: "book", slot: 1,
     es: {
       title: "Docencia", sub: "Universidad de Chile · 2022 – hoy",
       body: "Ed. Continua DCC, cátedra EDV (5 versiones) y auxiliar.",
@@ -264,7 +264,7 @@ export const CARDS = [
     },
   },
   {
-    style: "academic", rank: "K", suit: "♥", target: "book", slot: 2,
+    style: "academic", rank: "07", suit: "EDU", target: "book", slot: 2,
     es: {
       title: "Tesis Magíster", sub: "FIDOP 2023-41 · 2022 – 2024",
       body: "Problemas de Parsons en CS1; equipo de 16 personas.",
@@ -277,7 +277,7 @@ export const CARDS = [
     },
   },
   {
-    style: "academic", rank: "Q", suit: "♥", target: "book", slot: 3,
+    style: "academic", rank: "08", suit: "EDU", target: "book", slot: 3,
     es: {
       title: "Educación", sub: "Universidad de Chile · 2015 – 2024",
       body: "Magíster (2022–2024) e Ingeniería Civil en Computación.",
@@ -290,7 +290,7 @@ export const CARDS = [
     },
   },
   {
-    style: "academic", rank: "K", suit: "♦", target: "left", slot: 0,
+    style: "academic", rank: "09", suit: "CERT", target: "left", slot: 0,
     es: {
       title: "AWS SAA", sub: "Solutions Architect Associate",
       body: "Certificación AWS vigente (jun 2025 – jun 2028).",
@@ -303,7 +303,7 @@ export const CARDS = [
     },
   },
   {
-    style: "academic", rank: "Q", suit: "♦", target: "left", slot: 1,
+    style: "academic", rank: "10", suit: "PUB", target: "left", slot: 1,
     es: {
       title: "ITiCSE 2024", sub: "Publicación ACM · 3 jul 2024",
       body: "Parsons Problems on Scaffolding CS1 Retakers.",
@@ -318,20 +318,20 @@ export const CARDS = [
 
   // --- 11-12. Portfolio & Contact (creative) ---
   {
-    style: "creative", rank: "J", suit: "♦", target: "right",
+    style: "creative", rank: "11", suit: "3D", target: "right",
     es: {
       title: "Galería 3D", sub: "Modelado 3D · 4 piezas",
-      body: "Explora mis modelos 3D en el pedestal giratorio.",
-      detail: "Selección de modelos y experimentos 3D en el pedestal a la derecha del tablero (placeholders mientras subo los modelos finales).",
+      body: "PlantSat 3U, SUCHAI 1U, Parsons 3D y Superficie FinOps.",
+      detail: "Cuatro artefactos 3D en el pedestal giratorio: PlantSat 3U, SUCHAI 1U (Lab. SPEL), bloque de Parsons 3D (ACM ITiCSE 2024) y superficie FinOps de optimización cloud.",
     },
     en: {
       title: "3D Gallery", sub: "3D Modeling · 4 pieces",
-      body: "Explore my 3D pieces on the rotating pedestal.",
-      detail: "Selected 3D modeling pieces on the right-hand pedestal (placeholders while final models are uploaded).",
+      body: "PlantSat 3U, SUCHAI 1U, 3D Parsons & FinOps Surface.",
+      detail: "Four procedural 3D artifacts on the rotating pedestal: PlantSat 3U, SUCHAI 1U (SPEL Lab), 3D Parsons Stack (ACM ITiCSE 2024), and a FinOps Cloud Cost Surface.",
     },
   },
   {
-    style: "creative", rank: "A", suit: "♥", target: "book", slot: 4,
+    style: "creative", rank: "12", suit: "MSG", target: "book", slot: 4,
     es: {
       title: "Contacto", sub: "Chile · Disponible",
       body: "Email, teléfono, GitHub y LinkedIn.",

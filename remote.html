@@ -272,6 +272,71 @@
       text-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
       margin-top: 2px;
     }
+
+    /* Mode Tabs (#11) + DJ / Synthwave Table (#16) */
+    .mode-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: #0d0a16; border: 1px solid #352f49; border-radius: 12px; padding: 4px;
+    }
+    .mode-tab {
+      border: 0; border-radius: 9px; padding: 8px 6px; cursor: pointer;
+      background: transparent; color: #8c84a8;
+      font: 800 .72rem/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .06em;
+    }
+    .mode-tab.active {
+      background: linear-gradient(180deg, #1e2d44, #141e30);
+      color: #5be4fa; box-shadow: 0 0 10px rgba(91, 228, 250, 0.25);
+    }
+    .tab-pane[hidden] { display: none; }
+
+    .dj-section { margin-top: 8px; }
+    .dj-voices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 6px; }
+    .dj-vbtn {
+      padding: 7px 4px; border-radius: 8px; font-size: .66rem; font-weight: 800;
+      font-family: ui-monospace, Menlo, monospace;
+    }
+    .dj-vbtn.active { border-color: #56e6ae; color: #56e6ae; box-shadow: 0 0 10px rgba(86, 230, 174, 0.3); }
+
+    .dj-pads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+    .dj-pad {
+      height: 54px; border-radius: 10px; border: 1.5px solid rgba(91, 228, 250, 0.45);
+      background: linear-gradient(180deg, #1b2236, #101524);
+      color: #e8f8ff; font: 800 .76rem/1.1 ui-monospace, Menlo, monospace;
+      cursor: pointer; touch-action: none; user-select: none;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 3px 0 #090b12;
+    }
+    .dj-pad:active, .dj-pad.pressed {
+      transform: translateY(2px);
+      border-color: #ff55dc; color: #ff9cf0;
+      box-shadow: 0 0 14px rgba(255, 85, 220, 0.55);
+    }
+    .dj-pad small { font-size: .56rem; color: #7ac8e0; font-weight: 600; }
+
+    .dj-chords { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+    .dj-chord {
+      height: 40px; border-radius: 9px; border: 1px solid rgba(244, 207, 107, 0.45);
+      background: linear-gradient(180deg, #271f2e, #16111e); color: #ffe680;
+      font: 800 .72rem/1 ui-monospace, Menlo, monospace; cursor: pointer; touch-action: none;
+    }
+    .dj-chord:active { background: #3b2a46; box-shadow: 0 0 12px rgba(244, 207, 107, 0.45); }
+
+    .dj-drums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+    .dj-drum {
+      height: 44px; border-radius: 9px; border: 1px solid rgba(217, 124, 232, 0.5);
+      background: linear-gradient(180deg, #2b1830, #160c1b); color: #f5b3ff;
+      font: 800 .68rem/1 ui-monospace, Menlo, monospace; cursor: pointer; touch-action: none;
+    }
+    .dj-drum:active { background: #4a2054; box-shadow: 0 0 12px rgba(217, 124, 232, 0.55); }
+
+    .dj-fx-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 6px; }
+    .dj-sliders {
+      margin-top: 8px; background: #0d0a16; border: 1px solid #352f49;
+      border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 7px;
+    }
+    .dj-slider-row { display: flex; align-items: center; gap: 8px; font: 700 .64rem/1 ui-monospace, Menlo, monospace; color: #9ec8dc; }
+    .dj-slider-row span { width: 68px; flex-shrink: 0; }
+    .dj-slider-row input { flex: 1; accent-color: #5be4fa; }
   </style>
 </head>
 <body>
@@ -290,6 +355,7 @@
         </div>
         <div class="top-pills">
           <button id="btn-bgm" class="rbtn pill-key" type="button">♫ ON</button>
+          <button id="btn-track" class="rbtn pill-key" type="button" title="Next BGM track">⏭ TRK</button>
           <button id="btn-lang" class="rbtn pill-key" type="button">ES / EN</button>
         </div>
       </div>
@@ -300,6 +366,13 @@
         <span id="now-label" class="now-badge">CH 00</span>
       </div>
 
+      <!-- Mode Switcher: TV Remote (#11) vs DJ / Synthwave Table (#16) -->
+      <div class="mode-tabs" role="tablist" aria-label="Remote mode">
+        <button id="tab-tv" class="mode-tab active" type="button" role="tab" aria-selected="true">📺 TV REMOTE</button>
+        <button id="tab-dj" class="mode-tab" type="button" role="tab" aria-selected="false">🎛 DJ SYNTH</button>
+      </div>
+
+      <div id="pane-tv" class="tab-pane">
       <!-- Classic 3x4 TV Channel Keypad (12 CV Cards) -->
       <div class="section-tag">
         <span class="micro-lbl">CHANNELS · CV DECK</span>
@@ -310,18 +383,18 @@
       <!-- Classic Center Navigation: CH Rocker + Circular D-Pad + ZOOM Rocker -->
       <div class="nav-zone">
         <div class="rocker">
-          <button id="btn-prev" class="rbtn" type="button" aria-label="Previous">▲</button>
+          <button id="btn-prev" class="rbtn" type="button" aria-label="Previous channel">▲</button>
           <span class="rocker-mid">CH</span>
-          <button id="btn-next" class="rbtn" type="button" aria-label="Next">▼</button>
+          <button id="btn-next" class="rbtn" type="button" aria-label="Next channel">▼</button>
         </div>
 
         <div class="dpad" role="group" aria-label="Navigation pad">
           <span></span>
           <button id="btn-overview" class="dkey" type="button" title="Sky Overview">☁ SKY</button>
           <span></span>
-          <button id="dpad-prev" class="dkey" type="button" aria-label="Left">◀</button>
+          <button id="dpad-prev" class="dkey" type="button" aria-label="Previous page">◀</button>
           <button id="btn-back" class="dkey dpad-ok" type="button" title="Back to Hand">BACK</button>
-          <button id="dpad-next" class="dkey" type="button" aria-label="Right">▶</button>
+          <button id="dpad-next" class="dkey" type="button" aria-label="Next page">▶</button>
           <span></span>
           <button id="btn-formula" class="dkey" type="button" title="Switch Formula">ƒ(x)</button>
           <span></span>
@@ -336,10 +409,10 @@
 
       <!-- 4 Colored Teletext / 3D Hologram Buttons -->
       <div class="color-row">
-        <button class="rbtn color-btn holo-0" type="button" data-holo="0">3D·1</button>
-        <button class="rbtn color-btn holo-1" type="button" data-holo="1">3D·2</button>
-        <button class="rbtn color-btn holo-2" type="button" data-holo="2">3D·3</button>
-        <button class="rbtn color-btn holo-3" type="button" data-holo="3">3D·4</button>
+        <button class="rbtn color-btn holo-0" type="button" data-holo="0">∞ 3D·1</button>
+        <button class="rbtn color-btn holo-1" type="button" data-holo="1">⬡ 3D·2</button>
+        <button class="rbtn color-btn holo-2" type="button" data-holo="2">◆ 3D·3</button>
+        <button class="rbtn color-btn holo-3" type="button" data-holo="3">⬢ 3D·4</button>
       </div>
 
       <!-- Left & Right Mountain Tuning Knobs -->
@@ -364,12 +437,73 @@
           <button id="btn-gyro" class="rbtn" type="button">◎ Gyro: OFF</button>
         </div>
       </div>
+      </div>
+
+      <!-- DJ / Synthwave Synthesizer Pane (#16) -->
+      <div id="pane-dj" class="tab-pane" hidden>
+        <div class="section-tag">
+          <span class="micro-lbl">SYNTHWAVE ENGINE · LIVE OVER BGM</span>
+          <span class="micro-lbl">E MINOR</span>
+        </div>
+        <div class="dj-voices">
+          <button type="button" class="rbtn dj-vbtn active" data-voice="lead">LEAD</button>
+          <button type="button" class="rbtn dj-vbtn" data-voice="bass">BASS</button>
+          <button type="button" class="rbtn dj-vbtn" data-voice="pad">PAD</button>
+          <button type="button" id="dj-arp" class="rbtn dj-vbtn">ARP OFF</button>
+        </div>
+
+        <div class="dj-section">
+          <span class="micro-lbl">OUTRUN SCALE PADS (HOLD TO PLAY)</span>
+          <div class="dj-pads">
+            <button type="button" class="dj-pad" data-midi="52">E3<small>ROOT</small></button>
+            <button type="button" class="dj-pad" data-midi="55">G3<small>m3</small></button>
+            <button type="button" class="dj-pad" data-midi="57">A3<small>4th</small></button>
+            <button type="button" class="dj-pad" data-midi="59">B3<small>5th</small></button>
+            <button type="button" class="dj-pad" data-midi="62">D4<small>m7</small></button>
+            <button type="button" class="dj-pad" data-midi="64">E4<small>OCT</small></button>
+            <button type="button" class="dj-pad" data-midi="66">F#4<small>9th</small></button>
+            <button type="button" class="dj-pad" data-midi="67">G4<small>HI</small></button>
+          </div>
+        </div>
+
+        <div class="dj-section">
+          <span class="micro-lbl">SYNTH CHORDS</span>
+          <div class="dj-chords">
+            <button type="button" class="dj-chord" data-chord="52,59,62,66">Em9</button>
+            <button type="button" class="dj-chord" data-chord="48,55,59,64">Cmaj7</button>
+            <button type="button" class="dj-chord" data-chord="55,59,62,64">G6</button>
+            <button type="button" class="dj-chord" data-chord="50,57,62,64">Dadd9</button>
+          </div>
+        </div>
+
+        <div class="dj-section">
+          <span class="micro-lbl">LINNDRUM / 808 PADS</span>
+          <div class="dj-drums">
+            <button type="button" class="dj-drum" data-drum="kick">KICK</button>
+            <button type="button" class="dj-drum" data-drum="snare">SNARE</button>
+            <button type="button" class="dj-drum" data-drum="clap">CLAP</button>
+            <button type="button" class="dj-drum" data-drum="hat">HI-HAT</button>
+          </div>
+        </div>
+
+        <div class="dj-fx-row">
+          <button type="button" class="rbtn dj-vbtn" data-fx="laser">⚡ LASER</button>
+          <button type="button" class="rbtn dj-vbtn" data-fx="riser">▲ RISER</button>
+          <button type="button" id="dj-next-track" class="rbtn dj-vbtn">⏭ TRACK</button>
+        </div>
+
+        <div class="dj-sliders">
+          <label class="dj-slider-row"><span>CUTOFF</span><input id="dj-cutoff" type="range" min="220" max="8500" value="2600" /></label>
+          <label class="dj-slider-row"><span>SYNTH VOL</span><input id="dj-svol" type="range" min="0" max="100" value="45" /></label>
+          <label class="dj-slider-row"><span>BGM MIX</span><input id="dj-bvol" type="range" min="0" max="100" value="35" /></label>
+        </div>
+      </div>
 
       <div class="brand-stamp">SANHUEZA · RM-B1</div>
     </main>
   </div>
 
-  <script defer src="vendor/peerjs/peerjs.min.js?v=5"></script>
-  <script type="module" src="remote.js?v=5"></script>
+  <script defer src="vendor/peerjs/peerjs.min.js?v=12"></script>
+  <script type="module" src="remote.js?v=12"></script>
 </body>
 </html>
