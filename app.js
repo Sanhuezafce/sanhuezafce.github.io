@@ -1050,6 +1050,7 @@ function showRemoteQROnTV(screenData) {
     return;
   }
   if (played) back();
+  tvApps?.closeAll(true);
   qrViewActive = true;
   target = "tv";
   view = VIEW_TV;

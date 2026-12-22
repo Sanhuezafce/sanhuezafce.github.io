@@ -472,6 +472,7 @@ export function createTV(profile, ui, initialLang = "es") {
 
   function showQR(q) {
     qrState = q;
+    customDraw = null;
     activeHolo = -1;
     holoGroup.visible = false;
     holoMeshes.forEach((m) => { m.visible = false; });

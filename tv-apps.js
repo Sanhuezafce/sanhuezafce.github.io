@@ -65,7 +65,10 @@ function compileMathExpr(raw) {
       const op = eat().v;
       const right = parsePow();
       const l = left, r = right;
-      left = op === "*" ? (x, t) => l(x, t) * r(x, t) : (x, t) => l(x, t) / (Math.abs(r(x, t)) < 1e-6 ? 1e-6 : r(x, t));
+      left = op === "*" ? (x, t) => l(x, t) * r(x, t) : (x, t) => {
+        const d = r(x, t);
+        return l(x, t) / (Math.abs(d) < 1e-6 ? 1e-6 : d);
+      };
     }
     return left;
   }
@@ -384,7 +387,7 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
     });
     parsonsPanel.querySelector("[data-act='check']").addEventListener("click", checkParsons);
     parsonsPanel.querySelector("[data-act='reset']").addEventListener("click", resetParsons);
-    parsonsPanel.querySelector("[data-act='close']").addEventListener("click", closeAll);
+    parsonsPanel.querySelector("[data-act='close']").addEventListener("click", () => closeAll(false));
   }
 
   // ===================== INTERACTIVE CRT CLI & SANDBOX =====================
@@ -464,9 +467,14 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
         if (cur >= 0) tv.setHolo(cur);
         pushCli("Hologram off.", "#a8e8f8");
       } else {
-        const idx = Math.max(0, Math.min(3, Number(arg) || 0));
-        tv.setHolo(idx);
-        pushCli(`Toggled 3D hologram #${idx}.`, "#56e6ae");
+        const parsed = Number(arg);
+        const idx = Number.isInteger(parsed) ? Math.max(0, Math.min(3, parsed)) : -1;
+        if (idx < 0) {
+          pushCli("Usage: holo <0|1|2|3|off>", "#ff7a9e");
+        } else {
+          tv.setHolo(idx);
+          pushCli(`Toggled 3D hologram #${idx}.`, "#56e6ae");
+        }
       }
     } else if (head === "mountains") {
       const side = (parts[1] || "left").toLowerCase() === "right" ? "right" : "left";
@@ -679,7 +687,7 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
         input.focus();
       });
     });
-    cliPanel.querySelector("[data-act='close']").addEventListener("click", closeAll);
+    cliPanel.querySelector("[data-act='close']").addEventListener("click", () => closeAll(false));
   }
 
   function openParsons() {
