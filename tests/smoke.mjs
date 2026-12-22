@@ -122,16 +122,25 @@ async function main() {
     assert.match(afterEn.hint, /Click or drag/i);
     await snap(page, "02-hand-en-1440");
 
-    // 3. Play TV card (Contacto) -> TV view + clickable links
+    // 3. Play Book card (Contact) -> 3D Book view + clickable links + page turn, and TV card (Frust) -> TV view
     const contactIdx = CARDS.findIndex((c) => c.links && c.links.length === 3);
+    const frustIdx = CARDS.findIndex((c) => c.target === "tv");
     const iticseIdx = CARDS.findIndex((c) => c.target === "left" && c.slot === 1);
     const galleryIdx = CARDS.findIndex((c) => c.target === "right");
 
     await page.evaluate((i) => window.__CV__.playCard(i), contactIdx);
+    await waitForView(page, "book");
+    const bookLinks = await page.locator("#links a").count();
+    assert.equal(bookLinks, 3, "Contact book chapter should render 3 clickable links");
+    await page.click("#next");
+    await page.waitForTimeout(550);
+    await snap(page, "03-book-profile-en");
+    await page.keyboard.press("Escape");
+    await waitForView(page, "hand");
+
+    await page.evaluate((i) => window.__CV__.playCard(i), frustIdx);
     await waitForView(page, "tv");
-    const tvLinks = await page.locator("#links a").count();
-    assert.equal(tvLinks, 3, "Contact card should render 3 clickable links");
-    await snap(page, "03-tv-contact-en");
+    await snap(page, "03b-tv-programming-en");
 
     // Esc returns to hand
     await page.keyboard.press("Escape");
@@ -256,6 +265,9 @@ async function main() {
     assert.equal(await remotePage.locator("#cards-grid .card-btn").count(), CARDS.length, "Remote should list all CV cards");
     assert.equal(await remotePage.locator("#orbit-pad").isVisible(), true, "Remote should show orbit touchpad");
     assert.equal(await remotePage.locator("#btn-gyro").isVisible(), true, "Remote should show gyro toggle");
+    await remotePage.setViewportSize({ width: 390, height: 860 });
+    await remotePage.waitForTimeout(150);
+    await snap(remotePage, "08-remote-b-control");
     await remotePage.close();
 
     assert.deepEqual(errors, [], `Unexpected browser errors: ${errors.join("; ")}`);

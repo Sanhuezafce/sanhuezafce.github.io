@@ -2,6 +2,7 @@
 // Local axes: the screen faces +z. The group origin sits on the table top.
 import * as THREE from "three";
 import { addNeonEdges } from "./synthwave.js";
+import { FELIPE_ASCII } from "./ascii-portrait.js";
 
 export const WAVE_FORMULAS = [
   { id: "standing",  name: { es: "Onda Estacionaria 1D",    en: "1D Standing Wave" } },
@@ -253,14 +254,39 @@ export function createTV(profile, ui, initialLang = "es") {
       g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke();
     }
 
+    // Glowing ASCII portrait on the left side of the standby CRT
+    const rows = FELIPE_ASCII.length;
+    const cols = FELIPE_ASCII[0].length;
+    const aFontPx = Math.floor(Math.min(280 / (cols * 0.6), 392 / rows));
+    const aLineH = aFontPx;
+    const aStartY = 82 + (396 - rows * aLineH) / 2 + aFontPx * 0.7;
+    g.font = `bold ${aFontPx}px Menlo, Consolas, monospace`;
+    g.textBaseline = "alphabetic";
+    g.textAlign = "center";
+    for (let r = 0; r < rows; r++) {
+      const t = r / Math.max(rows - 1, 1);
+      g.fillStyle = `rgb(${Math.round(0 + 255 * t)}, ${Math.round(238 * (1 - t * 0.62))}, 255)`;
+      g.fillText(FELIPE_ASCII[r], 172, aStartY + r * aLineH);
+    }
+
+    // Name + degrees + credentials cleanly framed on the right side
+    const rx = 528;
+    const maxRightW = 415;
     g.textBaseline = "alphabetic"; g.textAlign = "center";
-    let size = 96;
-    do { g.font = `bold ${size}px Georgia`; size -= 4; } while (g.measureText(profile.name).width > W - 80 && size > 28);
-    g.fillStyle = "#00e5ff"; g.fillText(profile.name, W / 2 + 4, 245 + 4);
-    g.fillStyle = "#ff55dc"; g.fillText(profile.name, W / 2, 245);
-    g.font = "italic 32px Georgia"; g.fillStyle = "#ffe680";
-    const tagline = profile.tagline[lang] || profile.tagline.es || [];
-    [].concat(tagline).forEach((tl, k) => g.fillText(tl, W / 2, 315 + k * 44));
+    let size = 58;
+    do { g.font = `bold ${size}px Georgia`; size -= 2; } while (g.measureText(profile.name).width > maxRightW && size > 26);
+    g.fillStyle = "#00e5ff"; g.fillText(profile.name, rx + 3, 188 + 3);
+    g.fillStyle = "#ff55dc"; g.fillText(profile.name, rx, 188);
+
+    const tagline = [].concat(profile.tagline[lang] || profile.tagline.es || []);
+    tagline.forEach((tl, k) => {
+      g.fillStyle = k < 2 ? "#ffe680" : "#8ef6ff";
+      let ts = k < 2 ? 25 : 22;
+      const weight = k < 2 ? "italic" : "bold";
+      do { g.font = `${weight} ${ts}px Georgia`; ts -= 1; } while (g.measureText(tl).width > maxRightW && ts > 15);
+      g.fillText(tl, rx, 246 + k * 38 + (k >= 2 ? 10 : 0));
+    });
+
     g.font = "bold 24px monospace"; g.fillStyle = "#00e5ff"; g.textAlign = "left"; g.fillText("CH 00", 36, 52);
     g.textAlign = "right"; g.fillText(strings.standby, W - 36, 52); g.textAlign = "left";
     drawScanlinesAndVignette();
