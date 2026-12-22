@@ -9,7 +9,7 @@ export const TERRAIN_FORMULAS = [
   {
     id: "harmonic",
     name: { es: "fBm Armónico", en: "Harmonic fBm" },
-    eq: "y(x,z,t) = A(x)·|Σ 2⁻ᵏ sin(ωₖx+φₖz')cos(ψₖz'−ωₖx)|^1.3",
+    eq: "y(x,z,t) = A(x)·(Σ 2⁻ᵏ|sin(ωₖx+φₖz')cos(ψₖz'−ωₖx)|)^1.25",
   },
   {
     id: "gabor",

@@ -539,7 +539,7 @@ const plaqueSub = document.getElementById("plaque-sub");
 const FRAC = (num, den) => `<span class="math-frac"><span>${num}</span><span>${den}</span></span>`;
 const MOUNTAIN_PLAQUES = {
   harmonic: {
-    main: `<span class="math-var">y</span>(<span class="math-var">x, z, t</span>) = <span class="math-var">A</span>(<span class="math-var">x</span>) · |&Sigma;<sub>k=1</sub><sup>4</sup> ${FRAC("1", "2<sup>k&minus;1</sup>")} sin(&omega;<sub>k</sub><span class="math-var">x</span> + &phi;<sub>k</sub><span class="math-var">z'</span>) cos(&psi;<sub>k</sub><span class="math-var">z'</span> &minus; &omega;<sub>k</sub><span class="math-var">x</span>)|<sup>1.3</sup>`,
+    main: `<span class="math-var">y</span>(<span class="math-var">x, z, t</span>) = <span class="math-var">A</span>(<span class="math-var">x</span>) · (&Sigma;<sub>k=1</sub><sup>4</sup> ${FRAC("1", "2<sup>k&minus;1</sup>")} |sin(&omega;<sub>k</sub><span class="math-var">x</span> + &phi;<sub>k</sub><span class="math-var">z'</span>) cos(&psi;<sub>k</sub><span class="math-var">z'</span> &minus; &omega;<sub>k</sub><span class="math-var">x</span>)|)<sup>1.25</sup>`,
     sub: "z' = z + vt  (v = 2.2 u/s) · Ridged Harmonic fBm",
   },
   gabor: {
