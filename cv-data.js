@@ -84,6 +84,34 @@ export const CERTIFICATES = [
       label: { es: "Leer artículo en ACM DL ↗", en: "Read paper on ACM DL ↗" },
     },
   },
+  {
+    es: {
+      heading: "Magíster",
+      title: "Ciencias, Mención Computación",
+      line: "Universidad de Chile · Mar 2022 – Dic 2024",
+      caption: "Magíster en Ciencias de la Computación — Universidad de Chile (2022–2024)",
+    },
+    en: {
+      heading: "Master of Science",
+      title: "Computer Science",
+      line: "University of Chile · Mar 2022 – Dec 2024",
+      caption: "M.Sc. in Computer Science — University of Chile (2022–2024)",
+    },
+  },
+  {
+    es: {
+      heading: "Título Profesional",
+      title: "Ingeniería Civil en Computación",
+      line: "Universidad de Chile · Mar 2015 – Dic 2021",
+      caption: "Ingeniero Civil en Computación — Universidad de Chile (2015–2021)",
+    },
+    en: {
+      heading: "Engineering Degree",
+      title: "Computer Science Engineering",
+      line: "University of Chile · Mar 2015 – Dec 2021",
+      caption: "Computer Science Engineer — University of Chile (2015–2021)",
+    },
+  },
 ];
 
 export const GALLERY_ITEMS = [
