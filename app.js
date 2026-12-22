@@ -668,7 +668,36 @@ function renderLinks(links) {
   linksEl.hidden = false;
 }
 
+let qrViewActive = false;
+
+function renderQRPairingActions(screenData) {
+  actionBar.hidden = false;
+  cycleUI.hidden = true;
+  captionEl.hidden = true;
+  linksEl.textContent = "";
+  const copyBtn = document.createElement("button");
+  copyBtn.type = "button";
+  copyBtn.className = "neon-btn";
+  copyBtn.textContent = screenData.copyLabel || "Copy link";
+  copyBtn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(screenData.url);
+      copyBtn.textContent = screenData.copiedLabel || "Copied!";
+      setTimeout(() => { copyBtn.textContent = screenData.copyLabel || "Copy link"; }, 1600);
+    } catch { /* ignore */ }
+  });
+  linksEl.appendChild(copyBtn);
+  linksEl.hidden = false;
+  backBtn.textContent = tr().backLabel;
+}
+
 function syncActionBar() {
+  if (qrViewActive) {
+    const data = remoteHost?.getScreenData();
+    if (data) renderQRPairingActions(data);
+    syncFormulaPlaque();
+    return;
+  }
   if (!played) {
     actionBar.hidden = true;
     cycleUI.hidden = true;
@@ -723,7 +752,9 @@ function syncActionBar() {
 
 function syncHint() {
   const s = tr();
-  if (!played) {
+  if (qrViewActive) {
+    hint.textContent = s.hintTV;
+  } else if (!played) {
     hint.textContent = s.hintIdle;
   } else if (target !== "tv" && view !== VIEW_TOP) {
     hint.textContent = s.hintCycle;
@@ -1074,8 +1105,6 @@ function handleRemoteCmd(msg) {
   }
 }
 
-let qrViewActive = false;
-
 function showRemoteQROnTV(screenData) {
   if (!screenData) return;
   if (qrViewActive) {
@@ -1087,25 +1116,8 @@ function showRemoteQROnTV(screenData) {
   target = "tv";
   view = VIEW_TV;
   tv.showQR(screenData);
-  actionBar.hidden = false;
-  cycleUI.hidden = true;
-  captionEl.hidden = true;
-  linksEl.textContent = "";
-  const copyBtn = document.createElement("button");
-  copyBtn.type = "button";
-  copyBtn.className = "neon-btn";
-  copyBtn.textContent = screenData.copyLabel || "Copy link";
-  copyBtn.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(screenData.url);
-      copyBtn.textContent = screenData.copiedLabel || "Copied!";
-      setTimeout(() => { copyBtn.textContent = screenData.copyLabel || "Copy link"; }, 1600);
-    } catch { /* ignore */ }
-  });
-  linksEl.appendChild(copyBtn);
-  linksEl.hidden = false;
-  backBtn.textContent = tr().backLabel;
-  hint.textContent = tr().hintBack;
+  renderQRPairingActions(screenData);
+  syncHint();
 }
 
 remoteHost = createRemoteHost({
