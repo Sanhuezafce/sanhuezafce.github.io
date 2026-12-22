@@ -210,13 +210,13 @@
 
     @media (max-width: 900px) {
       #math-chip .math-eq { display: none; }
-      #math-chip { top: auto; bottom: 12px; left: 10px; padding: 5px 9px; }
+      #math-chip { top: 12px; left: 10px; bottom: auto; padding: 5px 9px; max-width: calc(100vw - 172px); }
     }
     @media (max-width: 600px) {
-      #formula-plaque { top: 64px; left: 12px; right: 12px; padding: 10px 14px; }
+      #formula-plaque { top: 94px; left: 12px; right: 12px; padding: 10px 14px; }
       #formula-plaque .plaque-math { font-size: 1.2rem; }
-      #ui { justify-content: flex-start; top: 10px; left: 10px; right: 10px; }
-      #hint { font-size: .74rem; padding: 6px 12px; max-width: calc(100vw - 118px); text-align: left; }
+      #ui { justify-content: center; top: 52px; left: 10px; right: 10px; }
+      #hint { font-size: .74rem; padding: 5px 12px; max-width: calc(100vw - 24px); text-align: center; }
       #top-controls { top: 10px; right: 10px; }
       #lang-toggle button, #bgm-toggle { padding: 6px 9px; font-size: .72rem; }
       #action-bar { bottom: 14px; gap: 8px; }
@@ -244,7 +244,7 @@
     </div>
   </div>
 
-  <button id="formula-plaque" type="button" hidden aria-label="Switch mathematical formula">
+  <button id="formula-plaque" type="button" hidden title="Click or press Enter to switch mathematical formula">
     <span class="plaque-kicker" id="plaque-kicker" style="display:block"></span>
     <span class="plaque-math" id="plaque-math"></span>
     <span class="plaque-sub" id="plaque-sub" style="display:block"></span>
