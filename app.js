@@ -1185,6 +1185,7 @@ function tick() {
   updateFx(now, dt);
   updateSeq(now);
   tv.update(now, sampleAudioBands());
+  if (tvApps?.isActive()) tvApps.syncScreenRect(tv.getScreenRect(camera));
   backdrop.update(now);
   if (mathTEl) {
     const tStr = `t=${now.toFixed(1)}s`;

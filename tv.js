@@ -532,6 +532,12 @@ export function createTV(profile, ui, initialLang = "es") {
   let customDraw = null;
   function setCustomDraw(fn) {
     qrState = null;
+    if (fn && activeHolo >= 0) {
+      activeHolo = -1;
+      holoGroup.visible = false;
+      holoMeshes.forEach((m) => { m.visible = false; });
+      figButtons.forEach((b) => { b.position.z = 1.92; });
+    }
     customDraw = fn;
     if (fn) {
       fn(g, W, H, performance.now() / 1000);
@@ -544,6 +550,31 @@ export function createTV(profile, ui, initialLang = "es") {
     if (!customDraw) return;
     customDraw = null;
     redrawCurrentScreen();
+  }
+
+  const _scrCorners = [
+    new THREE.Vector3(), new THREE.Vector3(),
+    new THREE.Vector3(), new THREE.Vector3(),
+  ];
+  function getScreenRect(camera) {
+    screen.updateWorldMatrix(true, false);
+    const hw = screen.geometry.parameters.width / 2;
+    const hh = screen.geometry.parameters.height / 2;
+    _scrCorners[0].set(-hw,  hh, 0);
+    _scrCorners[1].set( hw,  hh, 0);
+    _scrCorners[2].set(-hw, -hh, 0);
+    _scrCorners[3].set( hw, -hh, 0);
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const v of _scrCorners) {
+      v.applyMatrix4(screen.matrixWorld).project(camera);
+      const px = (v.x * 0.5 + 0.5) * window.innerWidth;
+      const py = (-v.y * 0.5 + 0.5) * window.innerHeight;
+      if (px < minX) minX = px;
+      if (px > maxX) maxX = px;
+      if (py < minY) minY = py;
+      if (py > maxY) maxY = py;
+    }
+    return { left: minX, top: minY, width: Math.max(0, maxX - minX), height: Math.max(0, maxY - minY) };
   }
 
   function triggerCRTReset(now) {
@@ -573,6 +604,7 @@ export function createTV(profile, ui, initialLang = "es") {
     setCustomDraw,
     clearCustomDraw,
     isCustomMode: () => Boolean(customDraw),
+    getScreenRect,
     spinKnob,
     getWaveFormula: () => WAVE_FORMULAS[waveMode],
     setWaveFormula,

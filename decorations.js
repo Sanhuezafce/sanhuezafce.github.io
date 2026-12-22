@@ -524,12 +524,16 @@ function makePlantSat3U() {
   topCap.position.y = H / 2 + 0.015;
   g.add(topCap);
 
-  // 4 deployed bottom dipole whip antennas
+  // 4 deployed bottom dipole whip antennas anchored to the bottom plate, splaying outward & downward
+  const upVec = new THREE.Vector3(0, 1, 0);
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2 + Math.PI / 4;
-    const whip = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.95, 6), antennaMat);
-    whip.position.set(Math.cos(a) * 0.44, -H / 2 - 0.32, Math.sin(a) * 0.44);
-    whip.rotation.set(Math.sin(a) * 0.85, 0, -Math.cos(a) * 0.85);
+    const len = 0.88;
+    const dir = new THREE.Vector3(Math.cos(a) * 0.72, -0.69, Math.sin(a) * 0.72).normalize();
+    const anchor = new THREE.Vector3(Math.cos(a) * 0.22, -H / 2 + 0.01, Math.sin(a) * 0.22);
+    const whip = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.007, len, 6), antennaMat);
+    whip.quaternion.setFromUnitVectors(upVec, dir);
+    whip.position.copy(anchor).addScaledVector(dir, len / 2);
     g.add(whip);
   }
 
