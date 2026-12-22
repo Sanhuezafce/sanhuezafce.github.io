@@ -148,6 +148,9 @@ async function main() {
     await page.click("#next");
     await page.waitForTimeout(350);
     assert.equal(await page.locator("#cycle-count").textContent(), "2 / 4", "TV next button should advance slide");
+    await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(350);
+    assert.equal(await page.locator("#cycle-count").textContent(), "3 / 4", "Mouse wheel should advance TV slide");
     await snap(page, "03b-tv-programming-en");
 
     // Esc returns to hand

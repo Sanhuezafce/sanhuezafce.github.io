@@ -713,7 +713,7 @@ function syncHint() {
   } else if (target !== "tv" && view !== VIEW_TOP) {
     hint.textContent = s.hintCycle;
   } else if (target === "tv" && view === VIEW_TV) {
-    hint.textContent = s.hintTV;
+    hint.textContent = s.hintCycle;
   } else {
     hint.textContent = s.hintMat;
   }
@@ -962,11 +962,36 @@ addEventListener("pointerup", (e) => {
   syncHint();
   if (!d.moved || aboveLine(e)) play(d.m);
 });
+let lastWheelT = 0;
+let lastWheelEvtT = 0;
+let wheelLocked = false;
 addEventListener("wheel", (e) => {
-  if (view !== OVERVIEW_VIEW) return;
-  e.preventDefault();
-  orbitState.dist = THREE.MathUtils.clamp(orbitState.dist + e.deltaY * 0.03, 14, 82);
-  syncOverviewCamera();
+  if (e.ctrlKey || e.metaKey) return;
+  const scale = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? 300 : 1;
+  const dy = e.deltaY * scale;
+  const dx = e.deltaX * scale;
+  if (view === OVERVIEW_VIEW) {
+    e.preventDefault();
+    orbitState.dist = THREE.MathUtils.clamp(orbitState.dist + dy * 0.03, 14, 82);
+    syncOverviewCamera();
+    return;
+  }
+  if (
+    played &&
+    (target === "tv" || target === "left" || target === "right" || target === "book") &&
+    !tvApps?.isActive()
+  ) {
+    const delta = Math.abs(dy) >= Math.abs(dx) ? dy : dx;
+    if (Math.abs(delta) < 8) return;
+    e.preventDefault();
+    const now = performance.now();
+    if (now - lastWheelEvtT > 140) wheelLocked = false;
+    lastWheelEvtT = now;
+    if (wheelLocked && (now - lastWheelT < 320 || Math.abs(delta) < 80)) return;
+    wheelLocked = true;
+    lastWheelT = now;
+    cycleBy(delta > 0 ? 1 : -1);
+  }
 }, { passive: false });
 addEventListener("keydown", (e) => {
   if (e.key === "Escape" && (played || qrViewActive || tvApps?.isActive())) back();
