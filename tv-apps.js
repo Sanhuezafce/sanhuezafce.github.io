@@ -666,9 +666,6 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
     const input = cliPanel.querySelector("input");
     input.addEventListener("input", () => {
       cliDraft = input.value;
-      if (cliVisual.kind !== "terminal" && cliDraft.length > 0) {
-        cliVisual = { kind: "terminal", expr: "", fn: null };
-      }
     });
     form.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -691,9 +688,11 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
         closeAll();
       }
     });
-    // Allow typing straight onto the TV whenever CLI is open without clicking the bottom box
+    // Allow typing straight onto the TV whenever CLI is open without stealing focus from buttons/links
     window.addEventListener("keydown", (e) => {
       if (activeMode !== "cli" || document.activeElement === input) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === "BUTTON" || tag === "A" || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key.length === 1 || e.key === "Backspace") {
         input.focus();

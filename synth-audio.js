@@ -238,6 +238,7 @@ export function createAudioEngine({ bgmEl }) {
   }
 
   function nextTrack() {
+    if (BGM_TRACKS.length <= 1) return BGM_TRACKS[trackIndex];
     return selectTrack(trackIndex + 1);
   }
 
