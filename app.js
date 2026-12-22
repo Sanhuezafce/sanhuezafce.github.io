@@ -800,7 +800,7 @@ function pick(e) {
 function pickTVControl(e) {
   mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(mouse, camera);
-  const hits = ray.intersectObjects(tv.controls);
+  const hits = ray.intersectObjects(tv.controls, false);
   return hits.length ? hits[0].object.userData.tvControl : null;
 }
 
