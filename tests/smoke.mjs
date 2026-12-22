@@ -190,22 +190,16 @@ async function main() {
     assert.equal((await page.evaluate(() => window.__CV__.getState().waveFormula)), "packet");
     await snap(page, "06c-math-antenna");
 
-    // Advance to Grid (stop 7) and Hidden Rear Attractor (stop 8)
+    // Advance to Grid (stop 7)
     await page.click("#next");
     await page.waitForTimeout(400);
     await page.click("#formula-plaque");
     assert.equal((await page.evaluate(() => window.__CV__.getState().gridFormula)), "gravity");
 
+    // Advance to Sky Overview (stop 8) -> plaque hidden, panoramic orbit view
     await page.click("#next");
     await page.waitForTimeout(900);
     assert.equal(await page.locator("#cycle-count").textContent(), `8 / ${rightTotal}`);
-    assert.equal(await page.locator("#formula-plaque").isVisible(), true, "Rear attractor stop should show B&W formula plaque");
-    await snap(page, "06d-math-attractor");
-
-    // Advance to Sky Overview (stop 9) -> plaque hidden, panoramic orbit view
-    await page.click("#next");
-    await page.waitForTimeout(900);
-    assert.equal(await page.locator("#cycle-count").textContent(), `9 / ${rightTotal}`);
     assert.equal(await page.locator("#formula-plaque").isVisible(), false, "Sky overview stop should not cover view with plaque");
     await snap(page, "06f-sky-overview");
 

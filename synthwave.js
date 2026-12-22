@@ -34,12 +34,6 @@ export const GRID_FORMULAS = [
   { id: "hyperbolic", name: { es: "Malla Hiperbólica",    en: "Hyperbolic Warp Grid" } },
 ];
 
-export const ATTRACTOR_FORMULAS = [
-  { id: "lorenz", name: { es: "Atractor de Lorenz",      en: "Lorenz Strange Attractor" } },
-  { id: "torus",  name: { es: "Nudo Tórico (3,5)",       en: "Parametric (3,5) Torus Knot" } },
-  { id: "rose",   name: { es: "Rosa Esférica de Maurer", en: "Spherical Maurer Rose" } },
-];
-
 export function addNeonEdges(mesh, color = 0x01cdfe, opacity = 0.9, thresholdAngle = 22) {
   const edges = new THREE.EdgesGeometry(mesh.geometry, thresholdAngle);
   const mat = new THREE.LineBasicMaterial({
@@ -119,7 +113,7 @@ export function createOutrunBackdrop(scene) {
   const group = new THREE.Group();
   scene.add(group);
 
-  let leftMode = 0, rightMode = 0, gridMode = 0, attractorMode = 0;
+  let leftMode = 0, rightMode = 0, gridMode = 0;
   const sideUniforms = { left: null, right: null };
   const sharedUniforms = [];
 
@@ -376,88 +370,6 @@ export function createOutrunBackdrop(scene) {
   );
   group.add(stars);
 
-  // 5. Hidden Rear Diorama Parametric Attractor Sculpture (behind the TV & horizon, visible on the back tour!)
-  const ATTR_N = 520;
-  const attrGroup = new THREE.Group();
-  attrGroup.position.set(0, 6.2, -31);
-  const attrPositions = new Float32Array(ATTR_N * 3);
-  const attrColors = new Float32Array(ATTR_N * 3);
-  const attrGeo = new THREE.BufferGeometry();
-  attrGeo.setAttribute("position", new THREE.BufferAttribute(attrPositions, 3));
-  attrGeo.setAttribute("color", new THREE.BufferAttribute(attrColors, 3));
-  const attrLine = new THREE.Line(
-    attrGeo,
-    new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.95 })
-  );
-  const attrPoints = new THREE.Points(
-    attrGeo,
-    new THREE.PointsMaterial({ size: 0.22, vertexColors: true, transparent: true, opacity: 0.9 })
-  );
-  attrGroup.add(attrLine, attrPoints);
-  group.add(attrGroup);
-
-  const lorenzPts = new Float32Array(ATTR_N * 3);
-  {
-    let lx = 0.1, ly = 0.0, lz = 0.0;
-    const sigma = 10, rho = 28, beta = 8 / 3, dt = 0.0085;
-    for (let i = 0; i < 400; i++) {
-      lx += sigma * (ly - lx) * dt;
-      ly += (lx * (rho - lz) - ly) * dt;
-      lz += (lx * ly - beta * lz) * dt;
-    }
-    for (let i = 0; i < ATTR_N; i++) {
-      const dx = sigma * (ly - lx), dy = lx * (rho - lz) - ly, dz = lx * ly - beta * lz;
-      lx += dx * dt; ly += dy * dt; lz += dz * dt;
-      lorenzPts[i * 3] = lx * 0.22;
-      lorenzPts[i * 3 + 1] = (lz - 25) * 0.22;
-      lorenzPts[i * 3 + 2] = ly * 0.22;
-    }
-  }
-
-  const cCyan = new THREE.Color(0x00f5ff);
-  const cPink = new THREE.Color(0xff3fd8);
-  const cMint = new THREE.Color(0x05ffa1);
-  const cTmp = new THREE.Color();
-
-  function updateAttractor(now) {
-    const pos = attrGeo.attributes.position;
-    const col = attrGeo.attributes.color;
-    for (let i = 0; i < ATTR_N; i++) {
-      const u = i / (ATTR_N - 1);
-      let x = 0, y = 0, z = 0;
-      if (attractorMode === 0) {
-        const idx = (i + Math.floor(now * 28)) % ATTR_N;
-        x = lorenzPts[idx * 3];
-        y = lorenzPts[idx * 3 + 1];
-        z = lorenzPts[idx * 3 + 2];
-      } else if (attractorMode === 1) {
-        const th = u * Math.PI * 2 + now * 0.35;
-        const p = 3, q = 5;
-        const R = 3.2, r = 1.25 + 0.25 * Math.sin(now * 1.4);
-        const rr = R + r * Math.cos(q * th);
-        x = rr * Math.cos(p * th);
-        y = r * Math.sin(q * th) * 1.6;
-        z = rr * Math.sin(p * th);
-      } else {
-        const th = u * Math.PI * 4;
-        const k = 5;
-        const rho = 4.2 * Math.cos(k * th + now * 0.7);
-        const phi = 0.7 * Math.sin(3 * th - now * 0.5);
-        x = rho * Math.cos(th) * Math.cos(phi);
-        y = 3.4 * Math.sin(phi) + 0.8 * Math.sin(k * th);
-        z = rho * Math.sin(th) * Math.cos(phi);
-      }
-      pos.setXYZ(i, x, y, z);
-      const pulse = 0.5 + 0.5 * Math.sin(u * Math.PI * 6 - now * 3.5);
-      cTmp.copy(attractorMode === 2 ? cMint : cCyan).lerp(cPink, pulse);
-      col.setXYZ(i, cTmp.r, cTmp.g, cTmp.b);
-    }
-    pos.needsUpdate = true;
-    col.needsUpdate = true;
-    attrGroup.rotation.y = now * 0.32;
-    attrGroup.rotation.x = Math.sin(now * 0.4) * 0.22;
-  }
-
   function setSideFormula(side, idx) {
     const next = ((idx % TERRAIN_FORMULAS.length) + TERRAIN_FORMULAS.length) % TERRAIN_FORMULAS.length;
     if (side === "left") {
@@ -481,11 +393,6 @@ export function createOutrunBackdrop(scene) {
     return GRID_FORMULAS[gridMode];
   }
 
-  function setAttractorFormula(idx) {
-    attractorMode = ((idx % ATTRACTOR_FORMULAS.length) + ATTRACTOR_FORMULAS.length) % ATTRACTOR_FORMULAS.length;
-    return ATTRACTOR_FORMULAS[attractorMode];
-  }
-
   return {
     group,
     getFormula: () => TERRAIN_FORMULAS[rightMode],
@@ -497,19 +404,14 @@ export function createOutrunBackdrop(scene) {
     getGridFormula: () => GRID_FORMULAS[gridMode],
     setGridFormula,
     cycleGridFormula: () => setGridFormula(gridMode + 1),
-    getAttractorFormula: () => ATTRACTOR_FORMULAS[attractorMode],
-    setAttractorFormula,
-    cycleAttractorFormula: () => setAttractorFormula(attractorMode + 1),
     resetAllFormulas() {
       setFormula(0);
       setGridFormula(0);
-      setAttractorFormula(0);
     },
     update(now) {
       sunMat.uniforms.uTime.value = now;
       gridMat.uniforms.uTime.value = now;
       sharedUniforms.forEach((u) => { u.uTime.value = now; });
-      updateAttractor(now);
     },
   };
 }
@@ -525,14 +427,14 @@ export function createBloomPipeline(renderer, scene, camera) {
     samples,
   });
 
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const MAX_DPR = 1.5;
+  const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
   let fullW = Math.max(1, Math.floor(window.innerWidth * dpr));
   let fullH = Math.max(1, Math.floor(window.innerHeight * dpr));
   let bloomW = Math.max(1, Math.floor(fullW / 4));
   let bloomH = Math.max(1, Math.floor(fullH / 4));
 
-  const maxSamples = Math.min(4, renderer.capabilities.maxSamples || 0);
-  let sceneRT = mkRT(fullW, fullH, maxSamples);
+  let sceneRT = mkRT(fullW, fullH, 0);
   let bloomA = mkRT(bloomW, bloomH, 0);
   let bloomB = mkRT(bloomW, bloomH, 0);
 
@@ -620,7 +522,7 @@ export function createBloomPipeline(renderer, scene, camera) {
   const compScene = makePass(compMat);
 
   function resize(w, h) {
-    const curDpr = Math.min(window.devicePixelRatio || 1, 2);
+    const curDpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
     renderer.setPixelRatio(curDpr);
     renderer.setSize(w, h, false);
     fullW = Math.max(1, Math.floor(w * curDpr));
@@ -646,19 +548,17 @@ export function createBloomPipeline(renderer, scene, camera) {
     renderer.setRenderTarget(bloomA);
     renderer.render(brightScene, orthoCam);
 
-    // Tight two-pass blur for crisp, well-defined neon halos
-    for (let pass = 0; pass < 2; pass++) {
-      const spread = pass === 0 ? 0.75 : 1.35;
-      blurMat.uniforms.tDiffuse.value = bloomA.texture;
-      blurMat.uniforms.uDir.value.set(spread / bloomW, 0);
-      renderer.setRenderTarget(bloomB);
-      renderer.render(blurScene, orthoCam);
+    // Single separable 9-tap Gaussian pass (H + V) for crisp neon halos at half the blur cost
+    const spread = 1.15;
+    blurMat.uniforms.tDiffuse.value = bloomA.texture;
+    blurMat.uniforms.uDir.value.set(spread / bloomW, 0);
+    renderer.setRenderTarget(bloomB);
+    renderer.render(blurScene, orthoCam);
 
-      blurMat.uniforms.tDiffuse.value = bloomB.texture;
-      blurMat.uniforms.uDir.value.set(0, spread / bloomH);
-      renderer.setRenderTarget(bloomA);
-      renderer.render(blurScene, orthoCam);
-    }
+    blurMat.uniforms.tDiffuse.value = bloomB.texture;
+    blurMat.uniforms.uDir.value.set(0, spread / bloomH);
+    renderer.setRenderTarget(bloomA);
+    renderer.render(blurScene, orthoCam);
 
     compMat.uniforms.tScene.value = sceneRT.texture;
     compMat.uniforms.tBloom.value = bloomA.texture;

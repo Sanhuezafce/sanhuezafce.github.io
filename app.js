@@ -30,12 +30,12 @@ function showFallback() {
 
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+  renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
 } catch {
   showFallback();
   throw new Error("WebGL unavailable");
 }
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight, false);
 document.body.appendChild(renderer.domElement);
 
@@ -346,7 +346,6 @@ const MATH_STOP_VIEWS = {
   mountains: { pos: new THREE.Vector3(4.5, 9.2, -1.5),  look: new THREE.Vector3(25, 5.8, -26) },
   antenna:   { pos: new THREE.Vector3(0, 13.4, -3.2),   look: new THREE.Vector3(0, 12.8, -11.2) },
   grid:      { pos: new THREE.Vector3(0, 5.2, -15.5),   look: new THREE.Vector3(0, 2.5, -48) },
-  attractor: { pos: new THREE.Vector3(0, 7.6, -18.5),   look: new THREE.Vector3(0, 6.2, -31) },
   overview:  OVERVIEW_VIEW,
 };
 let rightTourIndex = 0;
@@ -587,20 +586,6 @@ const GRID_PLAQUES = {
     sub: "Non-Euclidean hyperbolic warp lattice",
   },
 };
-const ATTRACTOR_PLAQUES = {
-  lorenz: {
-    main: `${FRAC("d<span class='math-var'>x</span>", "d<span class='math-var'>t</span>")} = &sigma;(<span class="math-var">y</span>&minus;<span class="math-var">x</span>), &nbsp; ${FRAC("d<span class='math-var'>y</span>", "d<span class='math-var'>t</span>")} = <span class="math-var">x</span>(&rho;&minus;<span class="math-var">z</span>)&minus;<span class="math-var">y</span>, &nbsp; ${FRAC("d<span class='math-var'>z</span>", "d<span class='math-var'>t</span>")} = <span class="math-var">xy</span>&minus;&beta;<span class="math-var">z</span>`,
-    sub: "σ = 10, ρ = 28, β = 8/3 · Lorenz Strange Attractor",
-  },
-  torus: {
-    main: `<span class="math-var">r</span>(&theta;) = ((<span class="math-var">R</span> + <span class="math-var">r</span> cos 5&theta;) cos 3&theta;, &nbsp; <span class="math-var">r</span> sin 5&theta;, &nbsp; (<span class="math-var">R</span> + <span class="math-var">r</span> cos 5&theta;) sin 3&theta;)`,
-    sub: "p = 3, q = 5 · Parametric (3, 5) Torus Knot",
-  },
-  rose: {
-    main: `&rho;(&theta;, <span class="math-var">t</span>) = 4.2 cos(5&theta; + &omega;<span class="math-var">t</span>), &nbsp; &phi;(&theta;, <span class="math-var">t</span>) = 0.7 sin(3&theta; &minus; &omega;<sub>2</sub><span class="math-var">t</span>)`,
-    sub: "k = 5 · Spherical Maurer Rose",
-  },
-};
 
 function syncFormulaPlaque() {
   if (!formulaPlaque) return;
@@ -626,10 +611,8 @@ function syncFormulaPlaque() {
     eqData = MOUNTAIN_PLAQUES[backdrop.getFormula().id] || MOUNTAIN_PLAQUES.harmonic;
   } else if (stop.id === "antenna") {
     eqData = ANTENNA_PLAQUES[tv.getWaveFormula().id] || ANTENNA_PLAQUES.standing;
-  } else if (stop.id === "grid") {
-    eqData = GRID_PLAQUES[backdrop.getGridFormula().id] || GRID_PLAQUES.lattice;
   } else {
-    eqData = ATTRACTOR_PLAQUES[backdrop.getAttractorFormula().id] || ATTRACTOR_PLAQUES.lorenz;
+    eqData = GRID_PLAQUES[backdrop.getGridFormula().id] || GRID_PLAQUES.lattice;
   }
   plaqueMath.innerHTML = eqData.main;
   plaqueSub.textContent = eqData.sub;
@@ -660,7 +643,6 @@ if (formulaPlaque) {
     if (stop.id === "mountains") backdrop.cycleFormula();
     else if (stop.id === "antenna") tv.cycleWaveFormula();
     else if (stop.id === "grid") backdrop.cycleGridFormula();
-    else if (stop.id === "attractor") backdrop.cycleAttractorFormula();
     syncMathChip();
   });
 }
@@ -995,7 +977,6 @@ window.__CV__ = {
     rightMountain: backdrop.getSideFormula("right").id,
     waveFormula: tv.getWaveFormula().id,
     gridFormula: backdrop.getGridFormula().id,
-    attractorFormula: backdrop.getAttractorFormula().id,
     activeHolo: tv.getActiveHolo(),
   }),
   playCard: (i) => { if (cards[i]) play(cards[i]); },
@@ -1004,7 +985,10 @@ window.__CV__ = {
 
 // ---------- Loop ----------
 let lastT = performance.now() / 1000;
+let lastMathT = "";
 function tick() {
+  requestAnimationFrame(tick);
+  if (document.hidden) { lastT = performance.now() / 1000; return; }
   const now = performance.now() / 1000, dt = Math.min(now - lastT, 0.1); lastT = now;
   const k = 1 - Math.exp(-7.7 * dt);
   const camK = 1 - Math.exp(-5.7 * dt);
@@ -1014,7 +998,10 @@ function tick() {
   updateSeq(now);
   tv.update(now, sampleAudioBands());
   backdrop.update(now);
-  if (mathTEl) mathTEl.textContent = `t=${now.toFixed(1)}s`;
+  if (mathTEl) {
+    const tStr = `t=${now.toFixed(1)}s`;
+    if (tStr !== lastMathT) { lastMathT = tStr; mathTEl.textContent = tStr; }
+  }
   cards.forEach((m, i) => {
     const dragged = drag && drag.moved && drag.m === m;
     const isHovered = m.userData.hover && !drag && !played;
@@ -1033,6 +1020,5 @@ function tick() {
   camPos.lerp(view.pos, camK); camLook.lerp(view.look, camK);
   camera.position.copy(camPos); camera.lookAt(camLook);
   bloom.render();
-  requestAnimationFrame(tick);
 }
 tick();
