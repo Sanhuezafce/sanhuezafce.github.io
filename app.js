@@ -1142,6 +1142,9 @@ tvApps = createTVApps({
   onFocusTV: () => {
     qrViewActive = false;
     tv.clearQR();
+    seqT0 = -1;
+    fxArmed = false;
+    tvIsOn = false;
     played = null;
     target = "tv";
     view = VIEW_TV;
