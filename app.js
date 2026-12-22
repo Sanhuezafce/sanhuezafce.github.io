@@ -1071,7 +1071,7 @@ function handleRemoteCmd(msg) {
     if (played && played !== cards[msg.index]) back();
     play(cards[msg.index]);
   } else if (msg.action === "back") {
-    if (played) back();
+    if (played || qrViewActive) back();
   } else if (msg.action === "tvControl" && msg.ctrl) {
     activateTVControl(msg.ctrl);
   } else if (msg.action === "cycle") {
