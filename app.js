@@ -385,6 +385,15 @@ function syncBgmBtn() {
   }
 }
 
+let spotifyLoaded = false;
+function stopSpotifyEmbed() {
+  if (!spotifyWrap || !spotifyLoaded) return;
+  spotifyWrap.textContent = "";
+  spotifyWrap.hidden = true;
+  spotifyLoaded = false;
+  if (spotifyToggle) spotifyToggle.textContent = "Spotify Playlist ▾";
+}
+
 if (mdTracksEl) {
   BGM_TRACKS.forEach((tr, i) => {
     const b = document.createElement("button");
@@ -392,6 +401,7 @@ if (mdTracksEl) {
     b.className = "md-track";
     b.textContent = `${i + 1}. ${tr.name}`;
     b.addEventListener("click", () => {
+      stopSpotifyEmbed();
       audioEngine.selectTrack(i);
       syncBgmBtn();
       remoteHost?.broadcast();
@@ -410,7 +420,6 @@ if (tracksBtn && musicDrawer) {
 }
 
 if (spotifyToggle && spotifyWrap) {
-  let spotifyLoaded = false;
   spotifyToggle.addEventListener("click", () => {
     const show = spotifyWrap.hidden;
     spotifyWrap.hidden = !show;
@@ -428,9 +437,9 @@ if (spotifyToggle && spotifyWrap) {
         spotifyWrap.appendChild(iframe);
         spotifyLoaded = true;
       }
-      // Pause built-in BGM so Spotify doesn't overlap
+      // Pause built-in BGM temporarily without overwriting saved mute preference
       if (!audioEngine.isMuted()) {
-        audioEngine.setMuted(true);
+        audioEngine.setMuted(true, { persist: false });
         syncBgmBtn();
       }
     }
@@ -439,7 +448,9 @@ if (spotifyToggle && spotifyWrap) {
 
 if (bgmBtn) {
   bgmBtn.addEventListener("click", () => {
-    audioEngine.setMuted(!audioEngine.isMuted());
+    const nextMuted = !audioEngine.isMuted();
+    if (!nextMuted) stopSpotifyEmbed();
+    audioEngine.setMuted(nextMuted);
     syncBgmBtn();
     remoteHost?.broadcast();
   });
@@ -1057,10 +1068,12 @@ function handleRemoteCmd(msg) {
   } else if (msg.action === "toggleBgm") {
     if (bgmBtn) bgmBtn.click();
   } else if (msg.action === "nextTrack") {
+    stopSpotifyEmbed();
     audioEngine.nextTrack();
     syncBgmBtn();
     remoteHost?.broadcast();
-  } else if (msg.action === "selectTrack" && typeof msg.index === "number") {
+  } else if (msg.action === "selectTrack" && Number.isInteger(msg.index)) {
+    stopSpotifyEmbed();
     audioEngine.selectTrack(msg.index);
     syncBgmBtn();
     remoteHost?.broadcast();

@@ -224,14 +224,17 @@ export function createAudioEngine({ bgmEl }) {
     }
   }
 
-  function setMuted(next) {
+  function setMuted(next, { persist = true } = {}) {
     muted = Boolean(next);
-    try { localStorage.setItem("cv-bgm-muted", muted ? "1" : "0"); } catch { /* ignore */ }
+    if (persist) {
+      try { localStorage.setItem("cv-bgm-muted", muted ? "1" : "0"); } catch { /* ignore */ }
+    }
     applyPlaybackState();
   }
 
   function selectTrack(idx) {
-    trackIndex = ((idx % BGM_TRACKS.length) + BGM_TRACKS.length) % BGM_TRACKS.length;
+    const safe = Number.isInteger(idx) ? idx : 0;
+    trackIndex = ((safe % BGM_TRACKS.length) + BGM_TRACKS.length) % BGM_TRACKS.length;
     if (muted) setMuted(false);
     else applyPlaybackState();
     return BGM_TRACKS[trackIndex];

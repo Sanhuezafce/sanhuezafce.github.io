@@ -115,6 +115,7 @@ function renderUI() {
     const idx = Number(b.dataset.holo);
     b.classList.toggle("holo-on", state.activeHolo === idx);
   });
+  if (state.djState) syncDjFromDesktop(state.djState);
   renderCards();
 }
 
@@ -181,10 +182,31 @@ djArpBtn?.addEventListener("click", () => {
   sendCmd("djParam", { patch: { arpOn: djArpOn } });
 });
 
+const djCutoffEl = document.getElementById("dj-cutoff");
+const djSvolEl = document.getElementById("dj-svol");
+const djBvolEl = document.getElementById("dj-bvol");
+
+function syncDjFromDesktop(dj) {
+  if (!dj || typeof dj !== "object") return;
+  if (typeof dj.voice === "string") {
+    djVoice = dj.voice;
+    voiceBtns.forEach((x) => x.classList.toggle("active", x.dataset.voice === djVoice));
+  }
+  if (typeof dj.arpOn === "boolean" && djArpBtn) {
+    djArpOn = dj.arpOn;
+    djArpBtn.textContent = djArpOn ? "ARP ON" : "ARP OFF";
+    djArpBtn.classList.toggle("active", djArpOn);
+  }
+  if (typeof dj.cutoff === "number" && djCutoffEl) djCutoffEl.value = String(Math.round(dj.cutoff));
+  if (typeof dj.synthVol === "number" && djSvolEl) djSvolEl.value = String(Math.round(dj.synthVol * 100));
+  if (typeof dj.bgmVol === "number" && djBvolEl) djBvolEl.value = String(Math.round(dj.bgmVol * 100));
+}
+
 document.querySelectorAll(".dj-pad").forEach((pad) => {
   const midi = Number(pad.dataset.midi);
   const down = (e) => {
     e.preventDefault();
+    if (pad.classList.contains("pressed")) return;
     pad.classList.add("pressed");
     sendCmd("djNoteOn", { midi, voice: djVoice });
   };
@@ -197,21 +219,29 @@ document.querySelectorAll(".dj-pad").forEach((pad) => {
   pad.addEventListener("pointerup", up);
   pad.addEventListener("pointercancel", up);
   pad.addEventListener("pointerleave", up);
+  pad.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && !e.repeat) down(e);
+  });
+  pad.addEventListener("keyup", (e) => {
+    if (e.key === "Enter" || e.key === " ") up();
+  });
 });
 
 document.querySelectorAll(".dj-chord").forEach((btn) => {
   const notes = btn.dataset.chord.split(",").map(Number);
-  btn.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    sendCmd("djChord", { notes });
+  const fire = (e) => { e.preventDefault(); sendCmd("djChord", { notes }); };
+  btn.addEventListener("pointerdown", fire);
+  btn.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && !e.repeat) fire(e);
   });
 });
 
 document.querySelectorAll(".dj-drum").forEach((btn) => {
   const kind = btn.dataset.drum;
-  btn.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    sendCmd("djDrum", { kind });
+  const fire = (e) => { e.preventDefault(); sendCmd("djDrum", { kind }); };
+  btn.addEventListener("pointerdown", fire);
+  btn.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && !e.repeat) fire(e);
   });
 });
 
@@ -220,13 +250,13 @@ document.querySelectorAll("[data-fx]").forEach((btn) => {
 });
 document.getElementById("dj-next-track")?.addEventListener("click", () => sendCmd("nextTrack"));
 
-document.getElementById("dj-cutoff")?.addEventListener("input", (e) => {
+djCutoffEl?.addEventListener("input", (e) => {
   sendCmd("djParam", { patch: { cutoff: Number(e.target.value) } });
 });
-document.getElementById("dj-svol")?.addEventListener("input", (e) => {
+djSvolEl?.addEventListener("input", (e) => {
   sendCmd("djParam", { patch: { synthVol: Number(e.target.value) / 100 } });
 });
-document.getElementById("dj-bvol")?.addEventListener("input", (e) => {
+djBvolEl?.addEventListener("input", (e) => {
   sendCmd("djParam", { patch: { bgmVol: Number(e.target.value) / 100 } });
 });
 
