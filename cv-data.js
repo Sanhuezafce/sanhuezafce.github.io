@@ -125,10 +125,10 @@ export const CERTIFICATES = [
 ];
 
 export const GALLERY_ITEMS = [
-  { es: "Pieza 3D #1 · Próximamente (placeholder)", en: "3D Piece #1 · Coming soon (placeholder)" },
-  { es: "Pieza 3D #2 · Próximamente (placeholder)", en: "3D Piece #2 · Coming soon (placeholder)" },
-  { es: "Pieza 3D #3 · Próximamente (placeholder)", en: "3D Piece #3 · Coming soon (placeholder)" },
-  { es: "Pieza 3D #4 · Próximamente (placeholder)", en: "3D Piece #4 · Coming soon (placeholder)" },
+  { es: "PlantSat 3U · Nanosatélite con cámara vegetal (Lab. SPEL · U. de Chile)", en: "PlantSat 3U · CubeSat with orbital plant chamber (SPEL Lab · U. of Chile)" },
+  { es: "SUCHAI 1U · Nanosatélite de chasis modular y PCBs (Lab. SPEL)", en: "SUCHAI 1U · Modular aluminum X-frame CubeSat & PCB stack (SPEL Lab)" },
+  { es: "Parsons 3D · Bloques de código indentados + distractor (ACM ITiCSE 2024)", en: "3D Parsons Stack · Indented code blocks + distractor (ACM ITiCSE 2024)" },
+  { es: "Superficie FinOps · Curva de optimización de costos Cloud / AWS", en: "FinOps Surface · Cloud & AWS cost-optimization curve" },
 ];
 
 export const DIORAMA_MATH_STOPS = [

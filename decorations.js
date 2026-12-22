@@ -380,22 +380,312 @@ export function academicStation(certItems, bookChapters, initialLang = "es") {
   return group;
 }
 
-// ---------- Right: Synthwave neon-wireframe gallery pedestal (cycle with the arrows) ----------
-const mkPiece = (geo, fillColor, edgeColor) => {
-  const m = new THREE.Mesh(
-    geo,
-    new THREE.MeshStandardMaterial({ color: fillColor, roughness: 0.35, metalness: 0.4, flatShading: true })
-  );
-  addNeonEdges(m, edgeColor, 0.95, 10);
-  return m;
-};
+// ---------- Right: Real Portfolio 3D Gallery (PlantSat 3U, SUCHAI 1U, Parsons Block Stack, FinOps Surface) ----------
+function makePlantSat3U() {
+  const g = new THREE.Group();
+  const aluMat = new THREE.MeshStandardMaterial({ color: 0xc8d0da, roughness: 0.32, metalness: 0.78 });
+  const darkRailMat = new THREE.MeshStandardMaterial({ color: 0x3b4048, roughness: 0.55, metalness: 0.45 });
+  const solarMat = new THREE.MeshStandardMaterial({ color: 0x1b1c22, roughness: 0.25, metalness: 0.65 });
+  const copperMat = new THREE.MeshStandardMaterial({ color: 0xb87645, roughness: 0.4, metalness: 0.72 });
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0xd8f4ff, roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.22, depthWrite: false,
+  });
+  const plantMat = new THREE.MeshStandardMaterial({ color: 0x22c852, emissive: 0x0a4a1c, roughness: 0.55, metalness: 0.08 });
+  const antennaMat = new THREE.MeshStandardMaterial({ color: 0xd4d2c8, roughness: 0.35, metalness: 0.85 });
 
-// Crisp neon-wireframe placeholder pieces. Replace each with your own model (for example a GLTF) later.
+  const W = 0.76, H = 2.08;
+  // 4 full-height vertical aluminum corner rails
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.065, H, 0.065), aluMat);
+      rail.position.set(sx * (W / 2 - 0.03), 0, sz * (W / 2 - 0.03));
+      g.add(rail);
+      // Corner standoffs at top and bottom
+      for (const sy of [-1, 1]) {
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.06, 0.075), darkRailMat);
+        foot.position.set(sx * (W / 2 - 0.03), sy * (H / 2 + 0.02), sz * (W / 2 - 0.03));
+        g.add(foot);
+      }
+    }
+  }
+  // Horizontal structural frames at 0U, 1U, 2U, 3U
+  [-H / 2, -H / 6, H / 6, H / 2].forEach((y) => {
+    for (const sz of [-1, 1]) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(W, 0.05, 0.05), aluMat);
+      bar.position.set(0, y, sz * (W / 2 - 0.025));
+      g.add(bar);
+    }
+    for (const sx of [-1, 1]) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, W), aluMat);
+      bar.position.set(sx * (W / 2 - 0.025), y, 0);
+      g.add(bar);
+    }
+  });
+
+  // Lower 2U core bus + flush dark solar panels with copper tabs on all 4 faces
+  const lowerCore = new THREE.Mesh(new THREE.BoxGeometry(W - 0.1, (H * 2) / 3 - 0.04, W - 0.1), darkRailMat);
+  lowerCore.position.y = -H / 6;
+  g.add(lowerCore);
+
+  const unitYs = [-H / 3, 0];
+  for (let side = 0; side < 4; side++) {
+    const face = new THREE.Group();
+    face.rotation.y = (side * Math.PI) / 2;
+    unitYs.forEach((uy) => {
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(W - 0.14, H / 3 - 0.1, 0.03), solarMat);
+      panel.position.set(0, uy, W / 2 - 0.02);
+      addNeonEdges(panel, 0x5c7c99, 0.35);
+      face.add(panel);
+      // Copper corner/edge solar bus tabs
+      for (const tx of [-0.22, 0.22]) {
+        const tab = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.045, 0.038), copperMat);
+        tab.position.set(tx, uy + H / 6 - 0.075, W / 2 - 0.015);
+        face.add(tab);
+      }
+      const midLine = new THREE.Mesh(new THREE.BoxGeometry(W - 0.16, 0.015, 0.036), copperMat);
+      midLine.position.set(0, uy, W / 2 - 0.015);
+      face.add(midLine);
+    });
+    g.add(face);
+  }
+
+  // Top 1U transparent plant chamber (machined manifold plate + glass panes + green Tillandsia star plant)
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(W - 0.12, 0.12, W - 0.12), aluMat);
+  plate.position.y = H / 6 + 0.07;
+  g.add(plate);
+  for (let i = 0; i < 4; i++) {
+    const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.08, 10), darkRailMat);
+    const a = (i * Math.PI) / 2 + Math.PI / 4;
+    knob.position.set(Math.cos(a) * 0.16, H / 6 + 0.14, Math.sin(a) * 0.16);
+    g.add(knob);
+  }
+  const glassBox = new THREE.Mesh(new THREE.BoxGeometry(W - 0.09, H / 3 - 0.08, W - 0.09), glassMat);
+  glassBox.position.y = H / 3;
+  addNeonEdges(glassBox, 0x8ef6ff, 0.35);
+  g.add(glassBox);
+
+  // Vibrant green plant rosette inside the top chamber
+  const plant = new THREE.Group();
+  plant.position.set(0, H / 3 + 0.08, 0);
+  const leafGeo = new THREE.ConeGeometry(0.048, 0.28, 4);
+  for (let i = 0; i < 10; i++) {
+    const leaf = new THREE.Mesh(leafGeo, plantMat);
+    const az = (i / 10) * Math.PI * 2;
+    const tilt = i % 2 === 0 ? 0.55 : 1.05;
+    leaf.rotation.set(Math.cos(az) * tilt, az, Math.sin(az) * tilt);
+    leaf.position.set(Math.sin(az) * 0.04, 0.02, Math.cos(az) * 0.04);
+    plant.add(leaf);
+  }
+  g.add(plant);
+
+  // Top solar lid
+  const topCap = new THREE.Mesh(new THREE.BoxGeometry(W - 0.12, 0.03, W - 0.12), solarMat);
+  topCap.position.y = H / 2 + 0.015;
+  g.add(topCap);
+
+  // 4 deployed bottom dipole whip antennas
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2 + Math.PI / 4;
+    const whip = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.95, 6), antennaMat);
+    whip.position.set(Math.cos(a) * 0.44, -H / 2 - 0.32, Math.sin(a) * 0.44);
+    whip.rotation.set(Math.sin(a) * 0.85, 0, -Math.cos(a) * 0.85);
+    g.add(whip);
+  }
+
+  g.rotation.z = -0.16;
+  g.scale.setScalar(0.84);
+  return g;
+}
+
+function makeSuchai1U() {
+  const g = new THREE.Group();
+  const aluMat = new THREE.MeshStandardMaterial({ color: 0xcfd6df, roughness: 0.3, metalness: 0.8 });
+  const footMat = new THREE.MeshStandardMaterial({ color: 0x454442, roughness: 0.65, metalness: 0.3 });
+  const pcbGreen = new THREE.MeshStandardMaterial({ color: 0x1e8f48, roughness: 0.5, metalness: 0.18 });
+  const pcbBlue = new THREE.MeshStandardMaterial({ color: 0x163864, roughness: 0.5, metalness: 0.22 });
+  const icMat = new THREE.MeshStandardMaterial({ color: 0x181b20, roughness: 0.6, metalness: 0.2 });
+  const solarMat = new THREE.MeshStandardMaterial({ color: 0x262120, roughness: 0.22, metalness: 0.7 });
+  const copperMat = new THREE.MeshStandardMaterial({ color: 0xd46a34, roughness: 0.45, metalness: 0.65 });
+  const wireColors = [0xd93838, 0x2a76e8, 0xf2c94c];
+
+  const S = 1.06;
+  // 4 corner rails + dark rubberized standoffs
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.095, S, 0.095), aluMat);
+      rail.position.set(sx * (S / 2 - 0.045), 0, sz * (S / 2 - 0.045));
+      g.add(rail);
+      for (const sy of [-1, 1]) {
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.11), footMat);
+        foot.position.set(sx * (S / 2 - 0.045), sy * (S / 2 + 0.04), sz * (S / 2 - 0.045));
+        g.add(foot);
+      }
+    }
+  }
+  // Top & bottom perimeter frames + X-braces on open front/back/top faces
+  for (const sy of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(S, 0.065, 0.065), aluMat);
+      b.position.set(0, sy * (S / 2 - 0.03), sz * (S / 2 - 0.03));
+      g.add(b);
+    }
+    for (const sx of [-1, 1]) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.065, S), aluMat);
+      b.position.set(sx * (S / 2 - 0.03), sy * (S / 2 - 0.03), 0);
+      g.add(b);
+    }
+  }
+  // Signature aluminum X-frame cutouts on front (+Z) and back (-Z)
+  for (const sz of [-1, 1]) {
+    const zPos = sz * (S / 2 - 0.02);
+    for (const ang of [Math.PI / 4, -Math.PI / 4]) {
+      const strut = new THREE.Mesh(new THREE.BoxGeometry(S * 1.18, 0.09, 0.04), aluMat);
+      strut.position.set(0, 0, zPos);
+      strut.rotation.z = ang;
+      g.add(strut);
+    }
+    const hub = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.045, 8, 18), aluMat);
+    hub.position.set(0, 0, zPos);
+    g.add(hub);
+  }
+
+  // Stacked internal PCBs (2 green + 1 bottom navy) with black headers & chips
+  [
+    { y: 0.14, mat: pcbGreen },
+    { y: -0.14, mat: pcbGreen },
+    { y: -0.36, mat: pcbBlue },
+  ].forEach(({ y, mat }, idx) => {
+    const board = new THREE.Mesh(new THREE.BoxGeometry(S - 0.22, 0.045, S - 0.22), mat);
+    board.position.y = y;
+    g.add(board);
+    const chip = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.07, 0.24), icMat);
+    chip.position.set(idx % 2 ? 0.12 : -0.14, y + 0.045, 0.05);
+    g.add(chip);
+    const header = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.34), icMat);
+    header.position.set(-0.28, y + 0.07, -0.06);
+    g.add(header);
+  });
+
+  // Tiny colored internal jumper wires
+  wireColors.forEach((col, i) => {
+    const w = new THREE.Mesh(
+      new THREE.TorusGeometry(0.16 + i * 0.03, 0.014, 6, 16, Math.PI),
+      new THREE.MeshBasicMaterial({ color: col })
+    );
+    w.position.set(0.05, 0.22, -0.04 + i * 0.06);
+    w.rotation.y = i * 0.4;
+    g.add(w);
+  });
+
+  // Flush dark glossy solar panels on left (-X) and right (+X) sides with copper tabs
+  for (const sx of [-1, 1]) {
+    for (const py of [0.22, -0.22]) {
+      const cell = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.4, S - 0.2), solarMat);
+      cell.position.set(sx * (S / 2 - 0.01), py, 0);
+      addNeonEdges(cell, 0x8da0b2, 0.35);
+      g.add(cell);
+    }
+    for (const tz of [-0.22, 0, 0.22]) {
+      const tab = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 0.09), copperMat);
+      tab.position.set(sx * (S / 2 + 0.005), 0.44, tz);
+      g.add(tab);
+    }
+  }
+
+  // Thin lateral whip antennas
+  for (const sx of [-1, 1]) {
+    const whip = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.95, 6), aluMat);
+    whip.rotation.z = sx * (Math.PI / 2 - 0.12);
+    whip.position.set(sx * (S / 2 + 0.42), 0.08 * sx, -0.15);
+    g.add(whip);
+  }
+
+  g.scale.setScalar(0.95);
+  return g;
+}
+
+function makeParsonsBlockTexture(code, accentHex, isDistractor = false) {
+  const cv = document.createElement("canvas");
+  cv.width = 512; cv.height = 112;
+  const g = cv.getContext("2d");
+  g.fillStyle = isDistractor ? "#241422" : "#121824";
+  g.fillRect(0, 0, 512, 112);
+  g.fillStyle = accentHex;
+  g.fillRect(0, 0, 18, 112);
+  g.strokeStyle = isDistractor ? "rgba(255, 108, 140, 0.7)" : accentHex;
+  g.lineWidth = 4;
+  g.strokeRect(4, 4, 504, 104);
+  g.fillStyle = isDistractor ? "#ffb4c4" : "#e8f3fa";
+  g.font = "bold 30px Menlo, Consolas, monospace";
+  g.textBaseline = "middle";
+  g.fillText(code, 34, 58);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeParsonsStack() {
+  const g = new THREE.Group();
+  const blocks = [
+    { code: "def max_two(a, b):", indent: 0, color: "#45e8ff", hex: 0x45e8ff },
+    { code: "if a > b:",          indent: 1, color: "#f4cb66", hex: 0xf4cb66 },
+    { code: "return a",           indent: 2, color: "#56e6ae", hex: 0x56e6ae },
+    { code: "return b",           indent: 1, color: "#56e6ae", hex: 0x56e6ae },
+    { code: "# distractor: a<b",  indent: 0, color: "#ff5c8a", hex: 0xff5c8a, distractor: true },
+  ];
+  const sideMat = new THREE.MeshStandardMaterial({ color: 0x181f2c, roughness: 0.55, metalness: 0.35 });
+  blocks.forEach((b, i) => {
+    const tex = makeParsonsBlockTexture(b.code, b.color, b.distractor);
+    const faceMat = new THREE.MeshBasicMaterial({ map: tex });
+    const mats = [sideMat, sideMat, sideMat, sideMat, faceMat, faceMat];
+    const w = b.distractor ? 1.18 : 1.32;
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.25, 0.22), mats);
+    if (b.distractor) {
+      mesh.position.set(-0.55, -0.58, 0.32);
+      mesh.rotation.set(0.14, 0.25, -0.18);
+    } else {
+      mesh.position.set(-0.2 + b.indent * 0.24, 0.58 - i * 0.34, 0);
+    }
+    addNeonEdges(mesh, b.hex, b.distractor ? 0.8 : 0.65);
+    g.add(mesh);
+  });
+  return g;
+}
+
+function makeFinOpsSurface() {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(
+    new THREE.BoxGeometry(1.65, 0.1, 1.35),
+    new THREE.MeshStandardMaterial({ color: 0x141a24, roughness: 0.6, metalness: 0.35 })
+  );
+  base.position.y = -0.45;
+  addNeonEdges(base, 0x4b6a84, 0.6);
+  g.add(base);
+
+  // Cost-optimization column grid (descending left-to-right from peak spend to right-sized FinOps curve)
+  const cols = 5, rows = 4;
+  for (let ix = 0; ix < cols; ix++) {
+    for (let iz = 0; iz < rows; iz++) {
+      const t = ix / (cols - 1);
+      const h = Math.max(0.16, 1.05 * Math.exp(-t * 1.35) + 0.18 * Math.sin(iz * 1.4 + ix));
+      const color = t < 0.35 ? 0xd97ce8 : t < 0.7 ? 0x45e8ff : 0x56e6ae;
+      const bar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, h, 0.18),
+        new THREE.MeshStandardMaterial({ color: 0x16202e, emissive: color, emissiveIntensity: 0.22, roughness: 0.4, metalness: 0.4 })
+      );
+      bar.position.set((ix - (cols - 1) / 2) * 0.3, -0.4 + h / 2, (iz - (rows - 1) / 2) * 0.28);
+      addNeonEdges(bar, color, 0.75);
+      g.add(bar);
+    }
+  }
+  return g;
+}
+
 export const PLACEHOLDER_PIECES = [
-  () => mkPiece(new THREE.TorusKnotGeometry(0.6, 0.22, 48, 8), 0x1b0b3e, 0xff3fd8),
-  () => { const g = new THREE.Group(); g.add(mkPiece(new THREE.IcosahedronGeometry(0.7, 0), 0x0a1c3d, 0x00e5ff), new THREE.Mesh(new THREE.IcosahedronGeometry(0.9, 0), new THREE.MeshBasicMaterial({ color: 0xffd84d, wireframe: true }))); return g; },
-  () => { const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const r = mkPiece(new THREE.TorusGeometry(0.45 + i * 0.18, 0.06, 8, 20), 0x160a30, i % 2 ? 0x00e5ff : 0xff3fd8); r.rotation.set(i * 1.0, i * 0.6, 0); g.add(r); } return g; },
-  () => { const g = new THREE.Group(); [0.8, 0.55, 0.3].forEach((s, i) => { const o = mkPiece(new THREE.OctahedronGeometry(s, 0), 0x160a30, i % 2 ? 0xff3fd8 : 0x00e5ff); o.position.y = (i - 1) * 0.5; o.rotation.y = i; g.add(o); }); return g; },
+  makePlantSat3U,
+  makeSuchai1U,
+  makeParsonsStack,
+  makeFinOpsSurface,
 ];
 
 // userData: count, index, cycle(dir), goto(i), setLang(lang), getMeta(lang)
@@ -439,8 +729,9 @@ export function gallery(pieces, items, initialLang = "es") {
     const o = objs[group.userData.index];
     const k = Math.min((t - t0) / 0.4, 1);
     o.scale.setScalar(Math.max(1 - Math.pow(1 - k, 3), 0.001));
-    o.rotation.y = t * 0.8; o.rotation.x = t * 0.3;
-    o.position.y = MOUNT_Y + Math.sin(t * 1.5) * 0.12;
+    o.rotation.y = t * 0.65;
+    o.rotation.x = Math.sin(t * 0.7) * 0.14;
+    o.position.y = MOUNT_Y + Math.sin(t * 1.5) * 0.1;
   };
   return group;
 }
