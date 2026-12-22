@@ -42,8 +42,18 @@ export const UI = {
 export const PROFILE = {
   name: "Felipe Sanhueza Celis",
   tagline: {
-    es: ["Ingeniero Civil en Computación", "Magíster en Ciencias de la Computación"],
-    en: ["Computer Science Engineer", "M.Sc. in Computer Science"],
+    es: [
+      "Ingeniero Civil en Computación",
+      "Magíster en Ciencias de la Computación",
+      "AWS Solutions Architect Associate",
+      "Autor Publicado · ACM ITiCSE 2024",
+    ],
+    en: [
+      "Computer Science Engineer",
+      "M.Sc. in Computer Science",
+      "AWS Solutions Architect Associate",
+      "Published Author · ACM ITiCSE 2024",
+    ],
   },
 };
 
@@ -172,7 +182,7 @@ export const DIORAMA_MATH_STOPS = [
 export const CARDS = [
   // --- 1. Intro ---
   {
-    style: "creative", rank: "A", suit: "♠", target: "tv",
+    style: "creative", rank: "A", suit: "♠", target: "book", slot: 0,
     es: {
       title: "Perfil", sub: "Ing. Civil · Mg. Cs. Computación",
       body: "Comunicación efectiva, docencia clara y autonomía académica.",
@@ -241,7 +251,7 @@ export const CARDS = [
 
   // --- 6-10. Academia & Credentials (academic) ---
   {
-    style: "academic", rank: "A", suit: "♥", target: "tv",
+    style: "academic", rank: "A", suit: "♥", target: "book", slot: 1,
     es: {
       title: "Docencia", sub: "Universidad de Chile · 2022 – hoy",
       body: "Ed. Continua DCC, cátedra EDV (5 versiones) y auxiliar.",
@@ -254,7 +264,7 @@ export const CARDS = [
     },
   },
   {
-    style: "academic", rank: "K", suit: "♥", target: "tv",
+    style: "academic", rank: "K", suit: "♥", target: "book", slot: 2,
     es: {
       title: "Tesis Magíster", sub: "FIDOP 2023-41 · 2022 – 2024",
       body: "Problemas de Parsons en CS1; equipo de 16 personas.",
@@ -267,7 +277,7 @@ export const CARDS = [
     },
   },
   {
-    style: "academic", rank: "Q", suit: "♥", target: "tv",
+    style: "academic", rank: "Q", suit: "♥", target: "book", slot: 3,
     es: {
       title: "Educación", sub: "Universidad de Chile · 2015 – 2024",
       body: "Magíster (2022–2024) e Ingeniería Civil en Computación.",
@@ -321,7 +331,7 @@ export const CARDS = [
     },
   },
   {
-    style: "creative", rank: "A", suit: "♥", target: "tv",
+    style: "creative", rank: "A", suit: "♥", target: "book", slot: 4,
     es: {
       title: "Contacto", sub: "Chile · Disponible",
       body: "Email, teléfono, GitHub y LinkedIn.",

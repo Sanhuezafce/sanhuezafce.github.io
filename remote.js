@@ -23,6 +23,9 @@ const padHint = document.getElementById("pad-hint");
 const padDot = document.getElementById("pad-dot");
 const cardsGrid = document.getElementById("cards-grid");
 const holoBtns = [...document.querySelectorAll("[data-holo]")];
+const irLed = document.getElementById("ir-led");
+const dpadPrev = document.getElementById("dpad-prev");
+const dpadNext = document.getElementById("dpad-next");
 
 let state = {
   lang: "es",
@@ -53,8 +56,17 @@ function setStatus(text, cls = "") {
   statusEl.className = `status ${cls}`.trim();
 }
 
+let ledTimer = null;
+function flashIR() {
+  if (!irLed) return;
+  irLed.classList.add("tx");
+  clearTimeout(ledTimer);
+  ledTimer = setTimeout(() => irLed.classList.remove("tx"), 140);
+}
+
 function sendCmd(action, payload = {}) {
   buzz(12);
+  flashIR();
   if (!conn || !conn.open) return;
   try {
     conn.send({ type: "cmd", action, ...payload });
@@ -69,14 +81,14 @@ function renderCards() {
   for (const c of list) {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = `btn card-btn${state.playedIndex === c.i ? " is-played" : ""}`;
-    const rk = document.createElement("span");
-    rk.className = "card-rank";
-    rk.textContent = `${c.rank}${c.suit}`;
+    b.className = `rbtn card-btn${state.playedIndex === c.i ? " is-played" : ""}`;
+    const num = document.createElement("span");
+    num.className = "card-num";
+    num.textContent = String(c.i + 1).padStart(2, "0");
     const tt = document.createElement("span");
     tt.className = "card-title";
     tt.textContent = c.title;
-    b.append(rk, tt);
+    b.append(num, tt);
     b.addEventListener("click", () => sendCmd("playCard", { index: c.i }));
     cardsGrid.appendChild(b);
   }
@@ -88,16 +100,17 @@ function renderUI() {
   btnBgm.textContent = state.bgmOn ? "♫ ON" : "♫ OFF";
   btnBgm.classList.toggle("active", Boolean(state.bgmOn));
   btnLang.textContent = es ? "ES → EN" : "EN → ES";
-  nowLabel.textContent = state.nowLabel || (es ? "Mano" : "Hand");
+  nowLabel.textContent = state.nowLabel || (es ? "CH 00 · Mano" : "CH 00 · Hand");
   valKnobL.textContent = state.leftMountainName || "—";
   valKnobR.textContent = state.rightMountainName || "—";
-  document.getElementById("lbl-knob-l").textContent = es ? "⟲ Perilla Izq" : "⟲ Left Knob";
-  document.getElementById("lbl-knob-r").textContent = es ? "⟳ Perilla Der" : "⟳ Right Knob";
-  btnOverview.textContent = es ? "☁ Vista Aérea" : "☁ Sky View";
+  document.getElementById("lbl-knob-l").textContent = es ? "⟲ TUNE IZQ" : "⟲ TUNE L";
+  document.getElementById("lbl-knob-r").textContent = es ? "⟳ TUNE DER" : "⟳ TUNE R";
+  btnOverview.textContent = es ? "☁ SKY" : "☁ SKY";
   btnOverview.classList.toggle("active-glow", Boolean(state.isOverview));
-  btnGyro.textContent = gyroOn ? (es ? "◎ Giro: ON" : "◎ Gyro: ON") : (es ? "◎ Giro: OFF" : "◎ Gyro: OFF");
+  btnBack.textContent = es ? "VOLVER" : "BACK";
+  btnGyro.textContent = gyroOn ? (es ? "◎ Giroscopio: ON" : "◎ Gyro Tilt: ON") : (es ? "◎ Giroscopio: OFF" : "◎ Gyro Tilt: OFF");
   btnGyro.classList.toggle("active-glow", gyroOn);
-  padHint.textContent = es ? "Arrastra aquí para rotar 360°" : "Drag here to orbit 360°";
+  padHint.textContent = es ? "Arrastra para rotar 360°" : "Drag to orbit 360°";
   holoBtns.forEach((b) => {
     const idx = Number(b.dataset.holo);
     b.classList.toggle("holo-on", state.activeHolo === idx);
@@ -110,6 +123,8 @@ btnBgm.addEventListener("click", () => sendCmd("toggleBgm"));
 btnLang.addEventListener("click", () => sendCmd("setLang", { lang: state.lang === "es" ? "en" : "es" }));
 btnPrev.addEventListener("click", () => sendCmd("cycle", { delta: -1 }));
 btnNext.addEventListener("click", () => sendCmd("cycle", { delta: 1 }));
+dpadPrev?.addEventListener("click", () => sendCmd("cycle", { delta: -1 }));
+dpadNext?.addEventListener("click", () => sendCmd("cycle", { delta: 1 }));
 btnFormula.addEventListener("click", () => sendCmd("cycleFormula"));
 btnBack.addEventListener("click", () => sendCmd("back"));
 btnKnobL.addEventListener("click", () => sendCmd("tvControl", { ctrl: { action: "knob", side: "left" } }));

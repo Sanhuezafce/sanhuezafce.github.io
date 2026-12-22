@@ -7,6 +7,7 @@ import { createTV } from "./tv.js";
 import { createTraces } from "./traces.js";
 import { addNeonEdges, createBloomPipeline, createOutrunBackdrop } from "./synthwave.js";
 import { createRemoteHost } from "./remote-host.js";
+import { cardTexture } from "./cards.js";
 
 // ---------- Language state ----------
 function initialLang() {
@@ -46,176 +47,6 @@ const GRID_INSET = (50 / 1024) * MAT_SIZE;
 const CELL = (MAT_SIZE - 2 * GRID_INSET) / GRID_N;
 const CELL_Z = -MAT_SIZE / 2 + GRID_INSET + 5.5 * CELL;
 const PLAYED_SCALE = (CELL * 0.92) / CARD_H;
-const isRed = (s) => s === "♥" || s === "♦";
-const ART = {
-  "♠": ["#01cdfe", "#2a1060"], "♥": ["#ff71ce", "#4a1060"],
-  "♦": ["#fffb96", "#b967ff"], "♣": ["#05ffa1", "#1b3a6b"],
-};
-
-// ---------- Card face drawn on a 2D canvas, then used as a texture ----------
-function measureWrap(ctx, text, maxW) {
-  const lines = [];
-  let line = "";
-  for (const word of text.split(" ")) {
-    const test = line ? `${line} ${word}` : word;
-    if (ctx.measureText(test).width > maxW && line) {
-      lines.push(line);
-      line = word;
-    } else {
-      line = test;
-    }
-  }
-  if (line) lines.push(line);
-  return lines;
-}
-
-const THEMES = {
-  academic: { outer: "#4a1230", frame: "#f1e7cf", bar: "#fbf6e6", edge: "#7a1f3d", ink: "#1f2a44",
-    textBg: "#fbf6e6", font: "Georgia, 'Times New Roman', serif", titlePx: 36, bodyPx: 28, cost: "#7a1f3d", costInk: "#fbf6e6" },
-  creative: { outer: "#1a0b2e", frame: "#ffd6f2", bar: "#fff3fb", edge: "#ff71ce", ink: "#2a1060",
-    textBg: "#fff3fb", font: "'Marker Felt', 'Chalkboard SE', 'Comic Sans MS', cursive", titlePx: 36, bodyPx: 27, cost: "#ff71ce", costInk: "#2a1060" },
-  programming: { outer: "#03060a", frame: "#0f1c17", bar: "#0b1210", edge: "#00ff9c", ink: "#7dffc6",
-    textBg: "#070d0b", font: "Menlo, Consolas, monospace", titlePx: 30, bodyPx: 23, cost: "#03060a", costInk: "#00ff9c" },
-};
-
-function seeded(text) {
-  let n = [...text].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 7) >>> 0;
-  return () => ((n = (Math.imul(n, 1664525) + 1013904223) >>> 0) / 4294967296);
-}
-
-function artAcademic(g, x, y, w, h) {
-  const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, "#fbf6e6"); gr.addColorStop(1, "#e8dcbc");
-  g.fillStyle = gr; g.fillRect(x, y, w, h);
-  g.strokeStyle = "rgba(70,110,170,.35)"; g.lineWidth = 2;
-  for (let ly = y + 40; ly < y + h; ly += 34) { g.beginPath(); g.moveTo(x, ly); g.lineTo(x + w, ly); g.stroke(); }
-  g.strokeStyle = "rgba(190,40,60,.5)"; g.beginPath(); g.moveTo(x + 70, y); g.lineTo(x + 70, y + h); g.stroke();
-  g.textAlign = "center"; g.fillStyle = "rgba(31,42,68,.85)"; g.font = "italic bold 230px Georgia, serif";
-  g.fillText("Σ", x + w / 2 + 20, y + h / 2 + 80);
-  g.beginPath(); g.arc(x + w - 70, y + h - 70, 42, 0, 7); g.fillStyle = "#7a1f3d"; g.fill();
-  g.fillStyle = "#fbf6e6"; g.font = "bold 40px Georgia, serif"; g.fillText("★", x + w - 70, y + h - 56);
-  g.textAlign = "left";
-}
-
-function artCreative(g, c, x, y, w, h, rnd) {
-  const [a, b] = ART[c.suit];
-  const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, a); gr.addColorStop(1, b);
-  g.fillStyle = gr; g.fillRect(x, y, w, h);
-  const paint = ["rgba(255,113,206,.55)", "rgba(1,205,254,.5)", "rgba(255,251,150,.5)", "rgba(185,103,255,.55)"];
-  for (let i = 0; i < 9; i++) {
-    g.fillStyle = paint[i % 4]; g.beginPath();
-    g.ellipse(x + rnd() * w, y + rnd() * h, 30 + rnd() * 70, 20 + rnd() * 50, rnd() * 3, 0, 7); g.fill();
-  }
-  const cx = x + w / 2, cy = y + h / 2 + 10, r = 110;
-  const sun = g.createLinearGradient(0, cy - r, 0, cy + r); sun.addColorStop(0, "#fffb96"); sun.addColorStop(1, "#ff71ce");
-  g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.clip();
-  g.fillStyle = sun; g.fillRect(cx - r, cy - r, 2 * r, 2 * r);
-  g.fillStyle = "rgba(42,16,96,.95)";
-  for (let k = 0; k < 6; k++) g.fillRect(cx - r, cy + 10 + k * 19, 2 * r, 3 + k * 2.5);
-  g.restore();
-  g.strokeStyle = "#fffb96"; g.lineWidth = 11; g.lineCap = "round"; g.beginPath();
-  g.moveTo(x + 24, y + h - 50);
-  for (let px = 0; px <= w - 48; px += 20) g.lineTo(x + 24 + px, y + h - 50 + Math.sin(px / 26) * 14);
-  g.stroke(); g.lineCap = "butt";
-}
-
-function artCode(g, title, x, y, w, h, rnd) {
-  g.fillStyle = "#070d0b"; g.fillRect(x, y, w, h);
-  const cols = ["#00ff9c", "#01cdfe", "#ff71ce", "#fffb96", "#b967ff"];
-  g.font = "20px Menlo, Consolas, monospace";
-  let ly = y + 34;
-  for (let i = 1; ly < y + h - 56; i++, ly += 30) {
-    g.fillStyle = "#31453d"; g.textAlign = "right"; g.fillText(String(i), x + 44, ly); g.textAlign = "left";
-    let lx = x + 62 + Math.floor(rnd() * 3) * 28;
-    for (let k = 0, n = 2 + Math.floor(rnd() * 3); k < n; k++) {
-      const wd = 30 + rnd() * 110;
-      g.fillStyle = cols[Math.floor(rnd() * cols.length)]; g.globalAlpha = 0.85;
-      g.beginPath(); g.roundRect(lx, ly - 14, wd, 14, 4); g.fill();
-      lx += wd + 12; if (lx > x + w - 60) break;
-    }
-    g.globalAlpha = 1;
-  }
-  g.textAlign = "center"; g.fillStyle = "rgba(0,255,156,.13)"; g.font = "bold 240px Menlo, Consolas, monospace";
-  g.fillText("{ }", x + w / 2, y + h / 2 + 70);
-  g.fillStyle = "#03060a"; g.fillRect(x, y + h - 46, w, 46);
-  g.fillStyle = "#00ff9c"; g.font = "bold 24px Menlo, Consolas, monospace"; g.textAlign = "left";
-  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "card";
-  g.fillText(`> ${slug}.run()`, x + 16, y + h - 14);
-}
-
-function cardTexture(c, curLang) {
-  const T = THEMES[c.style] || THEMES.creative;
-  const loc = c[curLang] || c.es;
-  const themeLabel = (UI[curLang] || UI.es).themeLabels[c.style] || c.style.toUpperCase();
-  const W = 630, H = 880, cv = document.createElement("canvas");
-  cv.width = W; cv.height = H;
-  const g = cv.getContext("2d");
-  const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
-  const box = (x, y, w, h, r, fill) => { rr(x, y, w, h, r); g.fillStyle = fill; g.fill(); g.strokeStyle = T.edge; g.lineWidth = 3; g.stroke(); };
-
-  rr(0, 0, W, H, 34);
-  if (c.style === "creative") { const o = g.createLinearGradient(0, 0, W, H); o.addColorStop(0, "#ff71ce"); o.addColorStop(1, "#01cdfe"); g.fillStyle = o; }
-  else g.fillStyle = T.outer;
-  g.fill();
-  rr(24, 24, W - 48, H - 48, 18); g.fillStyle = T.frame; g.fill();
-  if (c.style === "programming") { g.strokeStyle = T.edge; g.lineWidth = 3; g.stroke(); }
-  if (c.style === "academic") { g.strokeStyle = T.edge; g.lineWidth = 2; rr(30, 30, W - 60, H - 60, 14); g.stroke(); }
-
-  // Name bar + cost circle (auto-fit title width)
-  box(40, 40, W - 80, 64, 14, T.bar);
-  g.textBaseline = "middle"; g.textAlign = "left"; g.fillStyle = T.ink;
-  let titlePx = T.titlePx;
-  do {
-    g.font = `bold ${titlePx}px ${T.font}`;
-    titlePx -= 2;
-  } while (g.measureText(loc.title).width > W - 180 && titlePx > 20);
-  g.fillText(loc.title, 58, 73);
-  g.beginPath(); g.arc(W - 80, 73, 26, 0, 7); g.fillStyle = T.cost; g.fill(); g.strokeStyle = T.edge; g.lineWidth = 3; g.stroke();
-  g.fillStyle = T.costInk; g.font = "bold 28px Georgia"; g.textAlign = "center"; g.fillText(c.rank, W - 80, 74);
-  g.textAlign = "left";
-
-  // Art box (seed stays stable across languages using rank + suit)
-  g.textBaseline = "alphabetic";
-  const ax = 44, ay = 116, aw = W - 88, ah = 380, rnd = seeded(c.es.title + c.rank);
-  g.save(); g.beginPath(); g.rect(ax, ay, aw, ah); g.clip();
-  if (c.style === "academic") artAcademic(g, ax, ay, aw, ah);
-  else if (c.style === "programming") artCode(g, loc.title, ax, ay, aw, ah, rnd);
-  else artCreative(g, c, ax, ay, aw, ah, rnd);
-  g.restore();
-  g.strokeStyle = T.edge; g.lineWidth = 4; g.strokeRect(ax, ay, aw, ah);
-
-  // Type line (auto-fit width)
-  box(40, 508, W - 80, 52, 12, T.bar);
-  const subText = (c.style === "programming" ? "// " : "") + loc.sub;
-  g.fillStyle = T.ink; g.textBaseline = "middle";
-  let subPx = 26;
-  do {
-    g.font = `bold ${subPx}px ${T.font}`;
-    subPx -= 1;
-  } while (g.measureText(subText).width > W - 116 && subPx > 16);
-  g.fillText(subText, 58, 535);
-
-  // Text box (auto-fit wrapped body so it never overflows box height)
-  box(40, 572, W - 80, 230, 10, T.textBg);
-  const bodyText = (c.style === "programming" ? "// " : "") + loc.body;
-  g.fillStyle = T.ink; g.textBaseline = "alphabetic";
-  let bodyPx = T.bodyPx, wrapped = [], lineH = bodyPx + 9;
-  for (; bodyPx >= 17; bodyPx -= 1) {
-    g.font = `${bodyPx}px ${T.font}`;
-    lineH = bodyPx + 8;
-    wrapped = measureWrap(g, bodyText, W - 120);
-    if (wrapped.length * lineH <= 198) break;
-  }
-  wrapped.forEach((l, idx) => g.fillText(l, 60, 612 + idx * lineH));
-
-  // Bottom bar
-  g.fillStyle = c.style === "programming" ? "#00ff9c" : isRed(c.suit) ? "#c2187a" : T.ink;
-  g.font = `bold 24px ${T.font}`;
-  g.fillText(`${c.rank} ${c.suit}  ·  ${themeLabel}`, 46, H - 46);
-
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-  return tex;
-}
 
 // ---------- Playmat texture (crisp dark obsidian + glowing cyan/magenta laser grid) ----------
 function matTexture() {
@@ -330,6 +161,12 @@ function decorView(id) {
   return { pos: look.clone().addScaledVector(n, d.dist).add(new THREE.Vector3(0, 0.55, 0)), look };
 }
 const VIEW_LEFT = decorView("left"), VIEW_RIGHT = decorView("right");
+const VIEW_BOOK = (() => {
+  const d = DECORATIONS.find((x) => x.id === "left"), obj = decorById.left;
+  const n = new THREE.Vector3(Math.sin(obj.rotation.y), 0, Math.cos(obj.rotation.y));
+  const look = new THREE.Vector3(d.x, d.bookFocusY, d.z + 0.16);
+  return { pos: look.clone().addScaledVector(n, d.bookDist).add(new THREE.Vector3(0, 1.35, 0)), look };
+})();
 const OVERVIEW_LOOK = new THREE.Vector3(0, 4.5, -14);
 const OVERVIEW_VIEW = { pos: new THREE.Vector3(20, 23, 14), look: OVERVIEW_LOOK };
 const orbitState = { yaw: 0.62, pitch: 0.52, dist: 39 };
@@ -365,7 +202,7 @@ function handGap() {
 }
 const cards = CARDS.map((data, i) => {
   const mat = new THREE.MeshBasicMaterial({
-    map: cardTexture(data, lang), transparent: true, side: THREE.DoubleSide });
+    map: cardTexture(data, lang, i, CARDS.length), transparent: true, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.userData = { i, hover: false, target: null, alpha: 1 };
   scene.add(mesh);
@@ -706,6 +543,18 @@ function syncActionBar() {
     syncFormulaPlaque();
     return;
   }
+  if (target === "book") {
+    const b = decorById.left.userData.book;
+    cycleCount.textContent = `${b.index + 1} / ${b.count}`;
+    cycleUI.hidden = false;
+    const meta = b.getMeta ? b.getMeta(lang) : { caption: "", links: [] };
+    captionEl.textContent = meta.caption || "";
+    captionEl.hidden = !meta.caption;
+    renderLinks(meta.links);
+    actionBar.hidden = false;
+    syncFormulaPlaque();
+    return;
+  }
   if (target === "left") {
     const d = decorById.left.userData;
     cycleCount.textContent = `${d.index + 1} / ${d.count}`;
@@ -787,7 +636,7 @@ function setLang(nextLang) {
   try { localStorage.setItem("cv-lang", lang); } catch { /* ignore */ }
   cards.forEach((m, i) => {
     const old = m.material.map;
-    m.material.map = cardTexture(CARDS[i], lang);
+    m.material.map = cardTexture(CARDS[i], lang, i, CARDS.length);
     m.material.needsUpdate = true;
     if (old) old.dispose();
   });
@@ -814,6 +663,11 @@ function applyRightTourView() {
 }
 
 function cycleBy(dir) {
+  if (target === "book") {
+    decorById.left.userData.book.cycle(dir);
+    syncActionBar();
+    return;
+  }
   if (target === "right") {
     const total = decorById.right.userData.count + DIORAMA_MATH_STOPS.length;
     rightTourIndex = (rightTourIndex + dir + total) % total;
@@ -840,6 +694,11 @@ function updateSeq(now) {
       if (target === "right") {
         rightTourIndex = 0;
         applyRightTourView();
+      } else if (target === "book") {
+        view = VIEW_BOOK;
+        const b = decorById.left.userData.book;
+        const slot = CARDS[played.userData.i].slot;
+        if (slot != null) b.goto(slot);
       } else {
         view = VIEW_LEFT;
         const d = decorById.left.userData;
@@ -991,7 +850,7 @@ addEventListener("wheel", (e) => {
 }, { passive: false });
 addEventListener("keydown", (e) => {
   if (e.key === "Escape" && (played || qrViewActive)) back();
-  if (played && (target === "left" || target === "right")) {
+  if (played && (target === "left" || target === "right" || target === "book")) {
     if (e.key === "ArrowRight") cycleBy(1);
     if (e.key === "ArrowLeft") cycleBy(-1);
   }
@@ -1045,9 +904,10 @@ function getRemoteSnapshot() {
     isOverview,
     nowLabel,
     view: view === VIEW_HAND ? "hand" : view === VIEW_TV ? "tv" : view === VIEW_LEFT ? "left"
+      : view === VIEW_BOOK ? "book"
       : view === VIEW_RIGHT || Object.values(MATH_STOP_VIEWS).includes(view) ? "right" : "transition",
-    cycleIndex: target === "right" ? rightTourIndex : (target && decorById[target] ? decorById[target].userData.index : null),
-    cycleCount: target === "right" ? totalRight : (target && decorById[target] ? decorById[target].userData.count : null),
+    cycleIndex: target === "right" ? rightTourIndex : target === "book" ? decorById.left.userData.book.index : (target && decorById[target] ? decorById[target].userData.index : null),
+    cycleCount: target === "right" ? totalRight : target === "book" ? decorById.left.userData.book.count : (target && decorById[target] ? decorById[target].userData.count : null),
     leftMountain: backdrop.getSideFormula("left").id,
     leftMountainName: backdrop.getSideFormula("left").name[lang] || backdrop.getSideFormula("left").name.es,
     rightMountain: backdrop.getSideFormula("right").id,
@@ -1075,7 +935,7 @@ function handleRemoteCmd(msg) {
   } else if (msg.action === "tvControl" && msg.ctrl) {
     activateTVControl(msg.ctrl);
   } else if (msg.action === "cycle") {
-    if (played && (target === "left" || target === "right")) cycleBy(msg.delta || 1);
+    if (played && (target === "left" || target === "right" || target === "book")) cycleBy(msg.delta || 1);
   } else if (msg.action === "cycleFormula") {
     if (played && target === "right" && formulaPlaque && !formulaPlaque.hidden) {
       formulaPlaque.click();
@@ -1139,9 +999,10 @@ window.__CV__ = {
     playedIndex: played ? played.userData.i : null,
     target,
     view: view === VIEW_HAND ? "hand" : view === VIEW_TV ? "tv" : view === VIEW_LEFT ? "left"
+      : view === VIEW_BOOK ? "book"
       : view === VIEW_RIGHT || Object.values(MATH_STOP_VIEWS).includes(view) ? "right" : "transition",
-    cycleIndex: target && decorById[target] ? decorById[target].userData.index : null,
-    cycleCount: target && decorById[target] ? decorById[target].userData.count : null,
+    cycleIndex: target === "book" ? decorById.left.userData.book.index : (target && decorById[target] ? decorById[target].userData.index : null),
+    cycleCount: target === "book" ? decorById.left.userData.book.count : (target && decorById[target] ? decorById[target].userData.count : null),
     leftMountain: backdrop.getSideFormula("left").id,
     rightMountain: backdrop.getSideFormula("right").id,
     waveFormula: tv.getWaveFormula().id,

@@ -3,230 +3,373 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <title>CV Remote — Felipe Sanhueza Celis</title>
+  <title>RM-B1 Remote — Felipe Sanhueza Celis</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b0422'/%3E%3Crect x='5' y='5' width='54' height='54' rx='9' fill='none' stroke='%2300e5ff' stroke-width='4'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-size='30' font-family='sans-serif' font-weight='bold' fill='%23ff3fd8'%3EFS%3C/text%3E%3C/svg%3E" />
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0; padding: 0; min-height: 100%;
-      background: radial-gradient(circle at 50% -10%, #260b52, #090319 55%, #04010c 100%);
-      color: #f4ecff;
+      background: radial-gradient(circle at 50% 0%, #1c0b38, #070312 65%, #030108 100%);
+      color: #eae4f8;
       font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
       overscroll-behavior: none;
     }
-    .shell {
-      max-width: 440px; margin: 0 auto;
-      padding: calc(12px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));
-      display: flex; flex-direction: column; gap: 12px;
+    .stage {
+      min-height: 100vh;
+      display: flex; justify-content: center; align-items: flex-start;
+      padding: calc(10px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));
     }
-    .topbar {
+    /* Molded physical TV remote handset */
+    .handset {
+      width: 100%; max-width: 348px;
+      background: linear-gradient(180deg, #272434 0%, #1b1826 35%, #14111d 100%);
+      border-radius: 34px 34px 44px 44px;
+      border: 2px solid #3a344d;
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.14),
+        inset 0 -8px 18px rgba(0, 0, 0, 0.7),
+        0 20px 50px rgba(0, 0, 0, 0.85),
+        0 0 28px rgba(0, 229, 255, 0.12);
+      padding: 14px 16px 20px;
+      display: flex; flex-direction: column; gap: 13px;
+      position: relative;
+    }
+    /* Top IR emitter lens + blinking transmit LED */
+    .ir-bar {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      margin-bottom: -4px;
+    }
+    .ir-lens {
+      width: 44px; height: 9px; border-radius: 999px;
+      background: radial-gradient(circle at 50% 40%, #4b1024, #140309 80%);
+      border: 1px solid #3a2330;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9);
+    }
+    .ir-led {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #3a1220;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8);
+      transition: background .08s, box-shadow .08s;
+    }
+    .ir-led.tx {
+      background: #ff2d55;
+      box-shadow: 0 0 10px #ff2d55, 0 0 18px #ff2d55;
+    }
+
+    /* Raised rubber TV button base */
+    .rbtn {
+      border: 1px solid #443e5a;
+      background: linear-gradient(180deg, #353048 0%, #231f31 100%);
+      color: #f0ebff;
+      border-radius: 10px;
+      font-family: inherit; font-weight: 700;
+      cursor: pointer; user-select: none;
+      box-shadow:
+        0 3px 0 #0d0a15,
+        0 4px 8px rgba(0, 0, 0, 0.55),
+        inset 0 1px 1px rgba(255, 255, 255, 0.16);
+      transition: transform .06s, box-shadow .06s, border-color .12s;
+    }
+    .rbtn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #0d0a15, 0 2px 3px rgba(0, 0, 0, 0.6), inset 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+    .rbtn.active, .rbtn.active-glow {
+      border-color: #00e5ff;
+      color: #9ff7ff;
+      box-shadow: 0 3px 0 #0b1a26, 0 0 12px rgba(0, 229, 255, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.25);
+    }
+
+    /* Power + Audio/Lang row */
+    .top-row {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 10px 12px; border-radius: 12px;
-      background: rgba(14, 6, 38, 0.88);
-      border: 1px solid rgba(0, 229, 255, 0.55);
-      box-shadow: 0 0 18px rgba(0, 229, 255, 0.2);
+    }
+    .power-btn {
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 1.5px solid #ff6b86;
+      background: radial-gradient(circle at 35% 30%, #ff4769, #a80d2d 80%);
+      color: #ffffff; font-size: 1.15rem;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 3px 0 #4d0413, 0 4px 12px rgba(255, 45, 85, 0.45), inset 0 1px 2px rgba(255, 255, 255, 0.35);
+    }
+    .power-wrap { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .micro-lbl {
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: .56rem; letter-spacing: .1em; text-transform: uppercase;
+      color: #968db0;
+    }
+    .top-pills { display: flex; gap: 7px; align-items: center; }
+    .pill-key {
+      padding: 8px 12px; border-radius: 999px;
+      font-size: .72rem; letter-spacing: .05em;
+    }
+
+    /* Recessed backlit LCD status readout */
+    .lcd {
+      background: linear-gradient(180deg, #091820, #061018);
+      border: 1.5px solid #2b3848;
+      border-radius: 10px;
+      padding: 8px 11px;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.85);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
     .status {
       font-family: ui-monospace, Menlo, Consolas, monospace;
-      font-size: .74rem; font-weight: 700; letter-spacing: .04em;
-      color: #ffe680; display: flex; align-items: center; gap: 6px;
+      font-size: .68rem; font-weight: 700; letter-spacing: .04em;
+      color: #ffe680;
       min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .status.online { color: #05ffa1; text-shadow: 0 0 10px rgba(5, 255, 161, 0.5); }
+    .status.online { color: #05ffa1; text-shadow: 0 0 8px rgba(5, 255, 161, 0.5); }
     .status.error { color: #ff5588; }
-    .top-btns { display: flex; gap: 6px; flex-shrink: 0; }
-    .pill {
-      border: 1px solid rgba(0, 229, 255, 0.7);
-      background: rgba(9, 4, 26, 0.9); color: #d6f7ff;
-      border-radius: 999px; padding: 6px 11px;
-      font-family: inherit; font-size: .74rem; font-weight: 700;
-      letter-spacing: .05em; cursor: pointer;
-    }
-    .pill.active {
-      background: linear-gradient(135deg, #ff3fd8, #00e5ff);
-      color: #080218; border-color: transparent;
-    }
-    .panel {
-      background: rgba(12, 5, 34, 0.88);
-      border: 1px solid rgba(255, 63, 216, 0.45);
-      border-radius: 14px; padding: 12px;
-      box-shadow: 0 0 20px rgba(255, 63, 216, 0.14);
-    }
-    .panel-head {
-      display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 10px;
-    }
-    .kicker {
-      font-family: ui-monospace, Menlo, Consolas, monospace;
-      font-size: .68rem; font-weight: 700; letter-spacing: .12em;
-      text-transform: uppercase; color: #00e5ff;
-    }
     .now-badge {
-      font-size: .72rem; color: #ffe680; font-weight: 600;
-      max-width: 60%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .btn {
-      border: 1px solid rgba(0, 229, 255, 0.7);
-      background: linear-gradient(180deg, rgba(24, 12, 62, 0.95), rgba(10, 4, 30, 0.96));
-      color: #f4ecff; border-radius: 10px;
-      padding: 11px 10px; font-family: inherit;
-      font-size: .8rem; font-weight: 700; letter-spacing: .04em;
-      cursor: pointer; user-select: none;
-      box-shadow: 0 0 12px rgba(0, 229, 255, 0.18);
-      transition: transform .08s, box-shadow .12s, border-color .12s;
-    }
-    .btn:active { transform: scale(0.95); }
-    .btn.pink { border-color: rgba(255, 63, 216, 0.8); box-shadow: 0 0 12px rgba(255, 63, 216, 0.22); }
-    .btn.mint { border-color: rgba(5, 255, 161, 0.8); color: #c8ffea; }
-    .btn.danger {
-      border-color: #ff4567;
-      background: linear-gradient(180deg, rgba(90, 12, 34, 0.95), rgba(40, 4, 18, 0.96));
-      color: #ffd5dc; box-shadow: 0 0 14px rgba(255, 69, 103, 0.35);
-    }
-    .btn.active-glow {
-      background: linear-gradient(135deg, #00e5ff, #ff3fd8);
-      color: #080218; border-color: #ffffff;
-      box-shadow: 0 0 18px rgba(0, 229, 255, 0.65);
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: .68rem; font-weight: 700; color: #00e5ff;
+      max-width: 48%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      text-align: right;
     }
 
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-    .knob-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 8px; }
-    .knob-sub {
+    /* Classic 3x4 TV channel number keypad (12 CV cards) */
+    .section-tag {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2px; margin-bottom: -6px;
+    }
+    .cards-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px;
+    }
+    .card-btn {
+      padding: 7px 5px 6px; border-radius: 9px;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      min-width: 0;
+    }
+    .card-num {
       font-family: ui-monospace, Menlo, Consolas, monospace;
-      font-size: .64rem; color: #00e5ff; font-weight: 600;
+      font-size: .92rem; font-weight: 800; line-height: 1;
+      color: #ffffff;
+    }
+    .card-title {
+      font-size: .6rem; font-weight: 600; color: #b7aed2;
       max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .holo-0 { border-color: #00e5ff; color: #9ff6ff; }
-    .holo-1 { border-color: #ff3fd8; color: #ffb8f2; }
-    .holo-2 { border-color: #ffe680; color: #fff4be; }
-    .holo-3 { border-color: #05ffa1; color: #b8ffe4; }
-    .holo-on {
-      box-shadow: 0 0 18px currentColor !important;
-      background: rgba(255, 255, 255, 0.16) !important;
+    .card-btn.is-played {
+      border-color: #ff3fd8;
+      background: linear-gradient(180deg, #4b1d5a 0%, #2a0d38 100%);
+      box-shadow: 0 3px 0 #160520, 0 0 12px rgba(255, 63, 216, 0.5);
+    }
+    .card-btn.is-played .card-num { color: #ffe680; }
+    .card-btn.is-played .card-title { color: #ffffff; }
+
+    /* Center D-Pad + flanking rockers */
+    .nav-zone {
+      display: grid; grid-template-columns: 58px 1fr 58px; gap: 10px;
+      align-items: center;
+      padding: 4px 0;
+    }
+    .rocker {
+      display: flex; flex-direction: column;
+      background: #100d18; border-radius: 16px; padding: 3px;
+      border: 1px solid #352f49;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7);
+      gap: 3px;
+    }
+    .rocker .rbtn {
+      padding: 11px 4px; font-size: .68rem; border-radius: 12px;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+    }
+    .rocker-mid {
+      text-align: center; font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: .56rem; color: #8c83a6; padding: 2px 0; letter-spacing: .08em;
+    }
+    .dpad {
+      width: 158px; height: 158px; margin: 0 auto;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 35%, #2b263b, #151220 75%);
+      border: 2px solid #443d5c;
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.65), inset 0 2px 3px rgba(255, 255, 255, 0.12);
+      position: relative;
+      display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 1fr 1fr 1fr;
+      padding: 8px; gap: 4px;
+    }
+    .dpad .dkey {
+      border: 0; background: transparent; color: #dcd4f5;
+      font-size: .72rem; font-weight: 800; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 10px;
+    }
+    .dpad .dkey:active { background: rgba(0, 229, 255, 0.18); color: #00e5ff; }
+    .dpad .dkey.active-glow { color: #00e5ff; text-shadow: 0 0 8px #00e5ff; }
+    .dpad-ok {
+      border-radius: 50% !important;
+      border: 1.5px solid #59507a !important;
+      background: radial-gradient(circle at 35% 30%, #3d3654, #201b30) !important;
+      color: #ffe680 !important;
+      font-size: .68rem !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7), inset 0 1px 1px rgba(255, 255, 255, 0.2);
     }
 
+    /* Classic 4 colored Teletext / Hologram buttons */
+    .color-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .color-btn {
+      height: 26px; border-radius: 999px; font-size: .62rem; font-weight: 800;
+      letter-spacing: .04em; padding: 0;
+    }
+    .holo-0 { background: linear-gradient(180deg, #00d4f0, #007d99); border-color: #6df3ff; color: #031921; }
+    .holo-1 { background: linear-gradient(180deg, #ff4cd8, #a31586); border-color: #ffa6ee; color: #24031c; }
+    .holo-2 { background: linear-gradient(180deg, #ffe26a, #b89214); border-color: #fff3b8; color: #261d02; }
+    .holo-3 { background: linear-gradient(180deg, #05f59c, #08915e); border-color: #9effda; color: #022115; }
+    .holo-on { box-shadow: 0 0 16px currentColor, 0 2px 0 #090612 !important; filter: brightness(1.15); }
+
+    /* Mountain tune buttons */
+    .tune-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .knob-btn {
+      padding: 8px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-size: .68rem;
+    }
+    .knob-sub {
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: .58rem; color: #00e5ff; font-weight: 600;
+      max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* Recessed thumb trackpad + gyro toggle */
+    .pad-wrap {
+      background: #0d0a16;
+      border: 1px solid #352f49;
+      border-radius: 16px;
+      padding: 8px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.75);
+    }
     #orbit-pad {
-      position: relative; height: 150px; border-radius: 12px;
-      margin-top: 8px;
-      border: 1.5px solid rgba(0, 229, 255, 0.65);
+      position: relative; height: 108px; border-radius: 10px;
+      border: 1px solid rgba(0, 229, 255, 0.4);
       background:
-        linear-gradient(rgba(0, 229, 255, 0.12) 1px, transparent 1px) 0 0 / 24px 24px,
-        linear-gradient(90deg, rgba(255, 63, 216, 0.12) 1px, transparent 1px) 0 0 / 24px 24px,
-        radial-gradient(circle at 50% 50%, rgba(28, 12, 68, 0.92), rgba(7, 2, 22, 0.96));
+        linear-gradient(rgba(0, 229, 255, 0.08) 1px, transparent 1px) 0 0 / 22px 22px,
+        linear-gradient(90deg, rgba(255, 63, 216, 0.08) 1px, transparent 1px) 0 0 / 22px 22px,
+        radial-gradient(circle at 50% 50%, #170d2e, #080414);
       touch-action: none;
       display: flex; align-items: center; justify-content: center;
       overflow: hidden;
     }
     #orbit-pad span {
       font-family: ui-monospace, Menlo, Consolas, monospace;
-      font-size: .72rem; color: rgba(200, 246, 255, 0.72);
-      pointer-events: none; text-align: center; padding: 0 12px;
+      font-size: .64rem; color: rgba(200, 246, 255, 0.65);
+      pointer-events: none; text-align: center; padding: 0 10px;
     }
     .pad-dot {
-      position: absolute; width: 22px; height: 22px; border-radius: 50%;
+      position: absolute; width: 20px; height: 20px; border-radius: 50%;
       background: radial-gradient(circle, #05ffa1, #00e5ff);
-      box-shadow: 0 0 16px #00e5ff;
+      box-shadow: 0 0 14px #00e5ff;
       transform: translate(-50%, -50%);
       pointer-events: none; opacity: 0; transition: opacity .15s;
     }
-    .orbit-controls {
-      display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 8px;
-      margin-top: 8px;
-    }
-    .cards-grid {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
-    }
-    .card-btn {
-      text-align: left; padding: 9px 10px;
-      display: flex; align-items: center; gap: 7px;
-      font-size: .76rem;
-    }
-    .card-rank {
+    .gyro-row { display: flex; justify-content: center; margin-top: 7px; }
+    .gyro-row .rbtn { width: 100%; padding: 7px 10px; font-size: .7rem; border-radius: 9px; }
+
+    .brand-stamp {
+      text-align: center;
       font-family: ui-monospace, Menlo, Consolas, monospace;
-      font-size: .7rem; color: #ffe680; flex-shrink: 0;
-    }
-    .card-title {
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .card-btn.is-played {
-      border-color: #05ffa1;
-      box-shadow: 0 0 14px rgba(5, 255, 161, 0.45);
-      background: rgba(5, 255, 161, 0.14);
+      font-size: .64rem; font-weight: 800; letter-spacing: .24em;
+      color: #6c6487;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
+      margin-top: 2px;
     }
   </style>
 </head>
 <body>
-  <div class="shell">
-    <div class="topbar">
-      <div id="status" class="status">◌ Connecting…</div>
-      <div class="top-btns">
-        <button id="btn-bgm" class="pill" type="button">♫ BGM</button>
-        <button id="btn-lang" class="pill" type="button">ES / EN</button>
+  <div class="stage">
+    <main class="handset" aria-label="TV Remote Control">
+      <div class="ir-bar">
+        <span class="ir-lens" aria-hidden="true"></span>
+        <span id="ir-led" class="ir-led" aria-hidden="true"></span>
       </div>
-    </div>
 
-    <div class="panel">
-      <div class="panel-head">
-        <span class="kicker" id="lbl-nav">Diorama &amp; Tour</span>
-        <span class="now-badge" id="now-label">Hand</span>
+      <!-- Power (CRT Reset) + Audio / Language -->
+      <div class="top-row">
+        <div class="power-wrap">
+          <button id="btn-reset" class="rbtn power-btn" type="button" title="CRT Reset" aria-label="CRT Reset">⏻</button>
+          <span class="micro-lbl">CRT RST</span>
+        </div>
+        <div class="top-pills">
+          <button id="btn-bgm" class="rbtn pill-key" type="button">♫ ON</button>
+          <button id="btn-lang" class="rbtn pill-key" type="button">ES / EN</button>
+        </div>
       </div>
-      <div class="row-4">
-        <button id="btn-prev" class="btn" type="button">◀</button>
-        <button id="btn-next" class="btn" type="button">▶</button>
-        <button id="btn-formula" class="btn pink" type="button">ƒ(x)</button>
-        <button id="btn-back" class="btn" type="button">↩</button>
-      </div>
-    </div>
 
-    <div class="panel">
-      <div class="panel-head">
-        <span class="kicker" id="lbl-tv">TV Hardware</span>
+      <!-- Recessed LCD Channel Display -->
+      <div class="lcd">
+        <div id="status" class="status">● Connecting…</div>
+        <span id="now-label" class="now-badge">CH 00</span>
       </div>
-      <div class="row-2" style="margin-bottom:8px;">
-        <button id="btn-knob-l" class="btn knob-btn" type="button">
-          <span id="lbl-knob-l">⟲ Left Knob</span>
-          <span class="knob-sub" id="val-knob-l">Harmonic</span>
-        </button>
-        <button id="btn-knob-r" class="btn knob-btn" type="button">
-          <span id="lbl-knob-r">⟳ Right Knob</span>
-          <span class="knob-sub" id="val-knob-r">Harmonic</span>
-        </button>
-      </div>
-      <div class="row-4" style="margin-bottom:8px;">
-        <button class="btn holo-0" data-holo="0" type="button">3D 01</button>
-        <button class="btn holo-1" data-holo="1" type="button">3D 02</button>
-        <button class="btn holo-2" data-holo="2" type="button">3D 03</button>
-        <button class="btn holo-3" data-holo="3" type="button">3D 04</button>
-      </div>
-      <button id="btn-reset" class="btn danger" type="button" style="width:100%;">⏻ CRT RESET</button>
-    </div>
 
-    <div class="panel">
-      <div class="panel-head">
-        <span class="kicker" id="lbl-orbit">Sky Overview · Touchpad &amp; Gyro</span>
-      </div>
-      <div class="orbit-controls">
-        <button id="btn-overview" class="btn mint" type="button">☁ Sky View</button>
-        <button id="btn-gyro" class="btn pink" type="button">◎ Gyro: OFF</button>
-        <button id="btn-zoom-in" class="btn" type="button" aria-label="Zoom in">＋</button>
-        <button id="btn-zoom-out" class="btn" type="button" aria-label="Zoom out">－</button>
-      </div>
-      <div id="orbit-pad">
-        <span id="pad-hint">Drag here to orbit 360°</span>
-        <div id="pad-dot" class="pad-dot"></div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="panel-head">
-        <span class="kicker" id="lbl-deck">CV Card Deck</span>
+      <!-- Classic 3x4 TV Channel Keypad (12 CV Cards) -->
+      <div class="section-tag">
+        <span class="micro-lbl">CHANNELS · CV DECK</span>
+        <span class="micro-lbl">01–12</span>
       </div>
       <div id="cards-grid" class="cards-grid"></div>
-    </div>
+
+      <!-- Classic Center Navigation: CH Rocker + Circular D-Pad + ZOOM Rocker -->
+      <div class="nav-zone">
+        <div class="rocker">
+          <button id="btn-prev" class="rbtn" type="button" aria-label="Previous">▲</button>
+          <span class="rocker-mid">CH</span>
+          <button id="btn-next" class="rbtn" type="button" aria-label="Next">▼</button>
+        </div>
+
+        <div class="dpad" role="group" aria-label="Navigation pad">
+          <span></span>
+          <button id="btn-overview" class="dkey" type="button" title="Sky Overview">☁ SKY</button>
+          <span></span>
+          <button id="dpad-prev" class="dkey" type="button" aria-label="Left">◀</button>
+          <button id="btn-back" class="dkey dpad-ok" type="button" title="Back to Hand">BACK</button>
+          <button id="dpad-next" class="dkey" type="button" aria-label="Right">▶</button>
+          <span></span>
+          <button id="btn-formula" class="dkey" type="button" title="Switch Formula">ƒ(x)</button>
+          <span></span>
+        </div>
+
+        <div class="rocker">
+          <button id="btn-zoom-in" class="rbtn" type="button" aria-label="Zoom in">+</button>
+          <span class="rocker-mid">ZOOM</span>
+          <button id="btn-zoom-out" class="rbtn" type="button" aria-label="Zoom out">-</button>
+        </div>
+      </div>
+
+      <!-- 4 Colored Teletext / 3D Hologram Buttons -->
+      <div class="color-row">
+        <button class="rbtn color-btn holo-0" type="button" data-holo="0">3D·1</button>
+        <button class="rbtn color-btn holo-1" type="button" data-holo="1">3D·2</button>
+        <button class="rbtn color-btn holo-2" type="button" data-holo="2">3D·3</button>
+        <button class="rbtn color-btn holo-3" type="button" data-holo="3">3D·4</button>
+      </div>
+
+      <!-- Left & Right Mountain Tuning Knobs -->
+      <div class="tune-row">
+        <button id="btn-knob-l" class="rbtn knob-btn" type="button">
+          <span id="lbl-knob-l">⟲ TUNE L</span>
+          <span id="val-knob-l" class="knob-sub">—</span>
+        </button>
+        <button id="btn-knob-r" class="rbtn knob-btn" type="button">
+          <span id="lbl-knob-r">⟳ TUNE R</span>
+          <span id="val-knob-r" class="knob-sub">—</span>
+        </button>
+      </div>
+
+      <!-- Recessed Orbit Touchpad + Gyro Tilt -->
+      <div class="pad-wrap">
+        <div id="orbit-pad">
+          <span id="pad-hint">Drag to orbit 360°</span>
+          <div id="pad-dot" class="pad-dot"></div>
+        </div>
+        <div class="gyro-row">
+          <button id="btn-gyro" class="rbtn" type="button">◎ Gyro: OFF</button>
+        </div>
+      </div>
+
+      <div class="brand-stamp">SANHUEZA · RM-B1</div>
+    </main>
   </div>
 
-  <script defer src="vendor/peerjs/peerjs.min.js"></script>
-  <script type="module" src="remote.js"></script>
+  <script defer src="vendor/peerjs/peerjs.min.js?v=5"></script>
+  <script type="module" src="remote.js?v=5"></script>
 </body>
 </html>
