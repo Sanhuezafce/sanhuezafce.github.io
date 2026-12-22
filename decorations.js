@@ -450,8 +450,8 @@ const BOOK_CHAPTERS = CARDS.filter((c) => c.target === "book");
 // Where each decoration sits on the table. x < 0 is left, x > 0 is right.
 // turn = 0.82 angles the camera outward so the wider TV stays completely out of frame on wide screens.
 export const DECORATIONS = [
-  { id: "left", x: -10.3, z: 0, turn: 0.82, focusY: 4.55, dist: 4.1, bookFocusY: 1.78, bookDist: 4.2,
+  { id: "left", x: -10.3, z: 0, turn: 0.82, focusY: 3.55, dist: 3.0, bookFocusY: 1.28, bookDist: 3.75,
     make: (lang) => academicStation(CERTIFICATES, BOOK_CHAPTERS, lang) },
-  { id: "right", x: 10.3, z: 0, turn: 0.82, focusY: 1.7, dist: 4.4,
+  { id: "right", x: 10.3, z: 0, turn: 0.82, focusY: 1.42, dist: 3.85,
     make: (lang) => gallery(PLACEHOLDER_PIECES, GALLERY_ITEMS, lang) },
 ];

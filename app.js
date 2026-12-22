@@ -206,14 +206,15 @@ function decorView(id) {
   const d = DECORATIONS.find((x) => x.id === id), obj = decorById[id];
   const n = new THREE.Vector3(Math.sin(obj.rotation.y), 0, Math.cos(obj.rotation.y));
   const look = new THREE.Vector3(d.x, d.focusY, d.z);
-  return { pos: look.clone().addScaledVector(n, d.dist).add(new THREE.Vector3(0, 0.55, 0)), look };
+  const elev = id === "left" ? 0.22 : 0.65;
+  return { pos: look.clone().addScaledVector(n, d.dist).add(new THREE.Vector3(0, elev, 0)), look };
 }
 const VIEW_LEFT = decorView("left"), VIEW_RIGHT = decorView("right");
 const VIEW_BOOK = (() => {
   const d = DECORATIONS.find((x) => x.id === "left"), obj = decorById.left;
   const n = new THREE.Vector3(Math.sin(obj.rotation.y), 0, Math.cos(obj.rotation.y));
-  const look = new THREE.Vector3(d.x, d.bookFocusY, d.z + 0.16);
-  return { pos: look.clone().addScaledVector(n, d.bookDist).add(new THREE.Vector3(0, 1.35, 0)), look };
+  const look = new THREE.Vector3(d.x, d.bookFocusY, d.z).addScaledVector(n, 0.16);
+  return { pos: look.clone().addScaledVector(n, d.bookDist).add(new THREE.Vector3(0, 1.32, 0)), look };
 })();
 const OVERVIEW_LOOK = new THREE.Vector3(0, 4.5, -14);
 const OVERVIEW_VIEW = { pos: new THREE.Vector3(20, 23, 14), look: OVERVIEW_LOOK };
@@ -741,7 +742,8 @@ function updateSeq(now) {
   if (seqT0 < 0) return;
   const e = now - seqT0;
   if (target !== "tv") {
-    if (e > 0.5 && view === VIEW_TOP) {
+    traces.update(Math.min(Math.max((e - 0.12) / 0.55, 0), 1));
+    if (e > 0.65 && view === VIEW_TOP) {
       if (target === "right") {
         rightTourIndex = 0;
         applyRightTourView();
@@ -762,7 +764,7 @@ function updateSeq(now) {
     return;
   }
   if (e > 0.4 && view === VIEW_TOP) view = VIEW_MID;
-  traces.update(Math.min(Math.max((e - 0.4) / 0.6, 0), 1));
+  traces.update(Math.min(Math.max((e - 0.32) / 0.68, 0), 1));
   if (e > 1.1 && !tvIsOn) { tvIsOn = true; tv.turnOn(now, CARDS[played.userData.i], played.userData.i); }
   if (e > 1.6 && view === VIEW_MID) {
     view = VIEW_TV;
@@ -777,6 +779,7 @@ function play(m) {
   played = m; view = VIEW_TOP; fxArmed = true;
   const card = CARDS[m.userData.i];
   target = card.target || TARGETS[card.style] || "tv";
+  traces.randomize(target);
   syncHint();
 }
 function back() {
