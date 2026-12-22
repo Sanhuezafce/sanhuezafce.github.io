@@ -85,9 +85,13 @@ const TERRAIN_GLSL = `
       s += 0.125 * abs(cos(x * 7.80 - z * 6.20));
       h = pow(s, 1.25) * 16.5;
     } else if (uMode < 1.5) {
-      // 1: 2D Gabor Wavelet Packets
-      float w1 = pow(cos(x * 1.9 + z * 1.4), 2.0) * exp(-1.6 * pow(sin(z * 0.35), 2.0));
-      float w2 = pow(cos(x * 2.7 - z * 2.1 + 0.8), 2.0) * exp(-1.2 * pow(sin(x * 0.5 + z * 0.25), 2.0));
+      // 1: 2D Gabor Wavelet Packets (explicit squaring avoids undefined GLSL pow(neg, 2.0))
+      float c1 = cos(x * 1.9 + z * 1.4);
+      float s1 = sin(z * 0.35);
+      float c2 = cos(x * 2.7 - z * 2.1 + 0.8);
+      float s2 = sin(x * 0.5 + z * 0.25);
+      float w1 = (c1 * c1) * exp(-1.6 * (s1 * s1));
+      float w2 = (c2 * c2) * exp(-1.2 * (s2 * s2));
       float w3 = 0.35 * abs(sin(x * 4.1 + z * 3.3));
       h = (w1 * 12.5 + w2 * 9.5 + w3 * 4.5);
     } else if (uMode < 2.5) {
