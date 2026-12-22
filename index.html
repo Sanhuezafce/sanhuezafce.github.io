@@ -1,31 +1,283 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CV · Playmat</title>
+  <title>Felipe Sanhueza Celis · CV</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23080218'/%3E%3Crect x='12' y='8' width='40' height='48' rx='6' fill='%23160a33' stroke='%23ff3fd8' stroke-width='3'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='system-ui,sans-serif' font-size='22' font-weight='bold' fill='%2300e5ff'%3ECV%3C/text%3E%3C/svg%3E">
   <style>
-    html, body { margin: 0; height: 100%; background: #140828; overflow: hidden; font-family: Georgia, serif; }
-    canvas { display: block; touch-action: none; }
-    #ui { position: fixed; top: 16px; left: 0; right: 0; text-align: center; color: #ff71ce; text-shadow: 0 0 12px #ff71ce, 2px 2px 0 #01cdfe;
-          pointer-events: none; letter-spacing: .08em; }
-    #ui p { margin: 4px 0 0; opacity: .6; font-size: .9rem; }
-  </style>
-  <style>
-    #cycle { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); display: flex; gap: 16px; align-items: center;
-             color: #ff71ce; font-size: 1.1rem; letter-spacing: .1em; }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; height: 100%; width: 100%;
+      background: #070215; overflow: hidden;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #f4ecff;
+    }
+    canvas {
+      display: block; width: 100%; height: 100%;
+      touch-action: none;
+    }
+
+    #ui {
+      position: fixed; top: 14px; left: 16px; right: 16px;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none; z-index: 10;
+    }
+    #hint {
+      margin: 0; padding: 7px 18px; border-radius: 999px;
+      background: rgba(11, 4, 30, 0.72);
+      border: 1px solid rgba(255, 63, 216, 0.55);
+      box-shadow: 0 0 18px rgba(255, 63, 216, 0.25), inset 0 0 10px rgba(0, 229, 255, 0.12);
+      backdrop-filter: blur(8px);
+      color: #f4ecff; text-shadow: 0 0 10px rgba(255, 63, 216, 0.8);
+      letter-spacing: .04em; font-size: .88rem; font-weight: 500;
+      text-align: center;
+      max-width: calc(100vw - 170px);
+    }
+
+    #math-chip {
+      position: fixed; top: 14px; left: 16px; z-index: 20;
+      display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px;
+      padding: 6px 12px; border-radius: 10px;
+      background: rgba(8, 3, 24, 0.78);
+      border: 1px solid rgba(0, 229, 255, 0.55);
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.18);
+      backdrop-filter: blur(8px);
+      color: #00e5ff; font-family: Menlo, Consolas, monospace;
+      font-size: .7rem; line-height: 1.25; text-align: left;
+      cursor: pointer; transition: border-color .15s, box-shadow .15s;
+      max-width: 340px;
+    }
+    #math-chip:hover {
+      border-color: #ff3fd8;
+      box-shadow: 0 0 14px rgba(255, 63, 216, 0.35);
+    }
+    #math-chip .math-head {
+      display: flex; align-items: center; gap: 6px;
+      color: #ff55dc; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+      font-size: .64rem;
+    }
+    #math-chip .math-eq {
+      color: #c8f6ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+    }
+
+    #top-controls {
+      position: fixed; top: 14px; right: 16px; z-index: 20;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    #bgm-toggle {
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 63, 216, 0.7);
+      background: rgba(11, 4, 30, 0.78);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 14px rgba(255, 63, 216, 0.28);
+      color: #b9a0ff; padding: 7px 12px;
+      font-family: inherit; font-size: .78rem; font-weight: 700;
+      letter-spacing: .06em; cursor: pointer;
+      transition: background .15s, color .15s, border-color .15s, box-shadow .15s;
+    }
+    #bgm-toggle[aria-pressed="true"] {
+      color: #00e5ff; border-color: rgba(0, 229, 255, 0.85);
+      box-shadow: 0 0 16px rgba(0, 229, 255, 0.35);
+    }
+    #bgm-toggle:hover { color: #ffe680; border-color: #ff3fd8; }
+    #lang-toggle {
+      display: inline-flex; border-radius: 999px; overflow: hidden;
+      border: 1px solid rgba(0, 229, 255, 0.75);
+      background: rgba(11, 4, 30, 0.78);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 16px rgba(0, 229, 255, 0.3);
+    }
+    #lang-toggle button {
+      border: 0; background: transparent; color: #b9a0ff;
+      padding: 7px 13px; font-family: inherit;
+      font-size: .78rem; font-weight: 700; letter-spacing: .08em;
+      cursor: pointer; transition: background .15s, color .15s;
+    }
+    #lang-toggle button[aria-pressed="true"] {
+      background: linear-gradient(135deg, #ff3fd8, #00e5ff);
+      color: #080218;
+    }
+    #lang-toggle button:hover:not([aria-pressed="true"]) {
+      color: #00e5ff;
+    }
+
+    #formula-plaque {
+      position: fixed; top: 82px; left: 26px; z-index: 22;
+      background: #ffffff; color: #0a0a0a;
+      border: 2px solid #0a0a0a;
+      box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.75);
+      padding: 14px 20px; max-width: min(410px, calc(100vw - 32px));
+      font-family: "Times New Roman", "STIX Two Math", "Cambria Math", Georgia, serif;
+      text-align: left;
+      cursor: pointer; user-select: none;
+    }
+    #formula-plaque:focus-visible { outline: 3px solid #00e5ff; outline-offset: 3px; }
+    #formula-plaque[hidden] { display: none; }
+    #formula-plaque .plaque-kicker {
+      font-family: Menlo, Consolas, monospace;
+      font-size: .64rem; letter-spacing: .09em; text-transform: uppercase;
+      color: #444; margin: 0 0 8px; border-bottom: 1px solid #d4d4d4; padding-bottom: 4px;
+    }
+    #formula-plaque .plaque-math {
+      font-size: 1.48rem; line-height: 1.5; color: #000;
+      display: block;
+    }
+    #formula-plaque sup, #formula-plaque sub {
+      font-size: 0.65em; line-height: 0;
+    }
+    #formula-plaque .plaque-sub {
+      margin: 8px 0 0; font-size: .95rem; color: #222; font-style: italic;
+    }
+    #formula-plaque .math-var { font-style: italic; }
+    #formula-plaque .math-frac {
+      display: inline-flex; flex-direction: column; align-items: center;
+      vertical-align: middle; line-height: 1.05; margin: 0 3px; font-size: .88em;
+    }
+    #formula-plaque .math-frac > span:first-child {
+      border-bottom: 1.6px solid #000; padding: 0 4px 2px;
+    }
+    #formula-plaque .math-frac > span:last-child { padding: 2px 4px 0; }
+
+    #action-bar {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 10px;
+      max-width: calc(100vw - 24px);
+    }
+    #action-bar[hidden] { display: none; }
+    #caption {
+      margin: 0; padding: 6px 16px; border-radius: 999px;
+      background: rgba(11, 4, 30, 0.78);
+      border: 1px solid rgba(0, 229, 255, 0.55);
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.25);
+      backdrop-filter: blur(8px);
+      color: #ffe680; font-size: .86rem; font-weight: 600;
+      letter-spacing: .03em; text-align: center;
+    }
+    #caption[hidden] { display: none; }
+
+    .bar-row {
+      display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px;
+    }
+    #cycle {
+      display: inline-flex; gap: 10px; align-items: center;
+      color: #ff3fd8; font-size: .95rem; font-weight: 700; letter-spacing: .08em;
+      text-shadow: 0 0 10px rgba(255, 63, 216, 0.85);
+    }
     #cycle[hidden] { display: none; }
-    #cycle button { background: #2a1060; color: #01cdfe; border: 2px solid #ff71ce; border-radius: 8px; width: 48px; height: 40px;
-                    font-size: 1.2rem; cursor: pointer; }
-    #cycle button:hover { background: #4a1d8c; }
+
+    .neon-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      background: rgba(20, 8, 52, 0.84); color: #00e5ff;
+      border: 1.5px solid #ff3fd8; border-radius: 999px;
+      padding: 8px 16px; min-height: 40px;
+      font-family: inherit; font-size: .84rem; font-weight: 700;
+      letter-spacing: .04em; text-decoration: none; cursor: pointer;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 16px rgba(255, 63, 216, 0.35);
+      transition: background .15s, border-color .15s, color .15s, box-shadow .15s;
+    }
+    .neon-btn:hover {
+      background: rgba(255, 63, 216, 0.26); color: #ffe680; border-color: #00e5ff;
+      box-shadow: 0 0 22px rgba(0, 229, 255, 0.55);
+    }
+    .neon-btn.icon { width: 46px; padding: 0; font-size: 1.1rem; }
+    .neon-btn.secondary {
+      border-color: rgba(0, 229, 255, 0.7); color: #f4ecff;
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.25);
+    }
+
+    #links { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    #links[hidden] { display: none; }
+
+    #webgl-fallback {
+      position: fixed; inset: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: center; padding: 24px;
+      background: radial-gradient(circle at top, #240d54, #070215);
+      overflow-y: auto;
+    }
+    #webgl-fallback[hidden] { display: none; }
+    .fallback-card {
+      max-width: 560px; width: 100%; padding: 26px; border-radius: 16px;
+      background: rgba(14, 6, 38, 0.92); border: 1.5px solid #ff3fd8;
+      box-shadow: 0 0 32px rgba(255, 63, 216, 0.35);
+    }
+    .fallback-card h1 { margin: 0 0 6px; color: #ff3fd8; font-size: 1.5rem; }
+    .fallback-card .sub { margin: 0 0 16px; color: #ffe680; }
+    .fallback-card p { line-height: 1.55; color: #f4ecff; }
+    .fallback-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+    @media (max-width: 900px) {
+      #math-chip .math-eq { display: none; }
+      #math-chip { top: 10px; left: 10px; bottom: auto; padding: 5px 9px; max-width: calc(100vw - 172px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #ui { top: 52px; }
+    }
+    @media (max-width: 600px) {
+      #formula-plaque { top: 94px; left: 12px; right: 12px; padding: 10px 14px; }
+      #formula-plaque .plaque-math { font-size: 1.2rem; }
+      #ui { justify-content: center; top: 52px; left: 10px; right: 10px; }
+      #hint { font-size: .74rem; padding: 5px 12px; max-width: calc(100vw - 24px); text-align: center; }
+      #top-controls { top: 10px; right: 10px; }
+      #lang-toggle button, #bgm-toggle { padding: 6px 9px; font-size: .72rem; }
+      #action-bar { bottom: 14px; gap: 8px; }
+      .neon-btn { padding: 7px 12px; font-size: .78rem; min-height: 36px; }
+      .neon-btn.icon { width: 40px; }
+    }
   </style>
   <script type="importmap">
-    { "imports": { "three": "./node_modules/three/build/three.module.js" } }
+    { "imports": { "three": "./vendor/three/three.module.js" } }
   </script>
 </head>
 <body>
-  <div id="ui"><p id="hint">Click or drag a card up to play it</p></div>
-  <div id="cycle" hidden><button id="prev" aria-label="Previous">◀</button><span id="cycle-count"></span><button id="next" aria-label="Next">▶</button></div>
+  <div id="ui"><p id="hint">Haz clic o arrastra una carta hacia arriba para jugarla</p></div>
+
+  <button id="math-chip" type="button" title="Click to switch live GPU terrain equation">
+    <span class="math-head"><span id="math-name">f(x,z,t)</span> · <span id="math-t">t=0.0s</span></span>
+    <span class="math-eq" id="math-eq"></span>
+  </button>
+
+  <div id="top-controls">
+    <button id="bgm-toggle" type="button" aria-pressed="true" title="Toggle background music">♫ ON</button>
+    <div id="lang-toggle" role="group" aria-label="Language">
+      <button type="button" data-lang="es" aria-pressed="true">ES</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+
+  <button id="formula-plaque" type="button" hidden title="Click or press Enter to switch mathematical formula">
+    <span class="plaque-kicker" id="plaque-kicker" style="display:block"></span>
+    <span class="plaque-math" id="plaque-math"></span>
+    <span class="plaque-sub" id="plaque-sub" style="display:block"></span>
+  </button>
+
+  <div id="action-bar" hidden>
+    <p id="caption" hidden></p>
+    <div class="bar-row">
+      <div id="cycle" hidden>
+        <button id="prev" type="button" class="neon-btn icon" aria-label="Anterior">◀</button>
+        <span id="cycle-count"></span>
+        <button id="next" type="button" class="neon-btn icon" aria-label="Siguiente">▶</button>
+      </div>
+      <div id="links" hidden></div>
+      <button id="back-btn" type="button" class="neon-btn secondary">Volver</button>
+    </div>
+  </div>
+
+  <div id="webgl-fallback" hidden>
+    <div class="fallback-card">
+      <h1>Felipe Sanhueza Celis</h1>
+      <p class="sub" id="fb-sub"></p>
+      <p><strong id="fb-title"></strong></p>
+      <p id="fb-body"></p>
+      <div class="fallback-links">
+        <a class="neon-btn" href="mailto:fesanhue@dcc.uchile.cl">Email</a>
+        <a class="neon-btn" href="https://github.com/sanhuezafce" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <a class="neon-btn" href="https://www.linkedin.com/in/sanhuezafce" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+      </div>
+    </div>
+  </div>
+
   <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -1,10 +1,17 @@
-// An old CRT television. It starts off. turnOn() draws a CV entry on the screen.
+// Cartoony retro-futuristic Synthwave neon-wireframe broadcast monitor.
 // Local axes: the screen faces +z. The group origin sits on the table top.
 import * as THREE from "three";
+import { addNeonEdges } from "./synthwave.js";
 
-const W = 640, H = 480;
+export const WAVE_FORMULAS = [
+  { id: "standing",  name: { es: "Onda Estacionaria 1D",    en: "1D Standing Wave" } },
+  { id: "packet",    name: { es: "Paquete de Ondas Gauss",  en: "Gaussian Wave Packet" } },
+  { id: "fourier",   name: { es: "Serie de Fourier",        en: "Fourier Square Synthesis" } },
+  { id: "lissajous", name: { es: "Hélice de Lissajous 3D",  en: "3D Helical Lissajous" } },
+];
 
-// Splits text into lines that fit maxW. A "\n" in the text starts a new line.
+const W = 768, H = 512;
+
 function lines(g, text, maxW) {
   const out = [];
   for (const para of text.split("\n")) {
@@ -18,105 +25,495 @@ function lines(g, text, maxW) {
   return out;
 }
 
-export function createTV(profile) {
+export function createTV(profile, ui, initialLang = "es") {
   const group = new THREE.Group();
-  const body = new THREE.MeshStandardMaterial({ color: 0xcfc3a8, roughness: 0.6 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x15101f, roughness: 0.4 });
-  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); group.add(m); return m; };
 
-  for (const lx of [-1.8, 1.8]) for (const lz of [-0.3, 1.2])
-    add(new THREE.CylinderGeometry(0.12, 0.08, 0.3, 12), dark, lx, 0.15, lz);
-  add(new THREE.BoxGeometry(4.6, 3.8, 1.6), body, 0, 2.2, 0.8);       // front block
-  add(new THREE.BoxGeometry(3.4, 2.8, 1.1), body, 0, 2.2, -0.55);     // tapered back
-  add(new THREE.BoxGeometry(3.7, 2.9, 0.08), dark, -0.35, 2.3, 1.6);  // screen bezel
-  for (const y of [3.2, 2.3]) {                                        // two dials
-    const d = add(new THREE.CylinderGeometry(0.3, 0.3, 0.12, 24), dark, 1.75, y, 1.65);
-    d.rotation.x = Math.PI / 2;
-  }
-  for (let i = 0; i < 5; i++) add(new THREE.BoxGeometry(0.9, 0.05, 0.02), dark, 1.75, 1.5 - i * 0.18, 1.62); // speaker
-  add(new THREE.SphereGeometry(0.2, 16, 16), dark, 0, 4.2, 0.6);       // antenna base
-  for (const a of [0.6, -0.6]) {                                       // rabbit ears
-    const r = add(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 8), dark, -Math.sin(a) * 1.2, 4.2 + Math.cos(a) * 1.2, 0.6);
-    r.rotation.z = a;
+  // Sleek dark obsidian/indigo body + vivid emissive neon accents + glowing wireframe edges
+  const shell     = new THREE.MeshStandardMaterial({ color: 0x160c33, roughness: 0.45, metalness: 0.35, flatShading: true });
+  const shellMid  = new THREE.MeshStandardMaterial({ color: 0x22104a, roughness: 0.4, metalness: 0.4, flatShading: true });
+  const dark      = new THREE.MeshStandardMaterial({ color: 0x090418, roughness: 0.5, metalness: 0.3, flatShading: true });
+  const neonPink  = new THREE.MeshBasicMaterial({ color: 0xff3fd8 });
+  const neonCyan  = new THREE.MeshBasicMaterial({ color: 0x00e5ff });
+  const neonYel   = new THREE.MeshBasicMaterial({ color: 0xffd84d });
+  const neonMint  = new THREE.MeshBasicMaterial({ color: 0x05ffa1 });
+
+  const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, edgeColor = null) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.rotation.set(rx, ry, rz);
+    if (edgeColor !== null) addNeonEdges(m, edgeColor, 0.9);
+    group.add(m);
+    return m;
+  };
+
+  // Chunky sci-fi pedestal base & angled stabilizer feet with cyan wireframe edges
+  add(new THREE.CylinderGeometry(1.6, 2.2, 0.45, 8), dark, 0, 0.225, 0.65, 0, 0, 0, 0x00d8ff);
+  add(new THREE.CylinderGeometry(1.2, 1.45, 0.25, 8), shellMid, 0, 0.55, 0.65, 0, 0, 0, 0xff3fd8);
+  for (const sx of [-1, 1]) {
+    add(new THREE.BoxGeometry(0.95, 0.32, 1.45), dark, sx * 2.05, 0.16, 0.7, 0, sx * -0.25, 0, 0x00d8ff);
+    add(new THREE.BoxGeometry(0.75, 0.08, 0.12), neonCyan, sx * 2.05, 0.24, 1.4, 0, sx * -0.25, 0);
   }
 
-  // Screen: a canvas texture, redrawn when a card is shown.
+  // Main monitor chassis with glowing electric-cyan wireframe outline
+  add(new THREE.BoxGeometry(5.5, 3.85, 1.6), shell, 0, 2.6, 0.85, 0, 0, 0, 0x00d8ff);
+  // Top visor hood + bottom control chin
+  add(new THREE.BoxGeometry(5.75, 0.34, 1.85), shellMid, 0, 4.62, 0.92, 0, 0, 0, 0xff3fd8);
+  add(new THREE.BoxGeometry(5.75, 0.42, 1.9), dark, 0, 0.78, 0.95, 0, 0, 0, 0x00d8ff);
+  // Tapered classic CRT rear housing
+  add(new THREE.CylinderGeometry(1.9, 3.25, 1.55, 4), shellMid, 0, 2.6, -0.72, Math.PI / 2, Math.PI / 4, 0, 0xff3fd8);
+  for (const sy of [1.9, 2.6, 3.3]) {
+    add(new THREE.BoxGeometry(2.6, 0.12, 0.2), neonPink, 0, sy, -1.48);
+  }
+
+  // Recessed screen bezel + glowing neon trim frame
+  add(new THREE.BoxGeometry(4.75, 3.2, 0.14), dark, 0, 2.7, 1.64);
+  add(new THREE.BoxGeometry(4.85, 0.09, 0.16), neonPink, 0, 4.32, 1.72);
+  add(new THREE.BoxGeometry(4.85, 0.09, 0.16), neonPink, 0, 1.08, 1.72);
+  add(new THREE.BoxGeometry(0.09, 3.34, 0.16), neonCyan, -2.4, 2.7, 1.72);
+  add(new THREE.BoxGeometry(0.09, 3.34, 0.16), neonCyan, 2.4, 2.7, 1.72);
+
+  // Cartoony angled side speaker / wing pods with glowing cyan/pink edges & audio-reactive sound bars
+  const speakerBars = [[], []];
+  for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
+    const sx = sideIdx === 0 ? -1 : 1;
+    const pod = new THREE.Group();
+    pod.position.set(sx * 3.25, 2.62, 0.78);
+    pod.rotation.y = sx * -0.22;
+    const pAdd = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, edge = null) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z); m.rotation.set(rx, ry, rz);
+      if (edge !== null) addNeonEdges(m, edge, 0.9);
+      pod.add(m); return m;
+    };
+    pAdd(new THREE.BoxGeometry(0.95, 3.1, 1.25), shellMid, 0, 0, 0, 0, 0, 0, 0x00d8ff);
+    pAdd(new THREE.BoxGeometry(0.75, 2.75, 0.12), dark, 0, 0, 0.64);
+    pAdd(new THREE.CylinderGeometry(0.28, 0.34, 0.14, 8), shell, 0, 0.68, 0.7, Math.PI / 2, 0, 0, 0x00e5ff);
+    pAdd(new THREE.CylinderGeometry(0.14, 0.16, 0.18, 8), sx < 0 ? neonPink : neonCyan, 0, 0.68, 0.72, Math.PI / 2);
+    for (let i = 0; i < 5; i++) {
+      const bar = pAdd(new THREE.BoxGeometry(0.56, 0.07, 0.08), i % 2 ? neonCyan : neonPink, 0, -0.05 - i * 0.24, 0.7);
+      speakerBars[sideIdx].push(bar);
+    }
+    pAdd(new THREE.BoxGeometry(0.65, 0.22, 0.9), shell, 0, 1.64, 0, 0, 0, sx * -0.2, 0xff3fd8);
+    group.add(pod);
+  }
+
+  // Bottom arcade control deck: generous invisible hitboxes so knobs, buttons & CRT reset are effortless to click
+  const controls = [];
+  const figButtons = [];
+  const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+  const addHitbox = (w, h, d, x, y, z, ctrl) => {
+    const hb = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hitMat);
+    hb.position.set(x, y, z);
+    hb.userData.tvControl = ctrl;
+    group.add(hb);
+    controls.push(hb);
+  };
+
+  [neonPink, neonCyan, neonYel, neonMint].forEach((mat, i) => {
+    const bx = -1.72 + i * 0.52;
+    const ctrl = { action: "figure", index: i };
+    const btn = add(new THREE.BoxGeometry(0.38, 0.19, 0.18), mat, bx, 0.78, 1.92);
+    btn.userData.tvControl = ctrl;
+    controls.push(btn);
+    figButtons.push(btn);
+    addHitbox(0.50, 0.56, 0.45, bx, 0.78, 2.02, ctrl);
+  });
+
+  const knobGroups = [];
+  for (let i = 0; i < 2; i++) {
+    const dx = 1.05 + i * 0.72;
+    const kg = new THREE.Group();
+    kg.position.set(dx, 0.78, 1.92);
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.16, 8), shell);
+    cyl.rotation.x = Math.PI / 2;
+    addNeonEdges(cyl, 0x00e5ff, 0.9);
+    const notch = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.17, 0.08), i === 0 ? neonCyan : neonPink);
+    notch.position.set(0, 0.06, 0.09);
+    const ctrl = { action: "knob", side: i === 0 ? "left" : "right", index: i };
+    cyl.userData.tvControl = ctrl;
+    notch.userData.tvControl = ctrl;
+    kg.add(cyl, notch);
+    group.add(kg);
+    controls.push(cyl, notch);
+    addHitbox(0.64, 0.64, 0.50, dx, 0.78, 2.04, ctrl);
+    knobGroups.push({ group: kg, targetRot: 0 });
+  }
+
+  // Bottom-right CRT power-reset button (classic CRT collapse-to-dot & reboot)
+  const neonRed = new THREE.MeshBasicMaterial({ color: 0xff2a6d });
+  const resetCtrl = { action: "reset" };
+  const resetBtn = add(new THREE.CylinderGeometry(0.16, 0.18, 0.16, 8), neonRed, 2.42, 0.78, 1.92, Math.PI / 2, 0, 0, 0xffe680);
+  resetBtn.userData.tvControl = resetCtrl;
+  controls.push(resetBtn);
+  addHitbox(0.60, 0.64, 0.50, 2.42, 0.78, 2.04, resetCtrl);
+
+  // Holographic 3D gallery miniatures projected inside/in front of the TV screen when the 4 buttons are pressed
+  const holoGroup = new THREE.Group();
+  holoGroup.position.set(0, 2.72, 2.18);
+  holoGroup.visible = false;
+  group.add(holoGroup);
+  const holoCore = new THREE.MeshStandardMaterial({
+    color: 0x160a38, emissive: 0x0d0426, roughness: 0.35, metalness: 0.55, flatShading: true,
+    transparent: true, opacity: 0.88,
+  });
+  const holoSpecs = [
+    [new THREE.TorusKnotGeometry(0.55, 0.18, 40, 8), 0xff3fd8],
+    [new THREE.IcosahedronGeometry(0.76, 0),         0x00e5ff],
+    [new THREE.OctahedronGeometry(0.8, 0),           0xffe680],
+    [new THREE.DodecahedronGeometry(0.76, 0),        0x05ffa1],
+  ];
+  const holoMeshes = holoSpecs.map(([geo, edgeCol]) => {
+    const m = new THREE.Mesh(geo, holoCore);
+    addNeonEdges(m, edgeCol, 0.98, 12);
+    m.visible = false;
+    holoGroup.add(m);
+    return m;
+  });
+  let activeHolo = -1;
+  let waveMode = 0;
+  let crtResetT = -1;
+  let crtSwappedIdle = false;
+
+  // Futuristic top antenna dome + dual angled masts with glowing orbs & rising math broadcast waves
+  add(new THREE.CylinderGeometry(0.55, 0.85, 0.34, 8), dark, 0, 4.94, 0.85, 0, 0, 0, 0x00e5ff);
+  add(new THREE.CylinderGeometry(0.32, 0.45, 0.2, 8), neonCyan, 0, 5.18, 0.85);
+  const orbs = [];
+  for (const sx of [-1, 1]) {
+    const angle = sx * 0.48;
+    add(new THREE.CylinderGeometry(0.045, 0.065, 1.65, 6), shellMid, sx * 0.55, 5.55, 0.85, 0, 0, -angle, 0x00d8ff);
+    const orb = add(new THREE.OctahedronGeometry(0.22, 0), sx < 0 ? neonPink : neonCyan, sx * 0.95, 6.28, 0.85);
+    orbs.push(orb);
+  }
+
+  // Math-driven rising wave ribbon arcing from antenna to antenna (spawns every 3s, rises over 2s)
+  const WAVE_SEGS = 56;
+  const WAVE_PERIOD = 3.0;
+  const WAVE_DURATION = 2.0;
+  const waveColors = [new THREE.Color(0x00f5ff), new THREE.Color(0xff2ad4), new THREE.Color(0x05ffa1)];
+  function makeWaveRibbon(colorHex, opacity) {
+    const geo = new THREE.BufferGeometry();
+    const positions = new Float32Array((WAVE_SEGS + 1) * 2 * 3);
+    const indices = [];
+    for (let k = 0; k < WAVE_SEGS; k++) {
+      const a = k * 2, b = a + 1, c = a + 2, d = a + 3;
+      indices.push(a, b, c, b, d, c);
+    }
+    geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    geo.setIndex(indices);
+    const mat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.frustumCulled = false;
+    group.add(mesh);
+    return mesh;
+  }
+  const waveBg = makeWaveRibbon(0x090418, 0.9); // dark contrast backing so wave pops against the bright sun
+  const waveCore = makeWaveRibbon(0x00f5ff, 0.98);
+
+  // Screen plane (4.4 x 2.95 crisp canvas)
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const g = cv.getContext("2d");
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 2.5), new THREE.MeshBasicMaterial({ map: tex }));
-  screen.position.set(-0.35, 2.3, 1.67);
+  tex.anisotropy = 8;
+  const screenMat = new THREE.MeshBasicMaterial({ map: tex });
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 2.95), screenMat);
+  screen.position.set(0, 2.7, 1.76);
   group.add(screen);
-  const glow = new THREE.PointLight(0x01cdfe, 0, 24);
-  glow.position.set(-0.35, 2.3, 3.5);
+
+  const glow = new THREE.PointLight(0x00d8ff, 0, 28);
+  glow.position.set(0, 2.7, 3.8);
   group.add(glow);
 
-  // Standby screen: the name tag. It shows whenever no card is played.
-  function drawIdle() {
-    const bg = g.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, W * 0.75);
-    bg.addColorStop(0, "#2a1060"); bg.addColorStop(1, "#08030f");
-    g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    g.textBaseline = "alphabetic"; g.textAlign = "center";
-    let size = 96;                                                        // shrink long names to fit
-    do { g.font = `bold ${size}px Georgia`; size -= 4; } while (g.measureText(profile.name).width > W - 80 && size > 24);
-    g.fillStyle = "#01cdfe"; g.fillText(profile.name, W / 2 + 4, 250 + 4);  // cyan offset, then pink on top
-    g.fillStyle = "#ff71ce"; g.fillText(profile.name, W / 2, 250);
-    g.font = "italic 28px Georgia"; g.fillStyle = "#fffb96";
-    [].concat(profile.tagline).forEach((tl, k) => g.fillText(tl, W / 2, 310 + k * 38));
-    g.font = "bold 22px monospace"; g.fillStyle = "#01cdfe"; g.textAlign = "left"; g.fillText("CH 00", 32, 48);
-    g.textAlign = "right"; g.fillText("STANDBY", W - 32, 48); g.textAlign = "left";
-    for (let y = 0; y < H; y += 4) { g.fillStyle = "rgba(0,0,0,.2)"; g.fillRect(0, y, W, 2); }   // scanlines
-    const v = g.createRadialGradient(W / 2, H / 2, H * 0.4, W / 2, H / 2, W * 0.75);
-    v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.55)");
+  let lang = initialLang;
+  let on = false, t0 = 0, currentCard = null, currentIndex = 0;
+
+  function drawScanlinesAndVignette() {
+    for (let y = 0; y < H; y += 4) { g.fillStyle = "rgba(0,0,0,.15)"; g.fillRect(0, y, W, 1.5); }
+    const v = g.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.74);
+    v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.46)");
     g.fillStyle = v; g.fillRect(0, 0, W, H);
     tex.needsUpdate = true;
+  }
+
+  function drawIdle() {
+    const strings = ui[lang] || ui.es;
+    const bg = g.createRadialGradient(W / 2, H / 2, 50, W / 2, H / 2, W * 0.75);
+    bg.addColorStop(0, "#240d54"); bg.addColorStop(1, "#070214");
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+
+    // Subtle synth grid lines at bottom of screen
+    g.strokeStyle = "rgba(255,63,216,.24)"; g.lineWidth = 2;
+    for (let y = H * 0.68; y < H; y += 26) {
+      g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke();
+    }
+
+    g.textBaseline = "alphabetic"; g.textAlign = "center";
+    let size = 96;
+    do { g.font = `bold ${size}px Georgia`; size -= 4; } while (g.measureText(profile.name).width > W - 80 && size > 28);
+    g.fillStyle = "#00e5ff"; g.fillText(profile.name, W / 2 + 4, 245 + 4);
+    g.fillStyle = "#ff55dc"; g.fillText(profile.name, W / 2, 245);
+    g.font = "italic 32px Georgia"; g.fillStyle = "#ffe680";
+    const tagline = profile.tagline[lang] || profile.tagline.es || [];
+    [].concat(tagline).forEach((tl, k) => g.fillText(tl, W / 2, 315 + k * 44));
+    g.font = "bold 24px monospace"; g.fillStyle = "#00e5ff"; g.textAlign = "left"; g.fillText("CH 00", 36, 52);
+    g.textAlign = "right"; g.fillText(strings.standby, W - 36, 52); g.textAlign = "left";
+    drawScanlinesAndVignette();
   }
 
   function drawOn(c, index) {
+    const strings = ui[lang] || ui.es;
+    const loc = c[lang] || c.es;
     const bg = g.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, "#2a1060"); bg.addColorStop(1, "#0c0418");
+    bg.addColorStop(0, "#240d54"); bg.addColorStop(1, "#080316");
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
     g.textBaseline = "top";
-    g.font = "bold 24px monospace"; g.fillStyle = "#01cdfe";
-    g.fillText(`CH ${String(index + 1).padStart(2, "0")}`, 32, 24);
-    g.textAlign = "right"; g.fillText("▶ PLAY", W - 32, 24); g.textAlign = "left";
-    g.font = "300px Georgia"; g.fillStyle = "rgba(185,103,255,.18)"; g.textAlign = "right";
-    g.fillText(c.suit, W - 20, 90); g.textAlign = "left";
-    let ts = 70;                                                           // shrink a long title to fit
-    do { g.font = `bold ${ts}px Georgia`; ts -= 2; } while (g.measureText(c.title).width > W - 140 && ts > 36);
-    g.fillStyle = "#01cdfe"; g.fillText(c.title, 35, 80);                 // cyan offset, then pink on top
-    g.fillStyle = "#ff71ce"; g.fillText(c.title, 32, 77);
-    g.font = "italic 30px Georgia"; g.fillStyle = "#fffb96"; g.fillText(c.sub, 32, 170);
-    // Body: the longer "detail" text when the card has one. The font shrinks until the text fits the screen.
-    let size = 30, ls;
+    g.font = "bold 26px monospace"; g.fillStyle = "#00e5ff";
+    g.fillText(`CH ${String(index + 1).padStart(2, "0")}`, 36, 26);
+    g.textAlign = "right"; g.fillText(strings.play, W - 36, 26); g.textAlign = "left";
+    g.font = "320px Georgia"; g.fillStyle = "rgba(185,103,255,.16)"; g.textAlign = "right";
+    g.fillText(c.suit, W - 24, 96); g.textAlign = "left";
+    let ts = 74;
+    do { g.font = `bold ${ts}px Georgia`; ts -= 2; } while (g.measureText(loc.title).width > W - 150 && ts > 38);
+    g.fillStyle = "#00e5ff"; g.fillText(loc.title, 39, 82);
+    g.fillStyle = "#ff55dc"; g.fillText(loc.title, 36, 79);
+    let ss = 32;
+    do { g.font = `italic ${ss}px Georgia`; ss -= 1; } while (g.measureText(loc.sub).width > W - 72 && ss > 20);
+    g.fillStyle = "#ffe680"; g.fillText(loc.sub, 36, 174);
+
+    let size = 32, ls;
     for (;;) {
-      g.font = `${size}px Georgia`; ls = lines(g, c.detail || c.body, W - 64);
-      if (ls.length * size * 1.3 <= 235 || size <= 18) break;
+      g.font = `${size}px Georgia`; ls = lines(g, loc.detail || loc.body, W - 72);
+      if (ls.length * size * 1.32 <= 255 || size <= 18) break;
       size -= 2;
     }
-    g.fillStyle = "#f4ecff"; ls.forEach((l, k) => g.fillText(l, 32, 225 + k * size * 1.3));
-    for (let y = 0; y < H; y += 4) { g.fillStyle = "rgba(0,0,0,.2)"; g.fillRect(0, y, W, 2); }   // scanlines
-    const v = g.createRadialGradient(W / 2, H / 2, H * 0.4, W / 2, H / 2, W * 0.75);
-    v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.55)");
-    g.fillStyle = v; g.fillRect(0, 0, W, H);
-    tex.needsUpdate = true;
+    g.fillStyle = "#f4ecff"; ls.forEach((l, k) => g.fillText(l, 36, 228 + k * size * 1.32));
+    drawScanlinesAndVignette();
   }
 
-  let on = false, t0 = 0;
+  function drawHoloStage(idx) {
+    const bg = g.createRadialGradient(W / 2, H / 2, 30, W / 2, H / 2, W * 0.72);
+    bg.addColorStop(0, "#12062d"); bg.addColorStop(1, "#04010d");
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.strokeStyle = "rgba(0,229,255,.16)"; g.lineWidth = 1.5;
+    for (let x = 48; x < W; x += 48) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+    for (let y = 48; y < H; y += 48) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    g.textBaseline = "top"; g.textAlign = "left";
+    g.font = "bold 22px monospace"; g.fillStyle = "#00e5ff";
+    g.fillText(`3D STAGE // 0${idx + 1}`, 34, 26);
+    g.textAlign = "right"; g.fillStyle = "#ff55dc";
+    g.fillText("HOLO", W - 34, 26);
+    g.textAlign = "left";
+    drawScanlinesAndVignette();
+  }
+
+  function redrawCurrentScreen() {
+    if (activeHolo >= 0) drawHoloStage(activeHolo);
+    else if (on && currentCard) drawOn(currentCard, currentIndex);
+    else drawIdle();
+  }
+
+  function setHolo(idx) {
+    activeHolo = activeHolo === idx ? -1 : idx;
+    holoGroup.visible = activeHolo >= 0;
+    holoMeshes.forEach((m, i) => { m.visible = i === activeHolo; });
+    figButtons.forEach((b, i) => { b.position.z = i === activeHolo ? 1.85 : 1.92; });
+    redrawCurrentScreen();
+    return activeHolo;
+  }
+
+  function spinKnob(side) {
+    const k = knobGroups[side === "left" ? 0 : 1];
+    if (k) k.targetRot -= Math.PI / 2;
+  }
+
+  function setWaveFormula(idx) {
+    waveMode = ((idx % WAVE_FORMULAS.length) + WAVE_FORMULAS.length) % WAVE_FORMULAS.length;
+    return WAVE_FORMULAS[waveMode];
+  }
+
+  function triggerCRTReset(now) {
+    crtResetT = now;
+    crtSwappedIdle = false;
+    activeHolo = -1;
+    holoGroup.visible = false;
+    holoMeshes.forEach((m) => { m.visible = false; });
+    figButtons.forEach((b) => { b.position.z = 1.92; });
+    on = false;
+    currentCard = null;
+  }
+
   drawIdle();
-  glow.intensity = 8;
+  glow.intensity = 10;
   return {
     group,
-    turnOn(now, card, index) { drawOn(card, index); on = true; t0 = now; },
-    turnOff() { on = false; drawIdle(); screen.scale.set(1, 1, 1); glow.intensity = 8; screen.material.color.setScalar(1); },
-    // CRT start-up: a thin white line widens, then opens up into the picture.
-    update(now) {
-      if (!on) { screen.material.color.setScalar(0.92 + 0.08 * Math.sin(now * 2)); return; }   // slow standby pulse
+    screen,
+    controls,
+    setHolo,
+    getActiveHolo: () => activeHolo,
+    spinKnob,
+    getWaveFormula: () => WAVE_FORMULAS[waveMode],
+    setWaveFormula,
+    cycleWaveFormula: () => setWaveFormula(waveMode + 1),
+    triggerCRTReset,
+    turnOn(now, card, index) {
+      activeHolo = -1;
+      holoGroup.visible = false;
+      holoMeshes.forEach((m) => { m.visible = false; });
+      figButtons.forEach((b) => { b.position.z = 1.92; });
+      currentCard = card; currentIndex = index; drawOn(card, index); on = true; t0 = now;
+    },
+    turnOff() {
+      on = false; currentCard = null;
+      if (crtResetT < 0) {
+        redrawCurrentScreen();
+        screen.scale.set(1, 1, 1); glow.intensity = 10; screen.material.color.setScalar(1);
+      }
+    },
+    setLang(nextLang) {
+      if (nextLang === lang) return;
+      lang = nextLang;
+      redrawCurrentScreen();
+    },
+    update(now, audioBands = null) {
+      // Smoothly rotate TV knobs + spin any projected holographic 3D figure inside the TV
+      knobGroups.forEach((k) => {
+        k.group.rotation.z += (k.targetRot - k.group.rotation.z) * 0.18;
+      });
+      if (activeHolo >= 0) {
+        const m = holoMeshes[activeHolo];
+        m.rotation.y = now * 1.1;
+        m.rotation.x = Math.sin(now * 0.8) * 0.35;
+        holoGroup.position.y = 2.72 + Math.sin(now * 2.2) * 0.08;
+      }
+
+      // Music-reactive side speaker bars (subtly pulse when BGM plays; settle to rest when paused/muted)
+      for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
+        for (let i = 0; i < 5; i++) {
+          const bar = speakerBars[sideIdx][i];
+          const level = audioBands ? audioBands[i] : 0;
+          const targetScaleX = 1.0 + level * 0.32;
+          const targetScaleY = 1.0 + level * 0.45;
+          bar.scale.x += (targetScaleX - bar.scale.x) * 0.24;
+          bar.scale.y += (targetScaleY - bar.scale.y) * 0.24;
+        }
+      }
+
+      // Rising math-driven broadcast wave: spawns every 3s, travels from antenna base to tips over 2s
+      const cycleIdx = Math.floor(now / WAVE_PERIOD);
+      const cycleT = now % WAVE_PERIOD;
+      const active = cycleT <= WAVE_DURATION;
+      waveCore.visible = active;
+      waveBg.visible = active;
+      if (active) {
+        const p = cycleT / WAVE_DURATION;
+        const yBase = 5.22 + p * (6.28 - 5.22);
+        const halfSpan = 0.38 + p * (0.95 - 0.38);
+        const fadeIn = Math.min(p / 0.14, 1);
+        const fadeOut = Math.min((1 - p) / 0.22, 1);
+        const alpha = fadeIn * fadeOut;
+        const harm = 3 + 2 * (cycleIdx % 3);
+        const col = waveColors[(cycleIdx + waveMode) % waveColors.length];
+        waveCore.material.color.copy(col);
+        waveCore.material.opacity = 0.98 * alpha;
+        waveBg.material.opacity = 0.85 * alpha;
+
+        const corePos = waveCore.geometry.attributes.position;
+        const bgPos = waveBg.geometry.attributes.position;
+        const amp = (0.17 + 0.10 * p) * Math.sin(Math.PI * Math.min(p * 1.15, 0.95));
+        const halfW = 0.042;
+        const bgHalfW = 0.075;
+        for (let k = 0; k <= WAVE_SEGS; k++) {
+          const u = k / WAVE_SEGS;
+          const x = (u * 2 - 1) * halfSpan;
+          const env = Math.sin(Math.PI * u);
+          let dy = 0, dz = 0;
+          if (waveMode === 0) {
+            // 0: 1D Standing Wave Equation
+            const phase = harm * Math.PI * u + now * 10.0;
+            dy = env * amp * Math.sin(phase);
+            dz = env * 0.06 * Math.cos(phase);
+          } else if (waveMode === 1) {
+            // 1: Gaussian Wave Packet sweeping left <-> right
+            const center = 0.5 + 0.32 * Math.sin(now * 3.6);
+            const gauss = Math.exp(-Math.pow((u - center) / 0.16, 2));
+            dy = env * amp * 1.35 * gauss * Math.cos(16.0 * Math.PI * (u - center) - now * 12.0);
+            dz = env * 0.06 * gauss;
+          } else if (waveMode === 2) {
+            // 2: Fourier Square-Wave Synthesis (odd harmonics 1, 3, 5, 7)
+            let s = 0;
+            for (let m = 1; m <= 7; m += 2) {
+              s += Math.sin(m * (2.0 * Math.PI * u + now * 5.0)) / m;
+            }
+            dy = env * amp * (4 / Math.PI) * 0.85 * s;
+            dz = env * 0.05 * Math.cos(2.0 * Math.PI * u + now * 5.0);
+          } else {
+            // 3: 3D Helical Lissajous Ribbon
+            dy = env * amp * 1.15 * Math.sin(3.0 * Math.PI * u + now * 7.5);
+            dz = env * 0.24 * Math.sin(5.0 * Math.PI * u + now * 5.2);
+          }
+          const y = yBase + dy;
+          const z = 0.85 + dz;
+          corePos.setXYZ(k * 2, x, y + halfW, z + 0.01);
+          corePos.setXYZ(k * 2 + 1, x, y - halfW, z + 0.01);
+          bgPos.setXYZ(k * 2, x, y + bgHalfW, z - 0.01);
+          bgPos.setXYZ(k * 2 + 1, x, y - bgHalfW, z - 0.01);
+        }
+        corePos.needsUpdate = true;
+        bgPos.needsUpdate = true;
+      }
+      orbs.forEach((o, i) => {
+        o.rotation.y = now * (i === 0 ? 1.4 : -1.4);
+        o.rotation.x = now * 0.8;
+      });
+
+      // Classic CRT collapse-to-dot & power-on reset animation (1.1s total)
+      if (crtResetT >= 0) {
+        const e = now - crtResetT;
+        if (e < 0.18) {
+          const t = e / 0.18;
+          screen.scale.set(1, Math.max(1 - t * 0.985, 0.015), 1);
+          screen.material.color.setScalar(1 + t * 2.2);
+          glow.intensity = 28;
+        } else if (e < 0.34) {
+          const t = (e - 0.18) / 0.16;
+          screen.scale.set(Math.max(1 - t * 0.97, 0.03), 0.015, 1);
+          screen.material.color.setScalar(3.4 - t * 1.4);
+          glow.intensity = 24 * (1 - t * 0.7);
+        } else if (e < 0.62) {
+          if (!crtSwappedIdle) { crtSwappedIdle = true; drawIdle(); }
+          screen.scale.set(0.001, 0.001, 1);
+          screen.material.color.setScalar(0);
+          glow.intensity = 0;
+        } else if (e < 0.78) {
+          const t = (e - 0.62) / 0.16;
+          screen.scale.set(Math.max(t, 0.02), 0.015, 1);
+          screen.material.color.setScalar(2.8);
+          glow.intensity = 22 * t;
+        } else if (e < 1.08) {
+          const t = (e - 0.78) / 0.3;
+          screen.scale.set(1, 0.015 + t * 0.985, 1);
+          screen.material.color.setScalar(1.8 - t * 0.8);
+          glow.intensity = 10 + (1 - t) * 14;
+        } else {
+          crtResetT = -1;
+          screen.scale.set(1, 1, 1);
+          screen.material.color.setScalar(1);
+          glow.intensity = 10;
+        }
+        return;
+      }
+
+      if (!on) { screen.material.color.setScalar(0.95 + 0.05 * Math.sin(now * 2)); return; }
       const e = now - t0;
-      if (e < 0.15) { screen.scale.set(Math.max(e / 0.15, 0.01), 0.012, 1); screen.material.color.setScalar(3); }
-      else if (e < 0.5) { screen.scale.set(1, 0.012 + ((e - 0.15) / 0.35) * 0.988, 1); screen.material.color.setScalar(1.6); }
-      else { screen.scale.set(1, 1, 1); screen.material.color.setScalar(0.94 + 0.06 * Math.sin(now * 55)); }
-      glow.intensity = 8 + Math.min(e / 0.5, 1) * 32;
+      if (e < 0.15) { screen.scale.set(Math.max(e / 0.15, 0.01), 0.012, 1); screen.material.color.setScalar(2.4); }
+      else if (e < 0.5) { screen.scale.set(1, 0.012 + ((e - 0.15) / 0.35) * 0.988, 1); screen.material.color.setScalar(1.4); }
+      else { screen.scale.set(1, 1, 1); screen.material.color.setScalar(0.96 + 0.04 * Math.sin(now * 55)); }
+      glow.intensity = 10 + Math.min(e / 0.5, 1) * 30;
     },
   };
 }

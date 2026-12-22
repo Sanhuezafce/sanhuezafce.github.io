@@ -1,53 +1,352 @@
-// CV content. Each entry becomes one card in the hand.
-//   style:  academic | creative | programming  (the look of the card)
-//   target: tv | left | right                   (where the camera goes; default depends on style)
-//   slot:   which item the left stand or right gallery shows (0 = first)
-//   body:   short text printed on the card. detail: longer text shown on the TV (\n starts a new line).
+// Bilingual CV content (Spanish / English) — synced with Felipe Sanhueza Celis's CVs.
+// Organized left-to-right in the hand by theme:
+// Intro -> Engineering (programming) -> Academia & Credentials (academic) -> 3D Gallery & Contact (creative)
 
-// Shown on the TV when no card is played.
-export const PROFILE = {
-  name: "Felipe Sanhueza Celis",
-  tagline: ["Ingeniero Civil en Computación", "Magíster en Ciencias de la Computación"],
+export const UI = {
+  es: {
+    pageTitle: "Felipe Sanhueza Celis · CV",
+    hintIdle: "Haz clic o arrastra una carta hacia arriba para jugarla",
+    hintDragUp: "Arrastra hacia arriba para jugar",
+    hintRelease: "Suelta para jugar",
+    hintMat: "Esc o clic en el tablero para volver",
+    hintTV: "Esc o clic para volver a tu mano",
+    hintCycle: "← → para cambiar · Esc o clic para volver",
+    standby: "EN ESPERA",
+    play: "▶ REPRODUCIR",
+    backLabel: "Volver",
+    prevLabel: "Anterior",
+    nextLabel: "Siguiente",
+    themeLabels: { academic: "ACADÉMICO", creative: "CREATIVO", programming: "INGENIERÍA" },
+    webglTitle: "No se pudo iniciar WebGL en este navegador",
+    webglBody: "Tu dispositivo o navegador no soporta WebGL. Aquí tienes un resumen del CV y enlaces directos:",
+  },
+  en: {
+    pageTitle: "Felipe Sanhueza Celis · CV",
+    hintIdle: "Click or drag a card up to play it",
+    hintDragUp: "Drag up to play",
+    hintRelease: "Release to play",
+    hintMat: "Esc or click the mat to return",
+    hintTV: "Esc or click to return to your hand",
+    hintCycle: "← → to cycle · Esc or click to return",
+    standby: "STANDBY",
+    play: "▶ PLAY",
+    backLabel: "Back",
+    prevLabel: "Previous",
+    nextLabel: "Next",
+    themeLabels: { academic: "ACADEMIC", creative: "CREATIVE", programming: "ENGINEERING" },
+    webglTitle: "WebGL could not be initialized",
+    webglBody: "Your browser or device does not support WebGL. Here is a summary and direct links:",
+  },
 };
 
+export const PROFILE = {
+  name: "Felipe Sanhueza Celis",
+  tagline: {
+    es: ["Ingeniero Civil en Computación", "Magíster en Ciencias de la Computación"],
+    en: ["Computer Science Engineer", "M.Sc. in Computer Science"],
+  },
+};
+
+export const CERTIFICATES = [
+  {
+    es: {
+      heading: "AWS Solutions Architect",
+      title: "Associate",
+      line: "27 jun 2025 – 27 jun 2028 · Verificado en Credly",
+      caption: "Certificación AWS Solutions Architect Associate (vigente hasta jun 2028)",
+    },
+    en: {
+      heading: "AWS Solutions Architect",
+      title: "Associate",
+      line: "Jun 27, 2025 – Jun 27, 2028 · Verified on Credly",
+      caption: "AWS Solutions Architect Associate Certification (valid through Jun 2028)",
+    },
+    link: {
+      url: "https://www.credly.com/badges/25c1858d-81ee-4d40-a3f1-2b8d7f3e47f8/linked_in?t=syosmu",
+      label: { es: "Ver insignia en Credly ↗", en: "View badge on Credly ↗" },
+    },
+  },
+  {
+    es: {
+      heading: "Publicación ITiCSE 2024",
+      title: "Exploring the Acceptance and Effectiveness of Parsons Problems on Scaffolding CS1 Retakers",
+      line: "ACM Digital Library · 3 de julio 2024",
+      caption: "Artículo publicado y presentado en ACM ITiCSE 2024",
+    },
+    en: {
+      heading: "ITiCSE 2024 Publication",
+      title: "Exploring the Acceptance and Effectiveness of Parsons Problems on Scaffolding CS1 Retakers",
+      line: "ACM Digital Library · July 3, 2024",
+      caption: "Peer-reviewed paper published & presented at ACM ITiCSE 2024",
+    },
+    link: {
+      url: "https://dl.acm.org/doi/10.1145/3649217.3653590",
+      label: { es: "Leer artículo en ACM DL ↗", en: "Read paper on ACM DL ↗" },
+    },
+  },
+  {
+    es: {
+      heading: "Magíster",
+      title: "Ciencias, Mención Computación",
+      line: "Universidad de Chile · Mar 2022 – Dic 2024",
+      caption: "Magíster en Ciencias de la Computación — Universidad de Chile (2022–2024)",
+    },
+    en: {
+      heading: "Master of Science",
+      title: "Computer Science",
+      line: "University of Chile · Mar 2022 – Dec 2024",
+      caption: "M.Sc. in Computer Science — University of Chile (2022–2024)",
+    },
+  },
+  {
+    es: {
+      heading: "Título Profesional",
+      title: "Ingeniería Civil en Computación",
+      line: "Universidad de Chile · Mar 2015 – Dic 2021",
+      caption: "Ingeniero Civil en Computación — Universidad de Chile (2015–2021)",
+    },
+    en: {
+      heading: "Engineering Degree",
+      title: "Computer Science Engineering",
+      line: "University of Chile · Mar 2015 – Dec 2021",
+      caption: "Computer Science Engineer — University of Chile (2015–2021)",
+    },
+  },
+];
+
+export const GALLERY_ITEMS = [
+  { es: "Pieza 3D #1 · Próximamente (placeholder)", en: "3D Piece #1 · Coming soon (placeholder)" },
+  { es: "Pieza 3D #2 · Próximamente (placeholder)", en: "3D Piece #2 · Coming soon (placeholder)" },
+  { es: "Pieza 3D #3 · Próximamente (placeholder)", en: "3D Piece #3 · Coming soon (placeholder)" },
+  { es: "Pieza 3D #4 · Próximamente (placeholder)", en: "3D Piece #4 · Coming soon (placeholder)" },
+];
+
+export const DIORAMA_MATH_STOPS = [
+  {
+    id: "mountains",
+    es: {
+      caption: "Montañas Wireframe · Superficie armónica GPU (clic en la placa o perillas de la TV para cambiar)",
+      label: "Terreno Procedural GPU · Clic para cambiar",
+    },
+    en: {
+      caption: "Wireframe Mountains · Moving GPU harmonic surface (click plaque or TV knobs to switch)",
+      label: "GPU Procedural Terrain · Click to switch",
+    },
+  },
+  {
+    id: "antenna",
+    es: {
+      caption: "Onda de Antena · Pulso electromagnético cada 3 s (clic en la placa para cambiar ecuación)",
+      label: "Onda de Antena · Clic para cambiar",
+    },
+    en: {
+      caption: "Antenna Wave · Rising electromagnetic pulse every 3 s (click plaque to switch equation)",
+      label: "Antenna Wave · Click to switch",
+    },
+  },
+  {
+    id: "grid",
+    es: {
+      caption: "Grilla Synthwave · Retícula perspectiva GPU (clic en la placa para cambiar métrica)",
+      label: "Retícula GPU · Clic para cambiar",
+    },
+    en: {
+      caption: "Synthwave Grid · Perspective GPU lattice (click plaque to switch metric)",
+      label: "GPU Lattice · Click to switch",
+    },
+  },
+  {
+    id: "attractor",
+    es: {
+      caption: "Escultura Oculta Trasera · Atractor paramétrico detrás de la TV (clic en la placa para cambiar)",
+      label: "Atractor Trasero · Clic para cambiar",
+    },
+    en: {
+      caption: "Hidden Rear Sculpture · Parametric attractor behind the TV (click plaque to switch)",
+      label: "Rear Attractor · Click to switch",
+    },
+  },
+  {
+    id: "overview",
+    noPlaque: true,
+    es: {
+      caption: "Vista Aérea del Diorama · Arrastra para rotar 360° · Rueda del mouse para hacer zoom",
+      label: "Vista Aérea",
+    },
+    en: {
+      caption: "Diorama Sky Overview · Drag to orbit 360° · Scroll to zoom",
+      label: "Sky Overview",
+    },
+  },
+];
+
 export const CARDS = [
-  { style: "creative", target: "tv", rank: "A", suit: "♠", title: "Perfil", sub: "Quién soy",
-    body: "Comunicación efectiva en trabajo colaborativo. Docencia clara y didáctica. Autogestión y autonomía.",
-    detail: "Poseo habilidades de comunicación efectiva en trabajos colaborativos. Mi experiencia en docencia me ha enseñado a transmitir ideas de manera clara, precisa y didáctica, y mi trayectoria académica ha fortalecido mi capacidad de autogestión y autonomía." },
+  // --- 1. Intro ---
+  {
+    style: "creative", rank: "A", suit: "♠", target: "tv",
+    es: {
+      title: "Perfil", sub: "Ing. Civil · Mg. Cs. Computación",
+      body: "Comunicación efectiva, docencia clara y autonomía académica.",
+      detail: "Poseo habilidades de comunicación efectiva en trabajos colaborativos. Mi experiencia en docencia me ha enseñado a transmitir ideas de manera clara, precisa y didáctica, mientras que mi trayectoria académica ha fortalecido mi autogestión y autonomía.\n\nIdiomas: Español (nativo) · Inglés (avanzado).",
+    },
+    en: {
+      title: "Profile", sub: "CS Engineer · M.Sc. Computer Science",
+      body: "Clear communicator, educator, and autonomous researcher.",
+      detail: "Strong collaborator with effective communication skills. Teaching has trained me to convey technical ideas clearly and didactically, while my academic background strengthened self-management and autonomy.\n\nLanguages: Spanish (native) · English (advanced).",
+    },
+  },
 
-  { style: "programming", rank: "K", suit: "♥", title: "Frust", sub: "Ing. de Software · 2025–hoy",
-    body: "Cloud Optimization Copilot. Software para infraestructura en la nube y optimización de gastos de clientes.",
-    detail: "Cloud Optimization Copilot (feb 2025 – hoy)\n• Desarrollar software para infraestructuras en la nube\n• Investigar e implementar el estado del arte en tecnología de la nube\n• Asesorar a clientes para optimizar sus gastos en infraestructura en la nube" },
+  // --- 2-5. Engineering & Data (programming) ---
+  {
+    style: "programming", rank: "K", suit: "♣", target: "tv",
+    es: {
+      title: "Frust", sub: "Ingeniero de Software · Feb 2025 – hoy",
+      body: "Cloud Optimization Copilot. Software, I+D y asesoría cloud.",
+      detail: "Frust: Cloud Optimization Copilot (Feb 2025 – presente).\n\n• Desarrollo de software para infraestructuras en la nube.\n• Investigación e implementación del estado del arte en tecnología cloud.\n• Asesoría directa a clientes para optimizar sus gastos en infraestructura cloud.",
+    },
+    en: {
+      title: "Frust", sub: "Software Engineer · Feb 2025 – Present",
+      body: "Cloud Optimization Copilot. Cloud software, R&D & FinOps.",
+      detail: "Frust: Cloud Optimization Copilot (Feb 2025 – Present).\n\n• Building software for cloud infrastructures.\n• Researching and implementing state-of-the-art cloud technologies.\n• Advising clients on optimizing cloud infrastructure spending.",
+    },
+  },
+  {
+    style: "programming", rank: "Q", suit: "♣", target: "tv",
+    es: {
+      title: "FONIS & IMFD", sub: "Datos e Investigación · 2021 & 2024",
+      body: "Asesoría FONIS (UV) y series de tiempo en Instituto Milenio.",
+      detail: "Univ. de Valparaíso — Proyecto FONIS (Ago–Dic 2024): asesoría en investigación en psicología, mantención de base de datos y mejora de procesos de información.\n\nInstituto Milenio Fundamentos de Datos (Ene–Feb 2021): proyecciones económicas con series de tiempo, flujos de datos y estandarización con regex.",
+    },
+    en: {
+      title: "FONIS & IMFD", sub: "Data & Research · 2021 & 2024",
+      body: "FONIS research consulting (UV) & IMFD time-series forecasting.",
+      detail: "Univ. de Valparaíso — FONIS Research Project (Aug–Dec 2024): psychology research consulting, database maintenance, and data-process improvements.\n\nMillennium Institute IMFD (Jan–Feb 2021): economic forecasting with time series, data pipelines, and regex standardization.",
+    },
+  },
+  {
+    style: "programming", rank: "J", suit: "♣", target: "tv",
+    es: {
+      title: "Lab. SPEL", sub: "Practicante · Dic 2018 – Ene 2019",
+      body: "Panel de control y pruebas físicas para nanosatélite SUCHAI.",
+      detail: "Laboratorio SPEL — Nanosatélite SUCHAI (Dic 2018 – Ene 2019).\n\n• Creación y documentación del panel de control y lenguaje COSMOS.\n• Estandarización de datos satelitales mediante expresiones regulares.\n• Testing del software mediante pruebas físicas directas con el satélite.",
+    },
+    en: {
+      title: "SPEL Lab", sub: "Intern · Dec 2018 – Jan 2019",
+      body: "Control panel, COSMOS docs & physical tests for SUCHAI.",
+      detail: "SPEL Laboratory — SUCHAI Nanosatellite (Dec 2018 – Jan 2019).\n\n• Built and documented the nanosatellite control panel and COSMOS language.\n• Standardized telemetry data with regular expressions.\n• Tested flight software through physical hardware tests with the satellite.",
+    },
+  },
+  {
+    style: "programming", rank: "10", suit: "♣", target: "tv",
+    es: {
+      title: "Habilidades", sub: "Full-Stack · Cloud · ML · Datos",
+      body: "Python, TS/JS, Java, C#, AWS, FastAPI, Django, React, Vue.",
+      detail: "Lenguajes: Python, TypeScript, JavaScript, Java, C, C#, R, Ruby, PostgreSQL.\nFrameworks & Cloud: AWS, FastAPI, Django, Django REST, React, Vue, Pandas, Scikit-learn, TensorFlow, Docker, Git.\nDiseño & BI: Figma, Tableau, PowerBI, Miro, Canva · OS: Ubuntu, Windows, macOS.",
+    },
+    en: {
+      title: "Skills", sub: "Full-Stack · Cloud · ML · Data",
+      body: "Python, TS/JS, Java, C#, AWS, FastAPI, Django, React, Vue.",
+      detail: "Languages: Python, TypeScript, JavaScript, Java, C, C#, R, Ruby, PostgreSQL.\nFrameworks & Cloud: AWS, FastAPI, Django, Django REST, React, Vue, Pandas, Scikit-learn, TensorFlow, Docker, Git.\nDesign & BI: Figma, Tableau, PowerBI, Miro, Canva · OS: Ubuntu, Windows, macOS.",
+    },
+  },
 
-  { style: "academic", target: "tv", rank: "Q", suit: "♣", title: "Tesis Magíster", sub: "FIDOP 2023-41 · 2022–2024",
-    body: "Problemas de Parsons como andamiaje en un curso introductorio de programación.",
-    detail: "Desarrollo de metodologías alternativas para novatos en programación (Proyecto FIDOP 2023-41_FCFM)\n• Problemas de Parsons como andamiaje en un curso introductorio de programación\n• Estudio de caso múltiple en tres semestres: aspectos cognitivos y no cognitivos\n• Coordinación de equipos en cuatro cursos simultáneos" },
+  // --- 6-10. Academia & Credentials (academic) ---
+  {
+    style: "academic", rank: "A", suit: "♥", target: "tv",
+    es: {
+      title: "Docencia", sub: "Universidad de Chile · 2022 – hoy",
+      body: "Ed. Continua DCC, cátedra EDV (5 versiones) y auxiliar.",
+      detail: "• Docente de Educación Continua FCFM U. de Chile (DCC), Mar 2025 – presente.\n• Prof. de Cátedra Intro. a la Programación (EDV): Verano 2023/24/25 e Invierno 2024/25.\n• Prof. Auxiliar Intro. a la Programación (5 semestres, 2022–2024) y TypeScript/JS en Ed. Continua DCC.",
+    },
+    en: {
+      title: "Teaching", sub: "University of Chile · 2022 – Present",
+      body: "DCC Continuing Ed lecturer, EDV (5 terms) & CS1 TA.",
+      detail: "• Lecturer, Continuing Education FCFM U. of Chile (DCC), Mar 2025 – Present.\n• Course Lecturer, Intro to Programming (EDV): Summer 2023/24/25 & Winter 2024/25.\n• Teaching Assistant, Intro to Programming (5 semesters, 2022–2024) & TypeScript/JS Continuing Ed.",
+    },
+  },
+  {
+    style: "academic", rank: "K", suit: "♥", target: "tv",
+    es: {
+      title: "Tesis Magíster", sub: "FIDOP 2023-41 · 2022 – 2024",
+      body: "Problemas de Parsons en CS1; equipo de 16 personas.",
+      detail: "Metodologías alternativas para novatos en programación (Proyecto FIDOP 2023-41_FCFM).\n\n• Integración de Problemas de Parsons como andamiaje en CS1.\n• Estudio de caso múltiple (3 semestres) en aspectos cognitivos y no cognitivos.\n• Coordinación de 16 personas en 4 cursos simultáneos y publicación en ITiCSE 2024.",
+    },
+    en: {
+      title: "M.Sc. Thesis", sub: "FIDOP 2023-41 · 2022 – 2024",
+      body: "Parsons Problems in CS1; led 16-person team across 4 courses.",
+      detail: "Alternative methodologies for novice programmers (FIDOP 2023-41_FCFM).\n\n• Integrated Parsons Problems as scaffolding in introductory CS.\n• 3-semester multiple-case study on cognitive and non-cognitive learning.\n• Coordinated a 16-person team across 4 simultaneous courses; published at ITiCSE 2024.",
+    },
+  },
+  {
+    style: "academic", rank: "Q", suit: "♥", target: "tv",
+    es: {
+      title: "Educación", sub: "Universidad de Chile · 2015 – 2024",
+      body: "Magíster (2022–2024) e Ingeniería Civil en Computación.",
+      detail: "• Magíster en Ciencias, Mención Computación (Mar 2022 – Dic 2024), U. de Chile.\n• Ingeniería Civil en Computación (Mar 2015 – Dic 2021), U. de Chile.\n\nReferencias: Prof. Francisco J. Gutiérrez (frgutier@dcc.uchile.cl, U. de Chile) · Prof. Andrea Vásquez Guerra (afvasque@inf.utfsm.cl, UTFSM).",
+    },
+    en: {
+      title: "Education", sub: "University of Chile · 2015 – 2024",
+      body: "M.Sc. (2022–2024) & B.Sc. in Computer Science Engineering.",
+      detail: "• M.Sc. in Computer Science (Mar 2022 – Dec 2024), University of Chile.\n• Computer Science Engineering (Mar 2015 – Dec 2021), University of Chile.\n\nReferences: Prof. Francisco J. Gutiérrez (frgutier@dcc.uchile.cl, U. of Chile) · Prof. Andrea Vásquez Guerra (afvasque@inf.utfsm.cl, UTFSM).",
+    },
+  },
+  {
+    style: "academic", rank: "K", suit: "♦", target: "left", slot: 0,
+    es: {
+      title: "AWS SAA", sub: "Solutions Architect Associate",
+      body: "Certificación AWS vigente (jun 2025 – jun 2028).",
+      detail: "Certificación AWS Certified Solutions Architect – Associate. Emitida el 27 de junio de 2025, vigente hasta el 27 de junio de 2028.",
+    },
+    en: {
+      title: "AWS SAA", sub: "Solutions Architect Associate",
+      body: "AWS certification valid Jun 2025 – Jun 2028.",
+      detail: "AWS Certified Solutions Architect – Associate. Issued June 27, 2025, valid through June 27, 2028.",
+    },
+  },
+  {
+    style: "academic", rank: "Q", suit: "♦", target: "left", slot: 1,
+    es: {
+      title: "ITiCSE 2024", sub: "Publicación ACM · 3 jul 2024",
+      body: "Parsons Problems on Scaffolding CS1 Retakers.",
+      detail: "Artículo revisado por pares publicado y presentado en ACM ITiCSE 2024: \"Exploring the Acceptance and Effectiveness of Parsons Problems on Scaffolding CS1 Retakers\".",
+    },
+    en: {
+      title: "ITiCSE 2024", sub: "ACM Publication · Jul 3, 2024",
+      body: "Parsons Problems on Scaffolding CS1 Retakers.",
+      detail: "Peer-reviewed paper published and presented at ACM ITiCSE 2024: \"Exploring the Acceptance and Effectiveness of Parsons Problems on Scaffolding CS1 Retakers\".",
+    },
+  },
 
-  { style: "programming", rank: "J", suit: "♦", title: "Laboratorio SPEL", sub: "Practicante · 2018–2019",
-    body: "Panel de control para nanosatélites y testing del software del satélite SUCHAI.",
-    detail: "Practicante, desarrollo del nanosatélite SUCHAI (dic 2018 – ene 2019)\n• Creación y documentación de un panel de control para nanosatélites\n• Estandarización de datos con expresiones regulares\n• Testing del software del satélite con pruebas físicas" },
-
-  { style: "academic", target: "tv", rank: "10", suit: "♣", title: "Docencia", sub: "Universidad de Chile",
-    body: "Educación Continua (DCC) y profesor de cátedra de Introducción a la Programación en la EDV.",
-    detail: "• Docente de Educación Continua FCFM Uchile, Programa de Educación Continua (DCC): marzo 2025 – presente\n• Profesor de Cátedra, Introducción a la Programación, Escuela de Verano (EDV): verano 2023, verano 2024, invierno 2024, verano 2025, invierno 2025" },
-
-  { style: "programming", rank: "9", suit: "♦", title: "Habilidades", sub: "Stack técnico",
-    body: "Python · TypeScript · JavaScript · FastAPI · React · PostgreSQL · AWS · Docker · Git",
-    detail: "Lenguajes: C, C#, Java, JavaScript, PostgreSQL, Python, R, TypeScript\nFrameworks: AWS, Bootstrap, Django, Django REST, FastAPI, Pandas, React, SciKit-Learn, TensorFlow, Vue\nHerramientas: Docker, Git, GitHub, GitLab, Canva, Figma, Miro, PowerBI, Tableau\nSistemas: Ubuntu, Windows, macOS\nIdiomas: Español (lengua materna), Inglés (avanzado)" },
-
-  { style: "academic", target: "left", slot: 0, rank: "8", suit: "♣", title: "AWS SAA", sub: "Solutions Architect Assoc.",
-    body: "Certificación AWS. Emitida el 27 de junio de 2025, expira el 27 de junio de 2028." },
-
-  { style: "academic", target: "left", slot: 1, rank: "7", suit: "♣", title: "ITiCSE 2024", sub: "Publicación · 3 jul 2024",
-    body: "Publicación en ITiCSE 2024, ACM Digital Library." },
-
-  { style: "academic", target: "left", slot: 2, rank: "6", suit: "♣", title: "Educación", sub: "Universidad de Chile",
-    body: "Magíster en Ciencias, Mención Computación (2022–2024). Ingeniería Civil en Computación (2015–2021)." },
-
-  { style: "creative", target: "right", rank: "5", suit: "♦", title: "Galería 3D", sub: "Creaciones 3D",
-    body: "Mis piezas 3D. Próximamente." },
-
-  { style: "programming", target: "tv", rank: "4", suit: "♠", title: "Contacto", sub: "Hablemos",
-    body: "fesanhue@dcc.uchile.cl · github.com/sanhuezafce · linkedin.com/in/sanhuezafce",
-    detail: "Email: fesanhue@dcc.uchile.cl\nTel: +56 9 56705786\nGitHub: sanhuezafce\nLinkedIn: sanhuezafce\nReferencias: Francisco J. Gutiérrez (U. de Chile, DCC) frgutier@dcc.uchile.cl · Andrea Vasquez Guerra (UTFSM) afvasque@inf.utfsm.cl" },
+  // --- 11-12. Portfolio & Contact (creative) ---
+  {
+    style: "creative", rank: "J", suit: "♦", target: "right",
+    es: {
+      title: "Galería 3D", sub: "Modelado 3D · 4 piezas",
+      body: "Explora mis modelos 3D en el pedestal giratorio.",
+      detail: "Selección de modelos y experimentos 3D en el pedestal a la derecha del tablero (placeholders mientras subo los modelos finales).",
+    },
+    en: {
+      title: "3D Gallery", sub: "3D Modeling · 4 pieces",
+      body: "Explore my 3D pieces on the rotating pedestal.",
+      detail: "Selected 3D modeling pieces on the right-hand pedestal (placeholders while final models are uploaded).",
+    },
+  },
+  {
+    style: "creative", rank: "A", suit: "♥", target: "tv",
+    es: {
+      title: "Contacto", sub: "Chile · Disponible",
+      body: "Email, teléfono, GitHub y LinkedIn.",
+      detail: "fesanhue@dcc.uchile.cl\n+56 9 5670 5786\ngithub.com/sanhuezafce\nlinkedin.com/in/sanhuezafce",
+    },
+    en: {
+      title: "Contact", sub: "Chile · Available",
+      body: "Email, phone, GitHub & LinkedIn.",
+      detail: "fesanhue@dcc.uchile.cl\n+56 9 5670 5786\ngithub.com/sanhuezafce\nlinkedin.com/in/sanhuezafce",
+    },
+    links: [
+      { url: "mailto:fesanhue@dcc.uchile.cl", label: { es: "Enviar correo", en: "Send Email" } },
+      { url: "https://github.com/sanhuezafce", label: { es: "GitHub ↗", en: "GitHub ↗" } },
+      { url: "https://www.linkedin.com/in/sanhuezafce", label: { es: "LinkedIn ↗", en: "LinkedIn ↗" } },
+    ],
+  },
 ];
