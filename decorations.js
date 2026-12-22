@@ -637,7 +637,7 @@ function makeParsonsStack() {
   blocks.forEach((b, i) => {
     const tex = makeParsonsBlockTexture(b.code, b.color, b.distractor);
     const faceMat = new THREE.MeshBasicMaterial({ map: tex });
-    const mats = [sideMat, sideMat, sideMat, sideMat, faceMat, faceMat];
+    const mats = [sideMat, sideMat, sideMat, sideMat, faceMat, sideMat];
     const w = b.distractor ? 1.18 : 1.32;
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.25, 0.22), mats);
     if (b.distractor) {
@@ -703,7 +703,13 @@ export function gallery(pieces, items, initialLang = "es") {
   ring.rotation.x = Math.PI / 2; ring.position.y = 0.64;
   group.add(ring);
   const MOUNT_Y = 1.9;
-  const objs = pieces.map((make) => { const o = make(); o.visible = false; group.add(o); return o; });
+  const objs = pieces.map((make) => {
+    const o = make();
+    o.userData.baseScale = o.scale.x || 1;
+    o.visible = false;
+    group.add(o);
+    return o;
+  });
   objs[0].visible = true;
   let t0 = -10;
   group.userData.count = pieces.length;
@@ -728,7 +734,7 @@ export function gallery(pieces, items, initialLang = "es") {
   group.userData.update = (t) => {
     const o = objs[group.userData.index];
     const k = Math.min((t - t0) / 0.4, 1);
-    o.scale.setScalar(Math.max(1 - Math.pow(1 - k, 3), 0.001));
+    o.scale.setScalar((o.userData.baseScale || 1) * Math.max(1 - Math.pow(1 - k, 3), 0.001));
     o.rotation.y = t * 0.65;
     o.rotation.x = Math.sin(t * 0.7) * 0.14;
     o.position.y = MOUNT_Y + Math.sin(t * 1.5) * 0.1;
