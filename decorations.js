@@ -986,6 +986,8 @@ function makeDimirCoin() {
   return g;
 }
 
+export { makePlantSat3U, makeSuchai1U, makeParsonsStack, makeFinOpsSurface, makeDimirCoin };
+
 export const PLACEHOLDER_PIECES = [
   makePlantSat3U,
   makeSuchai1U,

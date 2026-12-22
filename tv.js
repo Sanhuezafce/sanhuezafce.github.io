@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { addNeonEdges } from "./synthwave.js";
 import { FELIPE_ASCII } from "./ascii-portrait.js";
+import { makePlantSat3U, makeSuchai1U, makeParsonsStack, makeDimirCoin } from "./decorations.js";
 
 export const WAVE_FORMULAS = [
   { id: "standing",  name: { es: "Onda Estacionaria 1D",    en: "1D Standing Wave" } },
@@ -145,7 +146,7 @@ export function createTV(profile, ui, initialLang = "es") {
     controls.push(hb);
   };
 
-  const makeBtnFaceMat = (bgHex, glyph) => {
+  const makeBtnFaceMat = (bgHex, iconKind) => {
     const cv = document.createElement("canvas");
     cv.width = 128; cv.height = 64;
     const ctx = cv.getContext("2d");
@@ -154,24 +155,50 @@ export function createTV(profile, ui, initialLang = "es") {
     ctx.strokeStyle = "rgba(10, 16, 26, 0.38)";
     ctx.lineWidth = 5;
     ctx.strokeRect(4, 4, 120, 56);
+    ctx.strokeStyle = "#0b111c";
     ctx.fillStyle = "#0b111c";
-    ctx.font = "bold 36px 'Segoe UI Symbol', 'DejaVu Sans', sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(glyph, 64, 34);
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    if (iconKind === "plantsat") {
+      // 3U tall CubeSat chassis with sprout leaf in top chamber
+      ctx.strokeRect(48, 12, 32, 40);
+      ctx.beginPath(); ctx.moveTo(48, 28); ctx.lineTo(80, 28); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(64, 26); ctx.lineTo(64, 16); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(58, 20, 5, 3, -0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(70, 20, 5, 3, 0.5, 0, Math.PI * 2); ctx.fill();
+      // Whip antennas below
+      ctx.beginPath(); ctx.moveTo(54, 52); ctx.lineTo(44, 58); ctx.moveTo(74, 52); ctx.lineTo(84, 58); ctx.stroke();
+    } else if (iconKind === "suchai") {
+      // 1U CubeSat X-frame + antennas
+      ctx.strokeRect(46, 16, 36, 32);
+      ctx.beginPath(); ctx.moveTo(46, 16); ctx.lineTo(82, 48); ctx.moveTo(82, 16); ctx.lineTo(46, 48); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(52, 16); ctx.lineTo(42, 8); ctx.moveTo(76, 16); ctx.lineTo(86, 8); ctx.stroke();
+    } else if (iconKind === "parsons") {
+      // Indented Parsons code blocks
+      ctx.fillRect(34, 14, 46, 8);
+      ctx.fillRect(46, 28, 48, 8);
+      ctx.fillRect(58, 42, 38, 8);
+    } else {
+      // Dimir {U/B} split coin / eye emblem
+      ctx.beginPath(); ctx.arc(64, 32, 20, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(49, 46); ctx.lineTo(79, 18); ctx.stroke();
+      ctx.beginPath(); ctx.arc(57, 25, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(71, 39, 4, 0, Math.PI * 2); ctx.fill();
+    }
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     return new THREE.MeshBasicMaterial({ map: tex });
   };
   [
-    [neonPink, "#d97ce8", "∞"],
-    [neonCyan, "#5fe0f5", "⬡"],
-    [neonYel,  "#f4cf6b", "◆"],
-    [neonMint, "#56e6ae", "⬢"],
-  ].forEach(([mat, hex, glyph], i) => {
+    [neonPink, "#d97ce8", "plantsat"],
+    [neonCyan, "#5fe0f5", "suchai"],
+    [neonYel,  "#f4cf6b", "parsons"],
+    [neonMint, "#56e6ae", "dimir"],
+  ].forEach(([mat, hex, iconKind], i) => {
     const bx = -1.72 + i * 0.52;
     const ctrl = { action: "figure", index: i };
-    const faceMat = makeBtnFaceMat(hex, glyph);
+    const faceMat = makeBtnFaceMat(hex, iconKind);
     const btn = add(new THREE.BoxGeometry(0.38, 0.19, 0.18), [mat, mat, mat, mat, faceMat, mat], bx, 0.78, 1.92);
     btn.userData.tvControl = ctrl;
     controls.push(btn);
@@ -209,22 +236,18 @@ export function createTV(profile, ui, initialLang = "es") {
 
   // Holographic 3D gallery miniatures projected inside/in front of the TV screen when the 4 buttons are pressed
   const holoGroup = new THREE.Group();
-  holoGroup.position.set(0, 2.72, 2.18);
+  holoGroup.position.set(0, 2.72, 2.28);
   holoGroup.visible = false;
   group.add(holoGroup);
-  const holoCore = new THREE.MeshStandardMaterial({
-    color: 0x160a38, emissive: 0x0d0426, roughness: 0.35, metalness: 0.55, flatShading: true,
-    transparent: true, opacity: 0.88,
-  });
-  const holoSpecs = [
-    [new THREE.TorusKnotGeometry(0.55, 0.18, 40, 8), 0xff3fd8],
-    [new THREE.IcosahedronGeometry(0.76, 0),         0x00e5ff],
-    [new THREE.OctahedronGeometry(0.8, 0),           0xffe680],
-    [new THREE.DodecahedronGeometry(0.76, 0),        0x05ffa1],
-  ];
-  const holoMeshes = holoSpecs.map(([geo, edgeCol]) => {
-    const m = new THREE.Mesh(geo, holoCore);
-    addNeonEdges(m, edgeCol, 0.98, 12);
+  const HOLO_LABELS = ["PLANTSAT 3U", "SUCHAI 1U", "PARSONS 3D", "DIMIR {U/B}"];
+  const holoMeshes = [
+    [makePlantSat3U, 0.72],
+    [makeSuchai1U, 0.82],
+    [makeParsonsStack, 0.76],
+    [makeDimirCoin, 0.96],
+  ].map(([make, sc]) => {
+    const m = make();
+    m.scale.multiplyScalar(sc);
     m.visible = false;
     holoGroup.add(m);
     return m;
@@ -392,7 +415,7 @@ export function createTV(profile, ui, initialLang = "es") {
     for (let y = 48; y < H; y += 48) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
     g.textBaseline = "top"; g.textAlign = "left";
     g.font = "bold 22px monospace"; g.fillStyle = "#00e5ff";
-    g.fillText(`3D STAGE // 0${idx + 1}`, 34, 26);
+    g.fillText(`3D STAGE // ${HOLO_LABELS[idx] || `0${idx + 1}`}`, 34, 26);
     g.textAlign = "right"; g.fillStyle = "#ff55dc";
     g.fillText("HOLO", W - 34, 26);
     g.textAlign = "left";
@@ -588,7 +611,7 @@ export function createTV(profile, ui, initialLang = "es") {
       if (activeHolo >= 0) {
         const m = holoMeshes[activeHolo];
         m.rotation.y = now * 1.1;
-        m.rotation.x = Math.sin(now * 0.8) * 0.35;
+        m.rotation.x = m.userData.upright ? 0 : Math.sin(now * 0.8) * 0.35;
         holoGroup.position.y = 2.72 + Math.sin(now * 2.2) * 0.08;
       }
 
