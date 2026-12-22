@@ -139,6 +139,45 @@ tvShadow.rotation.x = -Math.PI / 2; tvShadow.position.set(0, 0.01, -12.2);
 scene.add(tvShadow);
 const traces = createTraces(scene);
 
+// Center-table physical cartridge dock / chip reader slot
+const chipDock = new THREE.Group();
+chipDock.position.set(0, 0, CELL_Z);
+const dockBodyMat = new THREE.MeshStandardMaterial({ color: 0x1e222e, roughness: 0.62, metalness: 0.38 });
+const dockTrimMat = new THREE.MeshStandardMaterial({ color: 0xc9a04a, roughness: 0.35, metalness: 0.72 });
+const dockCavityMat = new THREE.MeshBasicMaterial({ color: 0x05070c });
+const dockLedMat = new THREE.MeshBasicMaterial({ color: 0xd4a44a });
+
+const dockBase = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.26, 1.38), dockBodyMat);
+dockBase.position.y = 0.13;
+chipDock.add(dockBase);
+
+const dockTop = new THREE.Mesh(new THREE.BoxGeometry(3.38, 0.16, 0.96), dockBodyMat);
+dockTop.position.y = 0.32;
+chipDock.add(dockTop);
+
+// Recessed reader slot cavity where the chip's gold PCB pins plug in
+const slotCavity = new THREE.Mesh(new THREE.BoxGeometry(2.72, 0.14, 0.22), dockCavityMat);
+slotCavity.position.y = 0.36;
+chipDock.add(slotCavity);
+
+// Brushed brass guide lips flanking the slot
+[-0.17, 0.17].forEach((dz) => {
+  const lip = new THREE.Mesh(new THREE.BoxGeometry(2.86, 0.05, 0.06), dockTrimMat);
+  lip.position.set(0, 0.415, dz);
+  chipDock.add(lip);
+});
+// Corner brass bolts
+[[-1.65, -0.48], [1.65, -0.48], [-1.65, 0.48], [1.65, 0.48]].forEach(([bx, bz]) => {
+  const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 10), dockTrimMat);
+  bolt.position.set(bx, 0.27, bz);
+  chipDock.add(bolt);
+});
+// Front status LED bar (amber idle -> cyan/gold active when chip is docked)
+const dockLed = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.045, 0.06), dockLedMat);
+dockLed.position.set(0, 0.2, 0.69);
+chipDock.add(dockLed);
+scene.add(chipDock);
+
 const VIEW_HAND = { pos: new THREE.Vector3(0, 6.2, 15.2), look: new THREE.Vector3(0, 4.1, -1.5) };
 const VIEW_TV   = { pos: new THREE.Vector3(0, 5.4, 1.5), look: new THREE.Vector3(0, 5.3, -9.14) };
 function syncResponsiveCamera() {
@@ -152,7 +191,7 @@ function syncResponsiveCamera() {
   VIEW_TV.pos.set(0, 5.4, -9.14 + tvDist);
 }
 syncResponsiveCamera();
-const VIEW_TOP  = { pos: new THREE.Vector3(0, 8, CELL_Z + 0.01), look: new THREE.Vector3(0, 0, CELL_Z) };
+const VIEW_TOP  = { pos: new THREE.Vector3(0, 5.2, CELL_Z + 5.8), look: new THREE.Vector3(0, 1.1, CELL_Z) };
 const VIEW_MID  = { pos: new THREE.Vector3(0, 13, 13), look: new THREE.Vector3(0, 2.2, -3) };
 function decorView(id) {
   const d = DECORATIONS.find((x) => x.id === id), obj = decorById[id];
@@ -190,8 +229,8 @@ let rightTourIndex = 0;
 let view = VIEW_HAND;
 const camPos = VIEW_HAND.pos.clone(), camLook = VIEW_HAND.look.clone();
 
-// ---------- Cards ----------
-const geo = new THREE.PlaneGeometry(CARD_W, CARD_H);
+// ---------- Cards (Physical Matte Data-Chip Cartridges) ----------
+const geo = new THREE.BoxGeometry(CARD_W, CARD_H, 0.085);
 const mid = (CARDS.length - 1) / 2;
 function handGap() {
   const dist = Math.hypot(VIEW_HAND.pos.y - 2.85, VIEW_HAND.pos.z - 5.4);
@@ -200,11 +239,13 @@ function handGap() {
   const maxSpan = Math.max(3.2, visW * 0.86 - CARD_W * 1.15);
   return Math.min(1.06, maxSpan / Math.max(CARDS.length - 1, 1));
 }
+const chipEdgeMat = new THREE.MeshStandardMaterial({ color: 0x262a34, roughness: 0.65, metalness: 0.25 });
+const chipBackMat = new THREE.MeshStandardMaterial({ color: 0xd8d1c2, roughness: 0.78, metalness: 0.1 });
 const cards = CARDS.map((data, i) => {
-  const mat = new THREE.MeshBasicMaterial({
-    map: cardTexture(data, lang, i, CARDS.length), transparent: true, side: THREE.DoubleSide });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.userData = { i, hover: false, target: null, alpha: 1 };
+  const frontMat = new THREE.MeshBasicMaterial({
+    map: cardTexture(data, lang, i, CARDS.length), transparent: true });
+  const mesh = new THREE.Mesh(geo, [chipEdgeMat, chipEdgeMat, chipEdgeMat, chipEdgeMat, frontMat, chipBackMat]);
+  mesh.userData = { i, hover: false, target: null, alpha: 1, frontMat };
   scene.add(mesh);
   return mesh;
 });
@@ -222,8 +263,9 @@ function handPose(i, hover) {
   return { pos, q, scale: hover ? 1.42 : 1 };
 }
 function playedPose() {
-  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
-  return { pos: new THREE.Vector3(0, 0.08, CELL_Z), q, scale: PLAYED_SCALE };
+  // Chip drops upright into the center table reader slot so its gold PCB pins engage!
+  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.14, 0, 0));
+  return { pos: new THREE.Vector3(0, 1.38, CELL_Z), q, scale: 0.86 };
 }
 cards.forEach((m, i) => { const p = handPose(i, false); m.position.copy(p.pos); m.quaternion.copy(p.q); });
 
@@ -635,9 +677,9 @@ function setLang(nextLang) {
   lang = nextLang;
   try { localStorage.setItem("cv-lang", lang); } catch { /* ignore */ }
   cards.forEach((m, i) => {
-    const old = m.material.map;
-    m.material.map = cardTexture(CARDS[i], lang, i, CARDS.length);
-    m.material.needsUpdate = true;
+    const old = m.userData.frontMat.map;
+    m.userData.frontMat.map = cardTexture(CARDS[i], lang, i, CARDS.length);
+    m.userData.frontMat.needsUpdate = true;
     if (old) old.dispose();
   });
   tv.setLang(lang);
@@ -1048,8 +1090,9 @@ function tick() {
     m.scale.setScalar(m.scale.x + (p.scale - m.scale.x) * k);
     m.renderOrder = m === played || dragged ? 2 : isHovered ? 3 : 1;
     const a = m.userData.alpha += (((played && m !== played) ? 0 : 1) - m.userData.alpha) * alphaK;
-    m.material.opacity = a; m.visible = a > 0.02;
+    m.userData.frontMat.opacity = a; m.visible = a > 0.02;
   });
+  dockLedMat.color.setHex(played ? 0x29e5ff : 0xd4a44a);
   const t = performance.now() / 1000;
   decor.forEach((o) => o.userData.update?.(t));
   camPos.lerp(view.pos, camK); camLook.lerp(view.look, camK);

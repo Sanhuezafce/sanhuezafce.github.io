@@ -103,100 +103,102 @@ function bookSpreadTexture(chapter, curLang, pageIdx, total) {
   const g = cv.getContext("2d");
   const loc = chapter[curLang] || chapter.es;
 
-  // Deep illuminated indigo-parchment pages
+  // Warm physical cream ivory paper with soft central binding gutter shadow (zero neon!)
   const bg = g.createLinearGradient(0, 0, W, 0);
-  bg.addColorStop(0, "#12062a");
-  bg.addColorStop(0.47, "#1a0a38");
-  bg.addColorStop(0.5, "#080214");
-  bg.addColorStop(0.53, "#1a0a38");
-  bg.addColorStop(1, "#12062a");
+  bg.addColorStop(0, "#ede4d1");
+  bg.addColorStop(0.06, "#f7f1e3");
+  bg.addColorStop(0.45, "#f5efe0");
+  bg.addColorStop(0.495, "#cfc1a6");
+  bg.addColorStop(0.5, "#b3a386");
+  bg.addColorStop(0.505, "#cfc1a6");
+  bg.addColorStop(0.55, "#f5efe0");
+  bg.addColorStop(0.94, "#f7f1e3");
+  bg.addColorStop(1, "#ede4d1");
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
 
-  // Spine crease shadow & golden filigree border on both pages
-  g.strokeStyle = "rgba(255, 230, 128, 0.55)"; g.lineWidth = 3;
-  g.strokeRect(24, 24, W / 2 - 42, H - 48);
-  g.strokeRect(W / 2 + 18, 24, W / 2 - 42, H - 48);
-  g.strokeStyle = "rgba(255, 63, 216, 0.3)"; g.lineWidth = 1.5;
-  g.strokeRect(34, 34, W / 2 - 62, H - 68);
-  g.strokeRect(W / 2 + 28, 34, W / 2 - 62, H - 68);
+  // Classic understated bookplate double rule in muted warm umber
+  g.strokeStyle = "rgba(105, 82, 58, 0.34)"; g.lineWidth = 2;
+  g.strokeRect(26, 26, W / 2 - 44, H - 52);
+  g.strokeRect(W / 2 + 18, 26, W / 2 - 44, H - 52);
+  g.strokeStyle = "rgba(124, 45, 66, 0.18)"; g.lineWidth = 1;
+  g.strokeRect(34, 34, W / 2 - 60, H - 68);
+  g.strokeRect(W / 2 + 26, 34, W / 2 - 60, H - 68);
 
   // ---- LEFT PAGE: Chapter header + title + ASCII portrait (Perfil) or summary ----
   const lx = 54, lw = W / 2 - 102;
   g.textBaseline = "top"; g.textAlign = "left";
-  g.fillStyle = "#00e5ff"; g.font = "bold 19px Menlo, Consolas, monospace";
-  g.fillText(`CH. ${String(pageIdx + 1).padStart(2, "0")} // ${chapter.rank}${chapter.suit}`, lx, 52);
+  g.fillStyle = "#7c2d42"; g.font = "bold 17px Menlo, Consolas, monospace";
+  g.fillText(`CH. ${String(pageIdx + 1).padStart(2, "0")}  ·  ${chapter.rank}${chapter.suit}`, lx, 52);
 
-  let ts = 48;
+  let ts = 46;
   do {
     g.font = `bold ${ts}px Georgia, serif`;
     ts -= 2;
   } while (g.measureText(loc.title).width > lw && ts > 26);
-  g.fillStyle = "#00e5ff"; g.fillText(loc.title, lx + 2, 88 + 2);
-  g.fillStyle = "#ffe680"; g.fillText(loc.title, lx, 88);
+  g.fillStyle = "#1d1816"; g.fillText(loc.title, lx, 86);
 
-  let ss = 24;
+  let ss = 23;
   do {
     g.font = `italic ${ss}px Georgia, serif`;
     ss -= 1;
   } while (g.measureText(loc.sub).width > lw && ss > 16);
-  g.fillStyle = "#ff71ce"; g.fillText(loc.sub, lx, 150);
+  g.fillStyle = "#6c3645"; g.fillText(loc.sub, lx, 146);
 
-  // Golden divider rule
-  g.strokeStyle = "rgba(255, 230, 128, 0.45)"; g.lineWidth = 2;
-  g.beginPath(); g.moveTo(lx, 192); g.lineTo(lx + lw, 192); g.stroke();
+  // Fine warm ink divider rule
+  g.strokeStyle = "rgba(124, 45, 66, 0.4)"; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(lx, 186); g.lineTo(lx + lw, 186); g.stroke();
 
   if (chapter.es.title === "Perfil") {
-    // Draw Felipe's crisp ASCII portrait inside the left page of the book!
+    // Crisp dark-ink ASCII etching on warm cream book page!
     const rows = FELIPE_ASCII.length;
     const cols = FELIPE_ASCII[0].length;
     const fontPx = Math.floor(Math.min(lw / (cols * 0.6), 340 / rows));
     const lineH = fontPx;
-    const startY = 208 + (350 - rows * lineH) / 2 + fontPx * 0.7;
+    const startY = 204 + (350 - rows * lineH) / 2 + fontPx * 0.7;
     g.font = `bold ${fontPx}px Menlo, Consolas, monospace`;
     g.textAlign = "center"; g.textBaseline = "alphabetic";
     for (let r = 0; r < rows; r++) {
-      const t = r / Math.max(rows - 1, 1);
-      g.fillStyle = `rgb(${Math.round(0 + 255 * t)}, ${Math.round(238 * (1 - t * 0.62))}, 255)`;
+      g.fillStyle = "#26201c";
       g.fillText(FELIPE_ASCII[r], lx + lw / 2, startY + r * lineH);
     }
     g.textAlign = "left"; g.textBaseline = "top";
   } else {
-    g.fillStyle = "#f4ecff";
-    g.font = "italic 27px Georgia, serif";
+    g.fillStyle = "#2c2521";
+    g.font = "italic 26px Georgia, serif";
     const summaryLines = wrapLines(g, loc.body, lw);
-    summaryLines.forEach((l, i) => g.fillText(l, lx, 226 + i * 38));
+    summaryLines.forEach((l, i) => g.fillText(l, lx, 222 + i * 38));
 
-    // Decorative chapter glyph at bottom of left page
-    g.fillStyle = "rgba(255, 230, 128, 0.22)";
-    g.font = "bold 136px Georgia, serif"; g.textAlign = "center";
+    // Subtle embossed suit watermark at bottom of left page
+    g.fillStyle = "rgba(124, 45, 66, 0.12)";
+    g.font = "bold 130px Georgia, serif"; g.textAlign = "center";
     g.fillText(chapter.suit, lx + lw / 2, 412);
     g.textAlign = "left";
   }
 
-  g.fillStyle = "rgba(185, 160, 255, 0.75)"; g.font = "bold 17px Menlo, Consolas, monospace";
-  g.fillText(`${pageIdx * 2 + 1}`, lx, H - 64);
+  g.fillStyle = "rgba(70, 56, 44, 0.65)"; g.font = "bold 16px Georgia, serif";
+  g.fillText(`${pageIdx * 2 + 1}`, lx, H - 62);
 
-  // ---- RIGHT PAGE: Full readable detail text ----
+  // ---- RIGHT PAGE: Clean dark-ink editorial body text ----
   const rx = W / 2 + 48, rw = W / 2 - 98;
-  g.fillStyle = "#ffe680"; g.font = "bold 19px Menlo, Consolas, monospace";
+  g.fillStyle = "#7c2d42"; g.font = "bold 17px Menlo, Consolas, monospace";
   g.fillText(curLang === "en" ? "NOTES & DETAILS" : "DETALLE Y TRAYECTORIA", rx, 52);
 
-  g.strokeStyle = "rgba(0, 229, 255, 0.4)"; g.lineWidth = 2;
-  g.beginPath(); g.moveTo(rx, 86); g.lineTo(rx + rw, 86); g.stroke();
+  g.strokeStyle = "rgba(105, 82, 58, 0.35)"; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(rx, 84); g.lineTo(rx + rw, 84); g.stroke();
 
   let bSize = 25, detailLines = [];
   for (; bSize >= 17; bSize -= 1) {
-    g.font = `${bSize}px 'Segoe UI', Georgia, sans-serif`;
+    g.font = `${bSize}px Georgia, serif`;
     detailLines = wrapLines(g, loc.detail || loc.body, rw);
-    if (detailLines.length * (bSize * 1.42) <= H - 178) break;
+    if (detailLines.length * (bSize * 1.44) <= H - 178) break;
   }
-  const lh = Math.round(bSize * 1.42);
-  g.fillStyle = "#f5eeff";
+  const lh = Math.round(bSize * 1.44);
+  g.fillStyle = "#221d1a";
   detailLines.forEach((l, i) => g.fillText(l, rx, 108 + i * lh));
 
-  g.fillStyle = "rgba(185, 160, 255, 0.75)"; g.font = "bold 17px Menlo, Consolas, monospace";
+  g.fillStyle = "rgba(70, 56, 44, 0.65)"; g.font = "bold 16px Georgia, serif";
   g.textAlign = "right";
-  g.fillText(`${pageIdx * 2 + 2} / ${total * 2}`, rx + rw, H - 64);
+  g.fillText(`${pageIdx * 2 + 2} / ${total * 2}`, rx + rw, H - 62);
 
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
@@ -210,39 +212,45 @@ export function academicStation(certItems, bookChapters, initialLang = "es") {
   let bookTextures = bookChapters.map((ch, idx) => bookSpreadTexture(ch, lang, idx, bookChapters.length));
 
   const group = new THREE.Group();
-  const dark = new THREE.MeshStandardMaterial({ color: 0x160a30, roughness: 0.45, metalness: 0.35, flatShading: true });
-  const coverMat = new THREE.MeshStandardMaterial({ color: 0x240c4c, roughness: 0.4, metalness: 0.45, flatShading: true });
-  const pageMat = new THREE.MeshStandardMaterial({ color: 0x1c0b3a, roughness: 0.65, flatShading: true });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x201d24, roughness: 0.72, metalness: 0.22 });
+  const coverMat = new THREE.MeshStandardMaterial({ color: 0x4b1b29, roughness: 0.78, metalness: 0.12 });
+  const pageMat = new THREE.MeshStandardMaterial({ color: 0xe6dcc8, roughness: 0.88, metalness: 0.04 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xc59b46, roughness: 0.4, metalness: 0.65 });
 
-  // Pedestal lectern base
+  // Matte lectern pedestal (no neon edges — calm physical contrast)
   const base = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.35, 0.56, 8), dark);
-  addNeonEdges(base, 0x00d8ff, 0.9);
   base.position.y = 0.28;
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 0.86, 8), coverMat);
-  addNeonEdges(stem, 0xff3fd8, 0.85);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 0.86, 8), dark);
   stem.position.y = 0.88;
-  group.add(base, stem);
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.1, 8), brassMat);
+  collar.position.y = 0.58;
+  group.add(base, stem, collar);
 
-  // Open 3D Synthwave Hardcover Book on angled lectern (y ~ 1.65)
+  // Open Physical Hardcover Book (oxblood cloth cover + cream ivory pages + ribbon bookmark)
   const bookGroup = new THREE.Group();
   bookGroup.position.set(0, 1.68, 0.22);
   bookGroup.rotation.x = -0.34;
 
-  const cover = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.75, 0.14), coverMat);
-  addNeonEdges(cover, 0xffe680, 0.95);
-  const spine = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.78, 0.2), dark);
-  addNeonEdges(spine, 0xff3fd8, 0.9);
+  const cover = new THREE.Mesh(new THREE.BoxGeometry(4.42, 2.78, 0.14), coverMat);
+  const spine = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.82, 0.2), coverMat);
   spine.position.z = -0.02;
 
-  const pageBlock = new THREE.Mesh(new THREE.BoxGeometry(4.18, 2.58, 0.14), pageMat);
-  addNeonEdges(pageBlock, 0x00e5ff, 0.65);
+  const pageBlock = new THREE.Mesh(new THREE.BoxGeometry(4.18, 2.58, 0.15), pageMat);
   pageBlock.position.z = 0.12;
+
+  // Satin burgundy ribbon bookmark peeking below the spine
+  const ribbon = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.14, 0.55),
+    new THREE.MeshBasicMaterial({ color: 0x8f223d, side: THREE.DoubleSide })
+  );
+  ribbon.position.set(0.08, -1.52, 0.16);
+  ribbon.rotation.z = 0.08;
 
   const spreadMat = new THREE.MeshBasicMaterial({ map: bookTextures[0] });
   const spreadPlane = new THREE.Mesh(new THREE.PlaneGeometry(4.12, 2.52), spreadMat);
-  spreadPlane.position.z = 0.2;
+  spreadPlane.position.z = 0.205;
 
-  // Animated 3D turning page leaf hinged along the spine
+  // Animated 3D turning cream paper leaf hinged along the spine
   const turnPivot = new THREE.Group();
   turnPivot.position.set(0, 0, 0.22);
   turnPivot.visible = false;
@@ -250,17 +258,16 @@ export function academicStation(certItems, bookChapters, initialLang = "es") {
   leafGeo.translate(1.02, 0, 0);
   const leafMesh = new THREE.Mesh(
     leafGeo,
-    new THREE.MeshBasicMaterial({ color: 0x2b1258, side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ color: 0xf2ead7, side: THREE.DoubleSide })
   );
-  addNeonEdges(leafMesh, 0xffe680, 0.95);
   turnPivot.add(leafMesh);
 
-  bookGroup.add(cover, spine, pageBlock, spreadPlane, turnPivot);
+  bookGroup.add(cover, spine, pageBlock, ribbon, spreadPlane, turnPivot);
   group.add(bookGroup);
 
-  // Redesigned Floating Diplomas hovering gracefully above the open book
+  // Calmer Floating Diplomas hovering gracefully above the open book (matte brass frame)
   const frame = new THREE.Mesh(new THREE.BoxGeometry(3.45, 2.45, 0.14), dark);
-  addNeonEdges(frame, 0xffe680, 0.95);
+  addNeonEdges(frame, 0xd8b25a, 0.72);
   const paper = new THREE.Mesh(
     new THREE.PlaneGeometry(3.28, 2.28),
     new THREE.MeshBasicMaterial({ map: certTextures[0] })
@@ -268,10 +275,9 @@ export function academicStation(certItems, bookChapters, initialLang = "es") {
   paper.position.z = 0.08;
 
   const board = new THREE.Group();
-  const sheet = new THREE.MeshStandardMaterial({ color: 0x200d48, roughness: 0.5, flatShading: true });
+  const sheet = new THREE.MeshStandardMaterial({ color: 0x1e1a26, roughness: 0.65 });
   [[-0.14, 0.05], [-0.26, -0.04]].forEach(([z, rz]) => {
     const s = new THREE.Mesh(new THREE.BoxGeometry(3.45, 2.45, 0.05), sheet);
-    addNeonEdges(s, 0x00d8ff, 0.7);
     s.position.z = z; s.rotation.z = rz; board.add(s);
   });
   board.add(frame, paper);
