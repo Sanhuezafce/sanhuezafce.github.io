@@ -156,17 +156,6 @@ export const DIORAMA_MATH_STOPS = [
     },
   },
   {
-    id: "attractor",
-    es: {
-      caption: "Escultura Oculta Trasera · Atractor paramétrico detrás de la TV (clic en la placa para cambiar)",
-      label: "Atractor Trasero · Clic para cambiar",
-    },
-    en: {
-      caption: "Hidden Rear Sculpture · Parametric attractor behind the TV (click plaque to switch)",
-      label: "Rear Attractor · Click to switch",
-    },
-  },
-  {
     id: "overview",
     noPlaque: true,
     es: {
