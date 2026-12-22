@@ -139,6 +139,54 @@ tvShadow.rotation.x = -Math.PI / 2; tvShadow.position.set(0, 0.01, -12.2);
 scene.add(tvShadow);
 const traces = createTraces(scene);
 
+// Center-table flat parallel chip reader bay (chip lays flat & flush on the table, aligned with circuit traces)
+const chipDock = new THREE.Group();
+chipDock.position.set(0, 0, CELL_Z);
+const dockBodyMat = new THREE.MeshStandardMaterial({ color: 0x161a22, roughness: 0.68, metalness: 0.28 });
+const dockBedMat  = new THREE.MeshStandardMaterial({ color: 0x0c0f15, roughness: 0.8, metalness: 0.15 });
+const dockTrimMat = new THREE.MeshStandardMaterial({ color: 0xb99446, roughness: 0.42, metalness: 0.65 });
+const dockLedMat  = new THREE.MeshBasicMaterial({ color: 0x6cdaf0 });
+
+const padW = CARD_W * PLAYED_SCALE + 0.56;
+const padD = CARD_H * PLAYED_SCALE + 0.56;
+const dockFrame = new THREE.Mesh(new THREE.BoxGeometry(padW, 0.08, padD), dockBodyMat);
+dockFrame.position.y = 0.04;
+chipDock.add(dockFrame);
+
+const dockBed = new THREE.Mesh(new THREE.BoxGeometry(padW - 0.34, 0.05, padD - 0.34), dockBedMat);
+dockBed.position.y = 0.065;
+chipDock.add(dockBed);
+
+// Subtle recessed ice-cyan inner trace ring on the flat reader pad
+const padRingMat = new THREE.MeshBasicMaterial({ color: 0x56d8ee, transparent: true, opacity: 0.42 });
+const ringW = padW - 0.42, ringD = padD - 0.42;
+[
+  [ringW, 0.03, 0, -ringD / 2],
+  [ringW, 0.03, 0,  ringD / 2],
+  [0.03, ringD, -ringW / 2, 0],
+  [0.03, ringD,  ringW / 2, 0],
+].forEach(([rw, rd, rx, rz]) => {
+  const seg = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.015, rd), padRingMat);
+  seg.position.set(rx, 0.095, rz);
+  chipDock.add(seg);
+});
+
+// Subtle brushed-brass corner alignment brackets around the flat reader bay
+for (const sx of [-1, 1]) {
+  for (const sz of [-1, 1]) {
+    const hBar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 0.06), dockTrimMat);
+    hBar.position.set(sx * (padW / 2 - 0.28), 0.095, sz * (padD / 2 - 0.08));
+    const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.42), dockTrimMat);
+    vBar.position.set(sx * (padW / 2 - 0.08), 0.095, sz * (padD / 2 - 0.28));
+    chipDock.add(hBar, vBar);
+  }
+}
+// Front status LED bar flush on the reader bay
+const dockLed = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.03, 0.05), dockLedMat);
+dockLed.position.set(0, 0.09, padD / 2 - 0.04);
+chipDock.add(dockLed);
+scene.add(chipDock);
+
 const VIEW_HAND = { pos: new THREE.Vector3(0, 6.2, 15.2), look: new THREE.Vector3(0, 4.1, -1.5) };
 const VIEW_TV   = { pos: new THREE.Vector3(0, 5.4, 1.5), look: new THREE.Vector3(0, 5.3, -9.14) };
 function syncResponsiveCamera() {
@@ -190,8 +238,8 @@ let rightTourIndex = 0;
 let view = VIEW_HAND;
 const camPos = VIEW_HAND.pos.clone(), camLook = VIEW_HAND.look.clone();
 
-// ---------- Cards ----------
-const geo = new THREE.PlaneGeometry(CARD_W, CARD_H);
+// ---------- Cards (Physical Matte Data-Chip Cartridges) ----------
+const geo = new THREE.BoxGeometry(CARD_W, CARD_H, 0.085);
 const mid = (CARDS.length - 1) / 2;
 function handGap() {
   const dist = Math.hypot(VIEW_HAND.pos.y - 2.85, VIEW_HAND.pos.z - 5.4);
@@ -200,11 +248,13 @@ function handGap() {
   const maxSpan = Math.max(3.2, visW * 0.86 - CARD_W * 1.15);
   return Math.min(1.06, maxSpan / Math.max(CARDS.length - 1, 1));
 }
+const chipEdgeMat = new THREE.MeshStandardMaterial({ color: 0x181c24, roughness: 0.65, metalness: 0.25 });
+const chipBackMat = new THREE.MeshStandardMaterial({ color: 0x13161e, roughness: 0.72, metalness: 0.2 });
 const cards = CARDS.map((data, i) => {
-  const mat = new THREE.MeshBasicMaterial({
-    map: cardTexture(data, lang, i, CARDS.length), transparent: true, side: THREE.DoubleSide });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.userData = { i, hover: false, target: null, alpha: 1 };
+  const frontMat = new THREE.MeshBasicMaterial({
+    map: cardTexture(data, lang, i, CARDS.length), transparent: true });
+  const mesh = new THREE.Mesh(geo, [chipEdgeMat, chipEdgeMat, chipEdgeMat, chipEdgeMat, frontMat, chipBackMat]);
+  mesh.userData = { i, hover: false, target: null, alpha: 1, frontMat };
   scene.add(mesh);
   return mesh;
 });
@@ -222,8 +272,9 @@ function handPose(i, hover) {
   return { pos, q, scale: hover ? 1.42 : 1 };
 }
 function playedPose() {
+  // Chip lands flat and parallel inside the recessed table reader bay!
   const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
-  return { pos: new THREE.Vector3(0, 0.08, CELL_Z), q, scale: PLAYED_SCALE };
+  return { pos: new THREE.Vector3(0, 0.135, CELL_Z), q, scale: PLAYED_SCALE };
 }
 cards.forEach((m, i) => { const p = handPose(i, false); m.position.copy(p.pos); m.quaternion.copy(p.q); });
 
@@ -635,9 +686,9 @@ function setLang(nextLang) {
   lang = nextLang;
   try { localStorage.setItem("cv-lang", lang); } catch { /* ignore */ }
   cards.forEach((m, i) => {
-    const old = m.material.map;
-    m.material.map = cardTexture(CARDS[i], lang, i, CARDS.length);
-    m.material.needsUpdate = true;
+    const old = m.userData.frontMat.map;
+    m.userData.frontMat.map = cardTexture(CARDS[i], lang, i, CARDS.length);
+    m.userData.frontMat.needsUpdate = true;
     if (old) old.dispose();
   });
   tv.setLang(lang);
@@ -749,7 +800,7 @@ function pick(e) {
 function pickTVControl(e) {
   mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(mouse, camera);
-  const hits = ray.intersectObjects(tv.controls);
+  const hits = ray.intersectObjects(tv.controls, false);
   return hits.length ? hits[0].object.userData.tvControl : null;
 }
 
@@ -1048,8 +1099,9 @@ function tick() {
     m.scale.setScalar(m.scale.x + (p.scale - m.scale.x) * k);
     m.renderOrder = m === played || dragged ? 2 : isHovered ? 3 : 1;
     const a = m.userData.alpha += (((played && m !== played) ? 0 : 1) - m.userData.alpha) * alphaK;
-    m.material.opacity = a; m.visible = a > 0.02;
+    m.userData.frontMat.opacity = a; m.visible = a > 0.02;
   });
+  dockLedMat.color.setHex(played ? 0x29e5ff : 0xd4a44a);
   const t = performance.now() / 1000;
   decor.forEach((o) => o.userData.update?.(t));
   camPos.lerp(view.pos, camK); camLook.lerp(view.look, camK);
