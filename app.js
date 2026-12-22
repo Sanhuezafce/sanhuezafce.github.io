@@ -6,6 +6,7 @@ import { DECORATIONS } from "./decorations.js";
 import { createTV } from "./tv.js";
 import { createTraces } from "./traces.js";
 import { addNeonEdges, createBloomPipeline, createOutrunBackdrop } from "./synthwave.js";
+import { createRemoteHost } from "./remote-host.js";
 
 // ---------- Language state ----------
 function initialLang() {
@@ -746,6 +747,8 @@ function applyLangUI() {
   syncMathChip();
 }
 
+let remoteHost = null;
+
 function setLang(nextLang) {
   if (nextLang !== "es" && nextLang !== "en") return;
   if (nextLang === lang) return;
@@ -760,6 +763,8 @@ function setLang(nextLang) {
   tv.setLang(lang);
   decor.forEach((o) => o.userData.setLang?.(lang));
   applyLangUI();
+  remoteHost?.syncLang();
+  remoteHost?.broadcast();
 }
 
 langButtons.forEach((btn) => {
@@ -864,6 +869,7 @@ function activateTVControl(ctrl) {
   } else if (ctrl.action === "reset") {
     tv.triggerCRTReset(performance.now() / 1000);
   }
+  remoteHost?.broadcast();
 }
 
 const PLAY_LINE = 0.55;
@@ -874,7 +880,7 @@ let orbitDrag = null;
 
 function aboveLine(e) { return e.clientY < innerHeight * PLAY_LINE; }
 function isUIEvent(e) {
-  return Boolean(e.target && e.target.closest && e.target.closest("#action-bar, #top-controls, #math-chip, #formula-plaque"));
+  return Boolean(e.target && e.target.closest && e.target.closest("#action-bar, #top-controls, #math-chip, #formula-plaque, #remote-modal"));
 }
 
 addEventListener("pointerdown", (e) => {
@@ -961,6 +967,114 @@ addEventListener("resize", () => {
 
 applyLangUI();
 
+function jumpToOverview() {
+  const galleryCard = cards.find((m) => CARDS[m.userData.i].target === "right");
+  if (!galleryCard) return;
+  if (!played || target !== "right") {
+    if (played) back();
+    play(galleryCard);
+    seqT0 = -1;
+    fxArmed = false;
+  }
+  const galleryCount = decorById.right.userData.count;
+  rightTourIndex = galleryCount + DIORAMA_MATH_STOPS.length - 1;
+  applyRightTourView();
+  syncActionBar();
+  syncHint();
+}
+
+function getRemoteSnapshot() {
+  const galleryCount = decorById.right.userData.count;
+  const totalRight = galleryCount + DIORAMA_MATH_STOPS.length;
+  const isOverview = view === OVERVIEW_VIEW;
+  let nowLabel = "";
+  if (played) {
+    const c = CARDS[played.userData.i];
+    const loc = c[lang] || c.es;
+    nowLabel = loc.title;
+    if (target === "right") {
+      if (rightTourIndex >= galleryCount) {
+        const st = DIORAMA_MATH_STOPS[rightTourIndex - galleryCount];
+        nowLabel = (st[lang] || st.es).label;
+      } else {
+        nowLabel = `${loc.title} (${rightTourIndex + 1}/${totalRight})`;
+      }
+    }
+  }
+  return {
+    lang,
+    bgmOn: !bgmMuted,
+    playedIndex: played ? played.userData.i : null,
+    target,
+    isOverview,
+    nowLabel,
+    view: view === VIEW_HAND ? "hand" : view === VIEW_TV ? "tv" : view === VIEW_LEFT ? "left"
+      : view === VIEW_RIGHT || Object.values(MATH_STOP_VIEWS).includes(view) ? "right" : "transition",
+    cycleIndex: target === "right" ? rightTourIndex : (target && decorById[target] ? decorById[target].userData.index : null),
+    cycleCount: target === "right" ? totalRight : (target && decorById[target] ? decorById[target].userData.count : null),
+    leftMountain: backdrop.getSideFormula("left").id,
+    leftMountainName: backdrop.getSideFormula("left").name[lang] || backdrop.getSideFormula("left").name.es,
+    rightMountain: backdrop.getSideFormula("right").id,
+    rightMountainName: backdrop.getSideFormula("right").name[lang] || backdrop.getSideFormula("right").name.es,
+    waveFormula: tv.getWaveFormula().id,
+    gridFormula: backdrop.getGridFormula().id,
+    activeHolo: tv.getActiveHolo(),
+    cards: CARDS.map((c, i) => ({
+      i,
+      rank: c.rank,
+      suit: c.suit,
+      style: c.style,
+      title: (c[lang] || c.es).title,
+    })),
+  };
+}
+
+function handleRemoteCmd(msg) {
+  if (!msg || typeof msg.action !== "string") return;
+  if (msg.action === "playCard" && cards[msg.index]) {
+    if (played && played !== cards[msg.index]) back();
+    play(cards[msg.index]);
+  } else if (msg.action === "back") {
+    if (played) back();
+  } else if (msg.action === "tvControl" && msg.ctrl) {
+    activateTVControl(msg.ctrl);
+  } else if (msg.action === "cycle") {
+    if (played && (target === "left" || target === "right")) cycleBy(msg.delta || 1);
+  } else if (msg.action === "cycleFormula") {
+    if (played && target === "right" && formulaPlaque && !formulaPlaque.hidden) {
+      formulaPlaque.click();
+    } else {
+      backdrop.cycleFormula();
+      syncMathChip();
+    }
+  } else if (msg.action === "setLang" && (msg.lang === "es" || msg.lang === "en")) {
+    setLang(msg.lang);
+    remoteHost.syncLang();
+  } else if (msg.action === "toggleBgm") {
+    if (bgmBtn) bgmBtn.click();
+  } else if (msg.action === "jumpOverview") {
+    jumpToOverview();
+  } else if (msg.action === "orbitDelta") {
+    if (view !== OVERVIEW_VIEW && msg.autoOverview) jumpToOverview();
+    if (view === OVERVIEW_VIEW) {
+      if (typeof msg.dyaw === "number") orbitState.yaw += msg.dyaw;
+      if (typeof msg.dpitch === "number") {
+        orbitState.pitch = THREE.MathUtils.clamp(orbitState.pitch + msg.dpitch, 0.14, 1.32);
+      }
+      if (typeof msg.ddist === "number") {
+        orbitState.dist = THREE.MathUtils.clamp(orbitState.dist + msg.ddist, 14, 82);
+      }
+      syncOverviewCamera();
+    }
+  }
+}
+
+remoteHost = createRemoteHost({
+  getSnapshot: getRemoteSnapshot,
+  onCommand: handleRemoteCmd,
+  getLang: () => lang,
+});
+
 // Test/inspection helper (read-only state + deterministic play trigger for smoke tests)
 window.__CV__ = {
   getState: () => ({
@@ -978,9 +1092,12 @@ window.__CV__ = {
     waveFormula: tv.getWaveFormula().id,
     gridFormula: backdrop.getGridFormula().id,
     activeHolo: tv.getActiveHolo(),
+    orbit: { ...orbitState },
+    remoteRoomId: remoteHost.getRoomId(),
   }),
   playCard: (i) => { if (cards[i]) play(cards[i]); },
   triggerTVControl: (ctrl) => activateTVControl(ctrl),
+  handleRemoteCmd,
 };
 
 // ---------- Loop ----------
