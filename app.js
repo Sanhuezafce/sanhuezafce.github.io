@@ -963,10 +963,16 @@ addEventListener("pointerup", (e) => {
   if (!d.moved || aboveLine(e)) play(d.m);
 });
 let lastWheelT = 0;
+let lastWheelEvtT = 0;
+let wheelLocked = false;
 addEventListener("wheel", (e) => {
+  if (e.ctrlKey || e.metaKey) return;
+  const scale = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? 300 : 1;
+  const dy = e.deltaY * scale;
+  const dx = e.deltaX * scale;
   if (view === OVERVIEW_VIEW) {
     e.preventDefault();
-    orbitState.dist = THREE.MathUtils.clamp(orbitState.dist + e.deltaY * 0.03, 14, 82);
+    orbitState.dist = THREE.MathUtils.clamp(orbitState.dist + dy * 0.03, 14, 82);
     syncOverviewCamera();
     return;
   }
@@ -975,12 +981,15 @@ addEventListener("wheel", (e) => {
     (target === "tv" || target === "left" || target === "right" || target === "book") &&
     !tvApps?.isActive()
   ) {
-    if (Math.abs(e.deltaY) < 8 && Math.abs(e.deltaX) < 8) return;
+    const delta = Math.abs(dy) >= Math.abs(dx) ? dy : dx;
+    if (Math.abs(delta) < 8) return;
     e.preventDefault();
     const now = performance.now();
-    if (now - lastWheelT < 260) return;
+    if (now - lastWheelEvtT > 140) wheelLocked = false;
+    lastWheelEvtT = now;
+    if (wheelLocked && (now - lastWheelT < 320 || Math.abs(delta) < 80)) return;
+    wheelLocked = true;
     lastWheelT = now;
-    const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
     cycleBy(delta > 0 ? 1 : -1);
   }
 }, { passive: false });
