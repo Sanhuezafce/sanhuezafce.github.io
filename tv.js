@@ -29,51 +29,51 @@ function lines(g, text, maxW) {
 export function createTV(profile, ui, initialLang = "es") {
   const group = new THREE.Group();
 
-  // Sleek dark obsidian/indigo body + vivid emissive neon accents + glowing wireframe edges
-  const shell     = new THREE.MeshStandardMaterial({ color: 0x160c33, roughness: 0.45, metalness: 0.35, flatShading: true });
-  const shellMid  = new THREE.MeshStandardMaterial({ color: 0x22104a, roughness: 0.4, metalness: 0.4, flatShading: true });
-  const dark      = new THREE.MeshStandardMaterial({ color: 0x090418, roughness: 0.5, metalness: 0.3, flatShading: true });
-  const neonPink  = new THREE.MeshBasicMaterial({ color: 0xff3fd8 });
-  const neonCyan  = new THREE.MeshBasicMaterial({ color: 0x00e5ff });
-  const neonYel   = new THREE.MeshBasicMaterial({ color: 0xffd84d });
-  const neonMint  = new THREE.MeshBasicMaterial({ color: 0x05ffa1 });
+  // Matte dark-slate/charcoal molded broadcast CRT body (calm physical contrast, zero neon wireframes)
+  const shell     = new THREE.MeshStandardMaterial({ color: 0x1c212b, roughness: 0.64, metalness: 0.18 });
+  const shellMid  = new THREE.MeshStandardMaterial({ color: 0x242b37, roughness: 0.58, metalness: 0.22 });
+  const dark      = new THREE.MeshStandardMaterial({ color: 0x10141b, roughness: 0.7, metalness: 0.15 });
+  const neonPink  = new THREE.MeshBasicMaterial({ color: 0xc984e8 });
+  const neonCyan  = new THREE.MeshBasicMaterial({ color: 0x6cdaf0 });
+  const neonYel   = new THREE.MeshBasicMaterial({ color: 0xefc96a });
+  const neonMint  = new THREE.MeshBasicMaterial({ color: 0x5cddaa });
 
   const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, edgeColor = null) => {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z);
     m.rotation.set(rx, ry, rz);
-    if (edgeColor !== null) addNeonEdges(m, edgeColor, 0.9);
+    if (edgeColor !== null) addNeonEdges(m, edgeColor, 0.45);
     group.add(m);
     return m;
   };
 
-  // Chunky sci-fi pedestal base & angled stabilizer feet with cyan wireframe edges
-  add(new THREE.CylinderGeometry(1.6, 2.2, 0.45, 8), dark, 0, 0.225, 0.65, 0, 0, 0, 0x00d8ff);
-  add(new THREE.CylinderGeometry(1.2, 1.45, 0.25, 8), shellMid, 0, 0.55, 0.65, 0, 0, 0, 0xff3fd8);
+  // Solid matte-charcoal pedestal base & stabilizer feet with subtle cyan foot accents
+  add(new THREE.CylinderGeometry(1.6, 2.2, 0.45, 8), dark, 0, 0.225, 0.65);
+  add(new THREE.CylinderGeometry(1.2, 1.45, 0.25, 8), shellMid, 0, 0.55, 0.65);
   for (const sx of [-1, 1]) {
-    add(new THREE.BoxGeometry(0.95, 0.32, 1.45), dark, sx * 2.05, 0.16, 0.7, 0, sx * -0.25, 0, 0x00d8ff);
+    add(new THREE.BoxGeometry(0.95, 0.32, 1.45), dark, sx * 2.05, 0.16, 0.7, 0, sx * -0.25, 0);
     add(new THREE.BoxGeometry(0.75, 0.08, 0.12), neonCyan, sx * 2.05, 0.24, 1.4, 0, sx * -0.25, 0);
   }
 
-  // Main monitor chassis with glowing electric-cyan wireframe outline
-  add(new THREE.BoxGeometry(5.5, 3.85, 1.6), shell, 0, 2.6, 0.85, 0, 0, 0, 0x00d8ff);
+  // Main matte monitor chassis (no harsh neon wireframe outline)
+  add(new THREE.BoxGeometry(5.5, 3.85, 1.6), shell, 0, 2.6, 0.85);
   // Top visor hood + bottom control chin
-  add(new THREE.BoxGeometry(5.75, 0.34, 1.85), shellMid, 0, 4.62, 0.92, 0, 0, 0, 0xff3fd8);
-  add(new THREE.BoxGeometry(5.75, 0.42, 1.9), dark, 0, 0.78, 0.95, 0, 0, 0, 0x00d8ff);
+  add(new THREE.BoxGeometry(5.75, 0.34, 1.85), shellMid, 0, 4.62, 0.92);
+  add(new THREE.BoxGeometry(5.75, 0.42, 1.9), shellMid, 0, 0.78, 0.95);
   // Tapered classic CRT rear housing
-  add(new THREE.CylinderGeometry(1.9, 3.25, 1.55, 4), shellMid, 0, 2.6, -0.72, Math.PI / 2, Math.PI / 4, 0, 0xff3fd8);
+  add(new THREE.CylinderGeometry(1.9, 3.25, 1.55, 4), shell, 0, 2.6, -0.72, Math.PI / 2, Math.PI / 4, 0);
   for (const sy of [1.9, 2.6, 3.3]) {
-    add(new THREE.BoxGeometry(2.6, 0.12, 0.2), neonPink, 0, sy, -1.48);
+    add(new THREE.BoxGeometry(2.6, 0.12, 0.2), dark, 0, sy, -1.48);
   }
 
-  // Recessed screen bezel + glowing neon trim frame
-  add(new THREE.BoxGeometry(4.75, 3.2, 0.14), dark, 0, 2.7, 1.64);
-  add(new THREE.BoxGeometry(4.85, 0.09, 0.16), neonPink, 0, 4.32, 1.72);
-  add(new THREE.BoxGeometry(4.85, 0.09, 0.16), neonPink, 0, 1.08, 1.72);
-  add(new THREE.BoxGeometry(0.09, 3.34, 0.16), neonCyan, -2.4, 2.7, 1.72);
-  add(new THREE.BoxGeometry(0.09, 3.34, 0.16), neonCyan, 2.4, 2.7, 1.72);
+  // Deep recessed matte bezel frame around the CRT glass (no neon pink/cyan bars!)
+  add(new THREE.BoxGeometry(4.78, 3.24, 0.14), dark, 0, 2.7, 1.64);
+  add(new THREE.BoxGeometry(4.86, 0.1, 0.18), shell, 0, 4.32, 1.72);
+  add(new THREE.BoxGeometry(4.86, 0.1, 0.18), shell, 0, 1.08, 1.72);
+  add(new THREE.BoxGeometry(0.1, 3.34, 0.18), shell, -2.4, 2.7, 1.72);
+  add(new THREE.BoxGeometry(0.1, 3.34, 0.18), shell, 2.4, 2.7, 1.72);
 
-  // Cartoony angled side speaker / wing pods with glowing cyan/pink edges & audio-reactive sound bars
+  // Matte-charcoal side speaker enclosures with subtle pastel audio-reactive bars
   const speakerBars = [[], []];
   for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
     const sx = sideIdx === 0 ? -1 : 1;
@@ -83,18 +83,18 @@ export function createTV(profile, ui, initialLang = "es") {
     const pAdd = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, edge = null) => {
       const m = new THREE.Mesh(geo, mat);
       m.position.set(x, y, z); m.rotation.set(rx, ry, rz);
-      if (edge !== null) addNeonEdges(m, edge, 0.9);
+      if (edge !== null) addNeonEdges(m, edge, 0.4);
       pod.add(m); return m;
     };
-    pAdd(new THREE.BoxGeometry(0.95, 3.1, 1.25), shellMid, 0, 0, 0, 0, 0, 0, 0x00d8ff);
+    pAdd(new THREE.BoxGeometry(0.95, 3.1, 1.25), shell, 0, 0, 0);
     pAdd(new THREE.BoxGeometry(0.75, 2.75, 0.12), dark, 0, 0, 0.64);
-    pAdd(new THREE.CylinderGeometry(0.28, 0.34, 0.14, 8), shell, 0, 0.68, 0.7, Math.PI / 2, 0, 0, 0x00e5ff);
+    pAdd(new THREE.CylinderGeometry(0.28, 0.34, 0.14, 8), shellMid, 0, 0.68, 0.7, Math.PI / 2, 0, 0);
     pAdd(new THREE.CylinderGeometry(0.14, 0.16, 0.18, 8), sx < 0 ? neonPink : neonCyan, 0, 0.68, 0.72, Math.PI / 2);
     for (let i = 0; i < 5; i++) {
       const bar = pAdd(new THREE.BoxGeometry(0.56, 0.07, 0.08), i % 2 ? neonCyan : neonPink, 0, -0.05 - i * 0.24, 0.7);
       speakerBars[sideIdx].push(bar);
     }
-    pAdd(new THREE.BoxGeometry(0.65, 0.22, 0.9), shell, 0, 1.64, 0, 0, 0, sx * -0.2, 0xff3fd8);
+    pAdd(new THREE.BoxGeometry(0.65, 0.22, 0.9), shellMid, 0, 1.64, 0, 0, 0, sx * -0.2);
     group.add(pod);
   }
 
@@ -125,9 +125,8 @@ export function createTV(profile, ui, initialLang = "es") {
     const dx = 1.05 + i * 0.72;
     const kg = new THREE.Group();
     kg.position.set(dx, 0.78, 1.92);
-    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.16, 8), shell);
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.16, 12), dark);
     cyl.rotation.x = Math.PI / 2;
-    addNeonEdges(cyl, 0x00e5ff, 0.9);
     const notch = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.17, 0.08), i === 0 ? neonCyan : neonPink);
     notch.position.set(0, 0.06, 0.09);
     const ctrl = { action: "knob", side: i === 0 ? "left" : "right", index: i };
@@ -140,8 +139,8 @@ export function createTV(profile, ui, initialLang = "es") {
     knobGroups.push({ group: kg, targetRot: 0 });
   }
 
-  // Bottom-right CRT power-reset button (classic CRT collapse-to-dot & reboot)
-  const neonRed = new THREE.MeshBasicMaterial({ color: 0xff2a6d });
+  // Bottom-right CRT power-reset button (matte coral-red octagon)
+  const neonRed = new THREE.MeshBasicMaterial({ color: 0xd9485b });
   const resetCtrl = { action: "reset" };
   const resetBtn = add(new THREE.CylinderGeometry(0.16, 0.18, 0.16, 8), neonRed, 2.42, 0.78, 1.92, Math.PI / 2, 0, 0, 0xffe680);
   resetBtn.userData.tvControl = resetCtrl;
@@ -244,17 +243,20 @@ export function createTV(profile, ui, initialLang = "es") {
 
   function drawIdle() {
     const strings = ui[lang] || ui.es;
-    const bg = g.createRadialGradient(W / 2, H / 2, 50, W / 2, H / 2, W * 0.75);
-    bg.addColorStop(0, "#240d54"); bg.addColorStop(1, "#070214");
+    // Calm dark-slate CRT phosphor backdrop (matches matte broadcast monitor reference)
+    const bg = g.createRadialGradient(W * 0.5, H * 0.45, 40, W * 0.5, H * 0.5, W * 0.7);
+    bg.addColorStop(0, "#15252e");
+    bg.addColorStop(0.65, "#0b151b");
+    bg.addColorStop(1, "#050a0d");
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
 
-    // Subtle synth grid lines at bottom of screen
-    g.strokeStyle = "rgba(255,63,216,.24)"; g.lineWidth = 2;
-    for (let y = H * 0.68; y < H; y += 26) {
+    // Subtle cool horizontal CRT rule lines at bottom of screen
+    g.strokeStyle = "rgba(120, 215, 232, 0.12)"; g.lineWidth = 1.5;
+    for (let y = H * 0.64; y < H; y += 26) {
       g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke();
     }
 
-    // Glowing ASCII portrait on the left side of the standby CRT
+    // Crisp monochrome ice-cyan ASCII portrait on the left side of the standby CRT
     const rows = FELIPE_ASCII.length;
     const cols = FELIPE_ASCII[0].length;
     const aFontPx = Math.floor(Math.min(280 / (cols * 0.6), 392 / rows));
@@ -265,29 +267,29 @@ export function createTV(profile, ui, initialLang = "es") {
     g.textAlign = "center";
     for (let r = 0; r < rows; r++) {
       const t = r / Math.max(rows - 1, 1);
-      g.fillStyle = `rgb(${Math.round(0 + 255 * t)}, ${Math.round(238 * (1 - t * 0.62))}, 255)`;
+      g.fillStyle = `rgb(${Math.round(115 + 32 * (1 - t))}, ${Math.round(218 - 18 * t)}, ${Math.round(235 - 12 * t)})`;
       g.fillText(FELIPE_ASCII[r], 172, aStartY + r * aLineH);
     }
 
-    // Name + degrees + credentials cleanly framed on the right side
+    // Name + degrees + credentials cleanly framed on the right side (soft ice-cyan & pale gold)
     const rx = 528;
     const maxRightW = 415;
     g.textBaseline = "alphabetic"; g.textAlign = "center";
-    let size = 58;
+    let size = 56;
     do { g.font = `bold ${size}px Georgia`; size -= 2; } while (g.measureText(profile.name).width > maxRightW && size > 26);
-    g.fillStyle = "#00e5ff"; g.fillText(profile.name, rx + 3, 188 + 3);
-    g.fillStyle = "#ff55dc"; g.fillText(profile.name, rx, 188);
+    g.fillStyle = "rgba(0, 0, 0, 0.45)"; g.fillText(profile.name, rx + 2, 188 + 2);
+    g.fillStyle = "#8cecf6"; g.fillText(profile.name, rx, 188);
 
     const tagline = [].concat(profile.tagline[lang] || profile.tagline.es || []);
     tagline.forEach((tl, k) => {
-      g.fillStyle = k < 2 ? "#ffe680" : "#8ef6ff";
+      g.fillStyle = k < 2 ? "#ebd890" : "#cde8f0";
       let ts = k < 2 ? 25 : 22;
       const weight = k < 2 ? "italic" : "bold";
       do { g.font = `${weight} ${ts}px Georgia`; ts -= 1; } while (g.measureText(tl).width > maxRightW && ts > 15);
-      g.fillText(tl, rx, 246 + k * 38 + (k >= 2 ? 10 : 0));
+      g.fillText(tl, rx, 246 + k * 38 + (k >= 2 ? 12 : 0));
     });
 
-    g.font = "bold 24px monospace"; g.fillStyle = "#00e5ff"; g.textAlign = "left"; g.fillText("CH 00", 36, 52);
+    g.font = "bold 22px monospace"; g.fillStyle = "#76d5e6"; g.textAlign = "left"; g.fillText("CH 00", 36, 52);
     g.textAlign = "right"; g.fillText(strings.standby, W - 36, 52); g.textAlign = "left";
     drawScanlinesAndVignette();
   }
@@ -295,22 +297,21 @@ export function createTV(profile, ui, initialLang = "es") {
   function drawOn(c, index) {
     const strings = ui[lang] || ui.es;
     const loc = c[lang] || c.es;
-    const bg = g.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, "#240d54"); bg.addColorStop(1, "#080316");
+    const bg = g.createRadialGradient(W * 0.5, H * 0.45, 40, W * 0.5, H * 0.5, W * 0.72);
+    bg.addColorStop(0, "#14242d"); bg.addColorStop(1, "#060c10");
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
     g.textBaseline = "top";
-    g.font = "bold 26px monospace"; g.fillStyle = "#00e5ff";
+    g.font = "bold 24px monospace"; g.fillStyle = "#76d5e6";
     g.fillText(`CH ${String(index + 1).padStart(2, "0")}`, 36, 26);
     g.textAlign = "right"; g.fillText(strings.play, W - 36, 26); g.textAlign = "left";
-    g.font = "320px Georgia"; g.fillStyle = "rgba(185,103,255,.16)"; g.textAlign = "right";
+    g.font = "320px Georgia"; g.fillStyle = "rgba(120, 215, 232, 0.08)"; g.textAlign = "right";
     g.fillText(c.suit, W - 24, 96); g.textAlign = "left";
-    let ts = 74;
+    let ts = 72;
     do { g.font = `bold ${ts}px Georgia`; ts -= 2; } while (g.measureText(loc.title).width > W - 150 && ts > 38);
-    g.fillStyle = "#00e5ff"; g.fillText(loc.title, 39, 82);
-    g.fillStyle = "#ff55dc"; g.fillText(loc.title, 36, 79);
-    let ss = 32;
+    g.fillStyle = "#8cecf6"; g.fillText(loc.title, 36, 79);
+    let ss = 30;
     do { g.font = `italic ${ss}px Georgia`; ss -= 1; } while (g.measureText(loc.sub).width > W - 72 && ss > 20);
-    g.fillStyle = "#ffe680"; g.fillText(loc.sub, 36, 174);
+    g.fillStyle = "#ebd890"; g.fillText(loc.sub, 36, 174);
 
     let size = 32, ls;
     for (;;) {

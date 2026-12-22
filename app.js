@@ -139,42 +139,37 @@ tvShadow.rotation.x = -Math.PI / 2; tvShadow.position.set(0, 0.01, -12.2);
 scene.add(tvShadow);
 const traces = createTraces(scene);
 
-// Center-table physical cartridge dock / chip reader slot
+// Center-table flat parallel chip reader bay (chip lays flat & flush on the table, aligned with circuit traces)
 const chipDock = new THREE.Group();
 chipDock.position.set(0, 0, CELL_Z);
-const dockBodyMat = new THREE.MeshStandardMaterial({ color: 0x1e222e, roughness: 0.62, metalness: 0.38 });
-const dockTrimMat = new THREE.MeshStandardMaterial({ color: 0xc9a04a, roughness: 0.35, metalness: 0.72 });
-const dockCavityMat = new THREE.MeshBasicMaterial({ color: 0x05070c });
-const dockLedMat = new THREE.MeshBasicMaterial({ color: 0xd4a44a });
+const dockBodyMat = new THREE.MeshStandardMaterial({ color: 0x161a22, roughness: 0.68, metalness: 0.28 });
+const dockBedMat  = new THREE.MeshStandardMaterial({ color: 0x0c0f15, roughness: 0.8, metalness: 0.15 });
+const dockTrimMat = new THREE.MeshStandardMaterial({ color: 0xb99446, roughness: 0.42, metalness: 0.65 });
+const dockLedMat  = new THREE.MeshBasicMaterial({ color: 0x6cdaf0 });
 
-const dockBase = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.26, 1.38), dockBodyMat);
-dockBase.position.y = 0.13;
-chipDock.add(dockBase);
+const padW = CARD_W * PLAYED_SCALE + 0.56;
+const padD = CARD_H * PLAYED_SCALE + 0.56;
+const dockFrame = new THREE.Mesh(new THREE.BoxGeometry(padW, 0.08, padD), dockBodyMat);
+dockFrame.position.y = 0.04;
+chipDock.add(dockFrame);
 
-const dockTop = new THREE.Mesh(new THREE.BoxGeometry(3.38, 0.16, 0.96), dockBodyMat);
-dockTop.position.y = 0.32;
-chipDock.add(dockTop);
+const dockBed = new THREE.Mesh(new THREE.BoxGeometry(padW - 0.34, 0.05, padD - 0.34), dockBedMat);
+dockBed.position.y = 0.065;
+chipDock.add(dockBed);
 
-// Recessed reader slot cavity where the chip's gold PCB pins plug in
-const slotCavity = new THREE.Mesh(new THREE.BoxGeometry(2.72, 0.14, 0.22), dockCavityMat);
-slotCavity.position.y = 0.36;
-chipDock.add(slotCavity);
-
-// Brushed brass guide lips flanking the slot
-[-0.17, 0.17].forEach((dz) => {
-  const lip = new THREE.Mesh(new THREE.BoxGeometry(2.86, 0.05, 0.06), dockTrimMat);
-  lip.position.set(0, 0.415, dz);
-  chipDock.add(lip);
-});
-// Corner brass bolts
-[[-1.65, -0.48], [1.65, -0.48], [-1.65, 0.48], [1.65, 0.48]].forEach(([bx, bz]) => {
-  const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 10), dockTrimMat);
-  bolt.position.set(bx, 0.27, bz);
-  chipDock.add(bolt);
-});
-// Front status LED bar (amber idle -> cyan/gold active when chip is docked)
-const dockLed = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.045, 0.06), dockLedMat);
-dockLed.position.set(0, 0.2, 0.69);
+// Subtle brushed-brass corner alignment brackets around the flat reader bay
+for (const sx of [-1, 1]) {
+  for (const sz of [-1, 1]) {
+    const hBar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 0.06), dockTrimMat);
+    hBar.position.set(sx * (padW / 2 - 0.28), 0.095, sz * (padD / 2 - 0.08));
+    const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.42), dockTrimMat);
+    vBar.position.set(sx * (padW / 2 - 0.08), 0.095, sz * (padD / 2 - 0.28));
+    chipDock.add(hBar, vBar);
+  }
+}
+// Front status LED bar flush on the reader bay
+const dockLed = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.03, 0.05), dockLedMat);
+dockLed.position.set(0, 0.09, padD / 2 - 0.04);
 chipDock.add(dockLed);
 scene.add(chipDock);
 
@@ -191,7 +186,7 @@ function syncResponsiveCamera() {
   VIEW_TV.pos.set(0, 5.4, -9.14 + tvDist);
 }
 syncResponsiveCamera();
-const VIEW_TOP  = { pos: new THREE.Vector3(0, 5.2, CELL_Z + 5.8), look: new THREE.Vector3(0, 1.1, CELL_Z) };
+const VIEW_TOP  = { pos: new THREE.Vector3(0, 8, CELL_Z + 0.01), look: new THREE.Vector3(0, 0, CELL_Z) };
 const VIEW_MID  = { pos: new THREE.Vector3(0, 13, 13), look: new THREE.Vector3(0, 2.2, -3) };
 function decorView(id) {
   const d = DECORATIONS.find((x) => x.id === id), obj = decorById[id];
@@ -239,8 +234,8 @@ function handGap() {
   const maxSpan = Math.max(3.2, visW * 0.86 - CARD_W * 1.15);
   return Math.min(1.06, maxSpan / Math.max(CARDS.length - 1, 1));
 }
-const chipEdgeMat = new THREE.MeshStandardMaterial({ color: 0x262a34, roughness: 0.65, metalness: 0.25 });
-const chipBackMat = new THREE.MeshStandardMaterial({ color: 0xd8d1c2, roughness: 0.78, metalness: 0.1 });
+const chipEdgeMat = new THREE.MeshStandardMaterial({ color: 0x181c24, roughness: 0.65, metalness: 0.25 });
+const chipBackMat = new THREE.MeshStandardMaterial({ color: 0x13161e, roughness: 0.72, metalness: 0.2 });
 const cards = CARDS.map((data, i) => {
   const frontMat = new THREE.MeshBasicMaterial({
     map: cardTexture(data, lang, i, CARDS.length), transparent: true });
@@ -263,9 +258,9 @@ function handPose(i, hover) {
   return { pos, q, scale: hover ? 1.42 : 1 };
 }
 function playedPose() {
-  // Chip drops upright into the center table reader slot so its gold PCB pins engage!
-  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.14, 0, 0));
-  return { pos: new THREE.Vector3(0, 1.38, CELL_Z), q, scale: 0.86 };
+  // Chip lands flat and parallel inside the recessed table reader bay!
+  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+  return { pos: new THREE.Vector3(0, 0.135, CELL_Z), q, scale: PLAYED_SCALE };
 }
 cards.forEach((m, i) => { const p = handPose(i, false); m.position.copy(p.pos); m.quaternion.copy(p.q); });
 
