@@ -129,6 +129,7 @@ export const GALLERY_ITEMS = [
   { es: "SUCHAI 1U · Nanosatélite de chasis modular y PCBs (Lab. SPEL)", en: "SUCHAI 1U · Modular aluminum X-frame CubeSat & PCB stack (SPEL Lab)" },
   { es: "Parsons 3D · Bloques de código indentados + distractor (ACM ITiCSE 2024)", en: "3D Parsons Stack · Indented code blocks + distractor (ACM ITiCSE 2024)" },
   { es: "Superficie FinOps · Curva de optimización de costos Cloud / AWS", en: "FinOps Surface · Cloud & AWS cost-optimization curve" },
+  { es: "Sello Dimir {U/B} · Moneda flotante de maná Azul/Negro (Magic: The Gathering)", en: "Dimir Signet {U/B} · Floating Blue/Black mana coin (Magic: The Gathering)" },
 ];
 
 export const DIORAMA_MATH_STOPS = [
@@ -320,14 +321,14 @@ export const CARDS = [
   {
     style: "creative", rank: "11", suit: "3D", target: "right",
     es: {
-      title: "Galería 3D", sub: "Modelado 3D · 4 piezas",
-      body: "PlantSat 3U, SUCHAI 1U, Parsons 3D y Superficie FinOps.",
-      detail: "Cuatro artefactos 3D en el pedestal giratorio: PlantSat 3U, SUCHAI 1U (Lab. SPEL), bloque de Parsons 3D (ACM ITiCSE 2024) y superficie FinOps de optimización cloud.",
+      title: "Galería 3D", sub: "Modelado 3D · 5 piezas",
+      body: "PlantSat 3U, SUCHAI 1U, Parsons 3D, FinOps y Sello Dimir.",
+      detail: "Cinco artefactos 3D en el pedestal giratorio: PlantSat 3U, SUCHAI 1U (Lab. SPEL), bloque de Parsons 3D (ACM ITiCSE 2024), superficie FinOps y moneda flotante del Sello Dimir {U/B} (MTG).",
     },
     en: {
-      title: "3D Gallery", sub: "3D Modeling · 4 pieces",
-      body: "PlantSat 3U, SUCHAI 1U, 3D Parsons & FinOps Surface.",
-      detail: "Four procedural 3D artifacts on the rotating pedestal: PlantSat 3U, SUCHAI 1U (SPEL Lab), 3D Parsons Stack (ACM ITiCSE 2024), and a FinOps Cloud Cost Surface.",
+      title: "3D Gallery", sub: "3D Modeling · 5 pieces",
+      body: "PlantSat 3U, SUCHAI 1U, 3D Parsons, FinOps & Dimir Signet.",
+      detail: "Five procedural 3D artifacts on the rotating pedestal: PlantSat 3U, SUCHAI 1U (SPEL Lab), 3D Parsons Stack (ACM ITiCSE 2024), FinOps Surface, and a floating Dimir Signet {U/B} mana coin (MTG).",
     },
   },
   {

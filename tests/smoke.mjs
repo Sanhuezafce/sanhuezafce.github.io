@@ -182,16 +182,23 @@ async function main() {
     assert.equal(await page.locator("#cycle-count").textContent(), `2 / ${rightTotal}`);
     await snap(page, "06-right-gallery-es");
 
-    // Jump to Moving Mountains (stop 5) and TV Antenna Wave (stop 6) and confirm B&W formula plaque appears
-    for (let k = 0; k < 3; k++) await page.click("#next");
+    // Step to the 5th 3D gallery piece (Dimir {U/B} Mana Coin / Signet) and snap it
+    for (let k = 0; k < GALLERY_ITEMS.length - 2; k++) await page.click("#next");
+    await page.waitForTimeout(450);
+    assert.equal(await page.locator("#cycle-count").textContent(), `${GALLERY_ITEMS.length} / ${rightTotal}`);
+    await snap(page, "06a-dimir-coin");
+
+    // Jump to Moving Mountains (first math stop) and TV Antenna Wave (second math stop)
+    const mathStart = GALLERY_ITEMS.length + 1;
+    await page.click("#next");
     await page.waitForTimeout(900);
-    assert.equal(await page.locator("#cycle-count").textContent(), `5 / ${rightTotal}`);
+    assert.equal(await page.locator("#cycle-count").textContent(), `${mathStart} / ${rightTotal}`);
     assert.equal(await page.locator("#formula-plaque").isVisible(), true, "Mountains stop should show B&W formula plaque");
     await snap(page, "06b-math-mountains");
 
     await page.click("#next");
     await page.waitForTimeout(900);
-    assert.equal(await page.locator("#cycle-count").textContent(), `6 / ${rightTotal}`);
+    assert.equal(await page.locator("#cycle-count").textContent(), `${mathStart + 1} / ${rightTotal}`);
     assert.equal(await page.locator("#formula-plaque").isVisible(), true, "Antenna stop should show B&W formula plaque");
     // Click plaque to cycle antenna wave equation live
     await page.click("#formula-plaque");
@@ -199,16 +206,16 @@ async function main() {
     assert.equal((await page.evaluate(() => window.__CV__.getState().waveFormula)), "packet");
     await snap(page, "06c-math-antenna");
 
-    // Advance to Grid (stop 7)
+    // Advance to Grid (third math stop)
     await page.click("#next");
     await page.waitForTimeout(400);
     await page.click("#formula-plaque");
     assert.equal((await page.evaluate(() => window.__CV__.getState().gridFormula)), "gravity");
 
-    // Advance to Sky Overview (stop 8) -> plaque hidden, panoramic orbit view
+    // Advance to Sky Overview (fourth math stop) -> plaque hidden, panoramic orbit view
     await page.click("#next");
     await page.waitForTimeout(900);
-    assert.equal(await page.locator("#cycle-count").textContent(), `8 / ${rightTotal}`);
+    assert.equal(await page.locator("#cycle-count").textContent(), `${mathStart + 3} / ${rightTotal}`);
     assert.equal(await page.locator("#formula-plaque").isVisible(), false, "Sky overview stop should not cover view with plaque");
     await snap(page, "06f-sky-overview");
 
@@ -268,15 +275,13 @@ async function main() {
     await page.evaluate(() => window.__CV__.closeTVApps());
     await waitForView(page, "hand");
 
-    // 5c. Music Track Switcher & Optional Spotify Drawer (#12) + DJ synth remote commands (#16)
+    // 5c. Music Track Switcher (#12) + DJ synth remote commands (#16)
     const initAudio = await page.evaluate(() => window.__CV__.getState());
     assert.equal(initAudio.trackIndex, 0, "Default BGM track should be Felipe's original song (index 0)");
     await page.click("#tracks-toggle");
     assert.equal(await page.locator("#music-drawer").isVisible(), true, "Music drawer should open");
-    assert.equal(await page.locator("#md-tracks .md-track").count(), 4, "Should expose 4 built-in tracks");
-    await page.locator("#md-tracks .md-track").nth(1).click();
-    const afterTrack = await page.evaluate(() => window.__CV__.getState());
-    assert.equal(afterTrack.trackIndex, 1, "Clicking track 2 should switch active track");
+    assert.ok((await page.locator("#md-tracks .md-track").count()) >= 1, "Should expose Original BGM track");
+    await page.locator("#md-tracks .md-track").nth(0).click();
     await page.evaluate(() => {
       window.__CV__.handleRemoteCmd({ action: "selectTrack", index: 0 });
       window.__CV__.handleRemoteCmd({ action: "djChord", notes: [52, 59, 62, 66] });

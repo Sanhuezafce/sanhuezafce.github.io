@@ -396,6 +396,7 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
   let shaderName = "lissajous";
   const cliHistory = [];
   let histIdx = -1;
+  let cliDraft = "";
 
   function pushCli(text, color = "#a8e8f8") {
     for (const line of String(text).split("\n")) {
@@ -636,15 +637,15 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
       return;
     }
 
-    // Default terminal log view
+    // Default terminal log view with live typing directly on the main 3D CRT TV
     g.font = "bold 19px Menlo, Consolas, monospace";
     cliLines.slice(-13).forEach((l, i) => {
       g.fillStyle = l.color;
       g.fillText(l.text.slice(0, 62), 36, 94 + i * 29);
     });
-    const blink = Math.floor(now * 2.2) % 2 === 0 ? "_" : "";
+    const blink = Math.floor(now * 2.4) % 2 === 0 ? "█" : "";
     g.fillStyle = "#56e6ae";
-    g.fillText(`$ ${blink}`, 36, 94 + Math.min(cliLines.length, 13) * 29);
+    g.fillText(`$ ${cliDraft.slice(-56)}${blink}`, 36, 94 + Math.min(cliLines.length, 13) * 29);
   }
 
   function syncCliOutputDOM() {
@@ -663,22 +664,38 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
   if (cliPanel) {
     const form = cliPanel.querySelector("form");
     const input = cliPanel.querySelector("input");
+    input.addEventListener("input", () => {
+      cliDraft = input.value;
+    });
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       runCliCommand(input.value);
       input.value = "";
+      cliDraft = "";
     });
     input.addEventListener("keydown", (e) => {
       if (e.key === "ArrowUp" && cliHistory.length) {
         e.preventDefault();
         histIdx = Math.min(cliHistory.length - 1, histIdx + 1);
         input.value = cliHistory[histIdx];
+        cliDraft = input.value;
       } else if (e.key === "ArrowDown") {
         e.preventDefault();
         histIdx = Math.max(-1, histIdx - 1);
         input.value = histIdx >= 0 ? cliHistory[histIdx] : "";
+        cliDraft = input.value;
       } else if (e.key === "Escape") {
         closeAll();
+      }
+    });
+    // Allow typing straight onto the TV whenever CLI is open without stealing focus from buttons/links
+    window.addEventListener("keydown", (e) => {
+      if (activeMode !== "cli" || document.activeElement === input) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === "BUTTON" || tag === "A" || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key.length === 1 || e.key === "Backspace") {
+        input.focus();
       }
     });
     cliPanel.querySelectorAll("[data-cmd]").forEach((btn) => {
@@ -723,10 +740,32 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
     if (wasActive && !silent) onExitTV?.();
   }
 
+  function syncScreenRect(rect) {
+    if (!activeMode) return;
+    const panel = activeMode === "parsons" ? parsonsPanel : cliPanel;
+    if (!panel) return;
+    if (!rect || rect.width < 480 || rect.height < 340) {
+      panel.style.left = "";
+      panel.style.top = "";
+      panel.style.width = "";
+      panel.style.height = "";
+      panel.style.bottom = "";
+      panel.style.transform = "";
+      return;
+    }
+    panel.style.left = `${Math.round(rect.left)}px`;
+    panel.style.top = `${Math.round(rect.top)}px`;
+    panel.style.width = `${Math.round(rect.width)}px`;
+    panel.style.height = `${Math.round(rect.height)}px`;
+    panel.style.bottom = "auto";
+    panel.style.transform = "none";
+  }
+
   return {
     openParsons,
     openCli,
     closeAll,
+    syncScreenRect,
     isActive: () => Boolean(activeMode),
     getMode: () => activeMode,
     runCliCommand,

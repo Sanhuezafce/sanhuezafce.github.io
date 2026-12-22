@@ -264,56 +264,66 @@
       position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 30;
       width: min(860px, calc(100vw - 24px));
       max-height: calc(100dvh - 36px); overflow-y: auto;
-      background: rgba(12, 18, 28, 0.92);
-      border: 1.5px solid rgba(91, 228, 250, 0.52);
-      border-radius: 14px; padding: 14px 16px; color: #e8f4fa;
-      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
-      backdrop-filter: blur(8px);
+      display: flex; flex-direction: column;
+      background: rgba(8, 17, 25, 0.90);
+      border: 1px solid rgba(91, 228, 250, 0.32);
+      border-radius: 6px; padding: 10px 12px; color: #e8f4fa;
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.55);
       font-family: "Segoe UI", system-ui, sans-serif;
+      box-sizing: border-box;
     }
     .tvapp-panel[hidden] { display: none; }
-    .tvapp-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
-    .tvapp-title { font: 700 .92rem/1.2 Menlo, Consolas, monospace; color: #5be4fa; }
-    .tvapp-sub { font-size: .78rem; color: #b8d2e0; margin: 0 0 10px; }
-    .parsons-cols { display: grid; grid-template-columns: 1fr 1.25fr; gap: 12px; }
-    @media (max-width: 680px) { .parsons-cols { grid-template-columns: 1fr; } }
-    .parsons-col { background: rgba(8, 13, 20, 0.85); border: 1px solid rgba(91, 228, 250, 0.25); border-radius: 10px; padding: 8px; min-height: 150px; }
-    .parsons-tray-head, .parsons-sol-head { font: 700 .72rem/1.2 Menlo, Consolas, monospace; color: #ffe680; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
+    .tvapp-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; flex-shrink: 0; }
+    .tvapp-title { font: 700 .82rem/1.2 Menlo, Consolas, monospace; color: #5be4fa; }
+    .tvapp-sub { font-size: .72rem; color: #b8d2e0; margin: 0 0 6px; flex-shrink: 0; }
+    .parsons-cols { display: grid; grid-template-columns: 1fr 1.2fr; gap: 8px; flex: 1; min-height: 0; overflow-y: auto; }
+    @media (max-width: 680px) { .parsons-cols { grid-template-columns: 1fr; flex: 0 0 auto; min-height: 160px; overflow-y: visible; } }
+    .parsons-col { background: rgba(6, 12, 18, 0.82); border: 1px solid rgba(91, 228, 250, 0.24); border-radius: 6px; padding: 6px; min-height: 110px; overflow-y: auto; }
+    .parsons-tray-head, .parsons-sol-head { font: 700 .66rem/1.2 Menlo, Consolas, monospace; color: #ffe680; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 5px; }
     .parsons-sol.drag-over { outline: 2px dashed #56e6ae; background: rgba(18, 42, 48, 0.5); }
     .p-block {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      background: rgba(24, 34, 48, 0.95); border: 1px solid rgba(91, 228, 250, 0.35);
-      border-radius: 7px; padding: 6px 8px; margin-bottom: 6px; cursor: grab;
-      font: 600 .8rem/1.2 Menlo, Consolas, monospace; color: #e8f6ff;
+      display: flex; align-items: center; justify-content: space-between; gap: 5px;
+      background: rgba(18, 30, 42, 0.94); border: 1px solid rgba(91, 228, 250, 0.34);
+      border-radius: 5px; padding: 4px 7px; margin-bottom: 4px; cursor: grab;
+      font: 600 .74rem/1.2 Menlo, Consolas, monospace; color: #e8f6ff;
     }
-    .p-sol-block { border-color: rgba(86, 230, 174, 0.5); background: rgba(16, 32, 42, 0.95); }
-    .p-controls { display: inline-flex; gap: 3px; flex-shrink: 0; }
+    .p-sol-block { border-color: rgba(86, 230, 174, 0.5); background: rgba(14, 30, 38, 0.95); }
+    .p-controls { display: inline-flex; gap: 2px; flex-shrink: 0; }
     .p-btn {
-      background: rgba(42, 58, 78, 0.9); color: #8ef6ff; border: 1px solid rgba(91, 228, 250, 0.35);
-      border-radius: 5px; padding: 2px 6px; font: 700 .72rem/1.2 Menlo, monospace; cursor: pointer;
+      background: rgba(34, 52, 70, 0.92); color: #8ef6ff; border: 1px solid rgba(91, 228, 250, 0.35);
+      border-radius: 4px; padding: 1px 5px; font: 700 .68rem/1.2 Menlo, monospace; cursor: pointer;
     }
     .p-btn:hover { background: rgba(65, 92, 120, 0.95); color: #fff; }
     .p-rm { color: #ff8aa8; border-color: rgba(255, 110, 150, 0.4); }
-    .p-empty { font: italic .78rem/1.4 Menlo, monospace; color: rgba(180, 215, 230, 0.55); padding: 18px 8px; text-align: center; }
-    .parsons-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
-    .parsons-status { font: 600 .78rem/1.3 Menlo, Consolas, monospace; color: #ffe680; flex: 1; min-width: 200px; }
+    .p-empty { font: italic .72rem/1.4 Menlo, monospace; color: rgba(180, 215, 230, 0.55); padding: 14px 6px; text-align: center; }
+    .parsons-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; flex-shrink: 0; }
+    .parsons-status { font: 600 .72rem/1.25 Menlo, Consolas, monospace; color: #ffe680; flex: 1; min-width: 160px; }
     .parsons-status.ok { color: #56e6ae; }
     .parsons-status.err { color: #ff7a9e; }
     .tvapp-actions { display: flex; gap: 6px; }
 
-    #cli-overlay { width: min(720px, calc(100vw - 24px)); }
-    .cli-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    /* CLI sits transparently inside the 3D CRT glass so the live CRT canvas shines through above the prompt */
+    #cli-overlay {
+      background: linear-gradient(180deg, rgba(6, 14, 22, 0.0) 0%, rgba(6, 14, 22, 0.0) 64%, rgba(6, 14, 22, 0.88) 78%, rgba(6, 14, 22, 0.96) 100%);
+      border-color: rgba(91, 228, 250, 0.2);
+      box-shadow: none;
+      justify-content: flex-end;
+      padding: 8px 10px;
+    }
+    #cli-overlay .tvapp-head { position: absolute; top: 6px; right: 8px; margin: 0; }
+    #cli-overlay .tvapp-title { display: none; }
+    #cli-overlay .cli-log { display: none; }
+    .cli-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; padding-right: 56px; }
     .cli-chip {
-      background: rgba(22, 34, 48, 0.9); color: #8ef6ff; border: 1px solid rgba(91, 228, 250, 0.32);
-      border-radius: 999px; padding: 4px 9px; font: 600 .72rem/1 Menlo, monospace; cursor: pointer;
+      background: rgba(14, 26, 38, 0.88); color: #8ef6ff; border: 1px solid rgba(91, 228, 250, 0.34);
+      border-radius: 999px; padding: 3px 8px; font: 600 .66rem/1 Menlo, monospace; cursor: pointer;
     }
     .cli-chip:hover { border-color: #56e6ae; color: #56e6ae; }
-    .cli-log { font: 600 .75rem/1.35 Menlo, Consolas, monospace; margin-bottom: 8px; max-height: 84px; overflow-y: auto; }
-    .cli-form { display: flex; align-items: center; gap: 8px; background: rgba(6, 12, 18, 0.9); border: 1px solid rgba(86, 230, 174, 0.45); border-radius: 8px; padding: 6px 10px; }
-    .cli-prompt { font: 700 .86rem/1 Menlo, monospace; color: #56e6ae; }
+    .cli-form { display: flex; align-items: center; gap: 6px; background: rgba(5, 11, 17, 0.94); border: 1px solid rgba(86, 230, 174, 0.5); border-radius: 6px; padding: 5px 8px; }
+    .cli-prompt { font: 700 .78rem/1 Menlo, monospace; color: #56e6ae; }
     .cli-form input {
       flex: 1; background: transparent; border: 0; outline: 0; color: #e8f6ff;
-      font: 600 .84rem/1.2 Menlo, Consolas, monospace;
+      font: 600 .76rem/1.2 Menlo, Consolas, monospace;
     }
 
     /* Music Track Switcher + Optional Spotify Playlist Drawer (#12) */
@@ -372,7 +382,7 @@
     <button id="cli-toggle" type="button" title="Open CRT Terminal Sandbox (shortcut: /)">&gt;_ CLI</button>
     <button id="remote-toggle" type="button" title="Zoom to TV and show phone remote QR code">📱 Remote</button>
     <button id="bgm-toggle" type="button" aria-pressed="true" title="Toggle background music">♫ ON</button>
-    <button id="tracks-toggle" type="button" aria-expanded="false" title="Switch music track or open Spotify playlist">♪ Tracks</button>
+    <button id="tracks-toggle" type="button" aria-expanded="false" title="Switch background music track">♪ Tracks</button>
     <div id="lang-toggle" role="group" aria-label="Language">
       <button type="button" data-lang="es" aria-pressed="true">ES</button>
       <button type="button" data-lang="en" aria-pressed="false">EN</button>
@@ -385,11 +395,6 @@
       <button type="button" class="p-btn" id="music-drawer-close">✕</button>
     </div>
     <div class="md-tracks" id="md-tracks"></div>
-    <div class="md-spotify-bar">
-      <button type="button" class="md-spotify-btn" id="spotify-toggle">Spotify Playlist ▾</button>
-      <a class="md-spotify-link" href="https://open.spotify.com/playlist/2Vx9LVFQsmfdfpEqIuKKXi" target="_blank" rel="noopener noreferrer">Open ↗</a>
-    </div>
-    <div id="spotify-embed-wrap" hidden></div>
   </div>
 
   <button id="formula-plaque" type="button" hidden title="Click or press Enter to switch mathematical formula">
@@ -400,13 +405,13 @@
 
   <div id="action-bar" hidden>
     <p id="caption" hidden></p>
+    <div id="links" hidden></div>
     <div class="bar-row">
       <div id="cycle" hidden>
         <button id="prev" type="button" class="neon-btn icon" aria-label="Anterior">◀</button>
         <span id="cycle-count"></span>
         <button id="next" type="button" class="neon-btn icon" aria-label="Siguiente">▶</button>
       </div>
-      <div id="links" hidden></div>
       <button id="back-btn" type="button" class="neon-btn secondary">Volver</button>
     </div>
   </div>

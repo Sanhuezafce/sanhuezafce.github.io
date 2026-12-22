@@ -2,16 +2,10 @@
 // Routes both built-in procedural tracks and live phone-remote DJ synth voices into the
 // shared AnalyserNode so the 3D TV speaker bars and woofer halos react in real time.
 
+// Add more local .mp3 files into assets/ and register them here to expand the track switcher.
 export const BGM_TRACKS = [
-  { id: "original", name: "Original BGM", bpm: 118, kind: "mp3" },
-  { id: "arp",      name: "Midnight Arp", bpm: 112, kind: "synth" },
-  { id: "chill",    name: "Orbital Chill", bpm: 86,  kind: "synth" },
-  { id: "cyber",    name: "Cyber Bass",   bpm: 124, kind: "synth" },
+  { id: "original", name: "Original BGM", src: "./assets/bgm.mp3", kind: "mp3" },
 ];
-
-export const SPOTIFY_PLAYLIST_ID = "2Vx9LVFQsmfdfpEqIuKKXi";
-export const SPOTIFY_EMBED_URL = `https://open.spotify.com/embed/playlist/${SPOTIFY_PLAYLIST_ID}?utm_source=generator&theme=0`;
-export const SPOTIFY_LINK_URL = `https://open.spotify.com/playlist/${SPOTIFY_PLAYLIST_ID}`;
 
 function midiToFreq(m) {
   return 440 * Math.pow(2, (m - 69) / 12);
@@ -215,6 +209,9 @@ export function createAudioEngine({ bgmEl }) {
     if (track.kind === "mp3") {
       stopSequencer();
       if (bgmEl) {
+        if (track.src && bgmEl.getAttribute("src") !== track.src) {
+          bgmEl.src = track.src;
+        }
         bgmEl.volume = 1.0; // gain handled by bgmGain
         if (bgmEl.paused) bgmEl.play().catch(() => {});
       }
@@ -241,6 +238,7 @@ export function createAudioEngine({ bgmEl }) {
   }
 
   function nextTrack() {
+    if (BGM_TRACKS.length <= 1) return BGM_TRACKS[trackIndex];
     return selectTrack(trackIndex + 1);
   }
 
