@@ -308,7 +308,7 @@ scene.add(tvShadow);
 const traces = createTraces(scene);
 
 const VIEW_HAND = { pos: new THREE.Vector3(0, 6.2, 15.2), look: new THREE.Vector3(0, 4.1, -1.5) };
-const VIEW_TV   = { pos: new THREE.Vector3(0, 6.1, -0.3), look: new THREE.Vector3(0, 6.08, -9.14) };
+const VIEW_TV   = { pos: new THREE.Vector3(0, 5.4, 1.5), look: new THREE.Vector3(0, 5.3, -9.14) };
 function syncResponsiveCamera() {
   const aspect = innerWidth / innerHeight;
   camera.aspect = aspect;
@@ -316,8 +316,8 @@ function syncResponsiveCamera() {
   camera.updateProjectionMatrix();
   VIEW_HAND.pos.set(0, aspect < 0.85 ? 6.8 : 6.2, aspect < 0.85 ? 17.5 : 15.2);
   const halfTanX = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect;
-  const tvDist = Math.max(8.84, 6.35 / Math.max(halfTanX, 0.22));
-  VIEW_TV.pos.set(0, 6.1, -9.14 + tvDist);
+  const tvDist = Math.max(10.8, 7.6 / Math.max(halfTanX, 0.22));
+  VIEW_TV.pos.set(0, 5.4, -9.14 + tvDist);
 }
 syncResponsiveCamera();
 const VIEW_TOP  = { pos: new THREE.Vector3(0, 8, CELL_Z + 0.01), look: new THREE.Vector3(0, 0, CELL_Z) };
@@ -375,7 +375,7 @@ const cards = CARDS.map((data, i) => {
 function handPose(i, hover) {
   const t = i - mid;
   const pos = new THREE.Vector3(
-    t * handGap(),
+    t * handGap() * (hover ? 0.86 : 1),
     2.85 + (hover ? 1.15 : 0) - Math.abs(t) * 0.1,
     5.4 + Math.abs(t) * 0.09 + i * 0.06 + (hover ? 1.75 : 0)
   );
@@ -881,7 +881,6 @@ function activateTVControl(ctrl) {
     tv.setHolo(ctrl.index);
   } else if (ctrl.action === "reset") {
     tv.triggerCRTReset(performance.now() / 1000);
-    if (played && target === "tv") back();
   }
 }
 
