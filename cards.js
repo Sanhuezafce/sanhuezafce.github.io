@@ -24,41 +24,50 @@ function rrect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-// Matte-black carbon / gunmetal chip colorways — calm contrast, zero neon glare
+// Matte-black carbon chip colorways with distinct section contrast + subtle ambient backlight
 const PALETTES = {
   programming: {
-    accent: "#164652",
-    accentLine: "#6cdaf0",
-    led: "#6cdaf0",
-    ink: "#dde7ee",
-    subInk: "#8ad9e8",
-    windowBg: "#0d131a",
-    shellTop: "#202530",
-    shellBot: "#12161d",
+    accent: "#0d5568",
+    accent2: "#187a90",
+    accentLine: "#5be4fa",
+    rim: "rgba(91, 228, 250, 0.42)",
+    glow: "rgba(56, 214, 240, 0.16)",
+    led: "#5be4fa",
+    ink: "#e4eef4",
+    subInk: "#7ee8fa",
+    windowBg: "#0b141c",
+    shellTop: "#222936",
+    shellBot: "#12161e",
     tagES: "SYS // TV",
     tagEN: "SYS // TV",
   },
   academic: {
-    accent: "#4b2432",
-    accentLine: "#e5c36e",
-    led: "#e5c36e",
-    ink: "#ebe6dc",
-    subInk: "#e5c36e",
-    windowBg: "#151219",
-    shellTop: "#22212b",
-    shellBot: "#14131a",
+    accent: "#6e293d",
+    accent2: "#983e4e",
+    accentLine: "#f4cb66",
+    rim: "rgba(244, 203, 102, 0.44)",
+    glow: "rgba(244, 203, 102, 0.14)",
+    led: "#f4cb66",
+    ink: "#f2ece2",
+    subInk: "#f4cb66",
+    windowBg: "#171219",
+    shellTop: "#26212c",
+    shellBot: "#141219",
     tagES: "DOC // LIBRO",
     tagEN: "DOC // BOOK",
   },
   creative: {
-    accent: "#32274f",
-    accentLine: "#c98be6",
-    led: "#c98be6",
-    ink: "#e6e2ee",
-    subInk: "#cfa1e8",
-    windowBg: "#12121d",
-    shellTop: "#20202e",
-    shellBot: "#13131c",
+    accent: "#482a78",
+    accent2: "#6b3ba8",
+    accentLine: "#e288f0",
+    rim: "rgba(226, 136, 240, 0.42)",
+    glow: "rgba(218, 120, 238, 0.15)",
+    led: "#e288f0",
+    ink: "#ece7f4",
+    subInk: "#e4a4f2",
+    windowBg: "#131121",
+    shellTop: "#232034",
+    shellBot: "#13121e",
     tagES: "IO // PERFIL",
     tagEN: "IO // PROFILE",
   },
@@ -72,8 +81,13 @@ function drawArt(g, c, pal, x, y, w, h) {
   rrect(g, x, y, w, h, 10);
   g.clip();
 
-  // Matte recessed dark schematic bay
+  // Matte recessed dark schematic bay + subtle soft radial backlight so the emblem pops
   g.fillStyle = pal.windowBg;
+  g.fillRect(x, y, w, h);
+  const backGlow = g.createRadialGradient(cx, cy, 8, cx, cy, w * 0.56);
+  backGlow.addColorStop(0, pal.glow);
+  backGlow.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = backGlow;
   g.fillRect(x, y, w, h);
 
   // Subtle technical etched grid
@@ -334,9 +348,9 @@ export function cardTexture(c, curLang, index = 0, total = 12) {
   g.fillStyle = shellGrad;
   g.fill();
 
-  // Subtle machined gunmetal rim (zero neon glow)
-  g.strokeStyle = "rgba(255, 255, 255, 0.14)";
-  g.lineWidth = 2.5;
+  // Subtle category-tinted outer chamfer rim so overlapping matte-black chips clearly separate
+  g.strokeStyle = pal.rim;
+  g.lineWidth = 3;
   g.stroke();
   rrect(g, 5, 5, W - 10, H - 10, 29);
   g.strokeStyle = "#080a0f";
@@ -359,14 +373,17 @@ export function cardTexture(c, curLang, index = 0, total = 12) {
   g.lineWidth = 2;
   g.stroke();
 
-  // Muted colored header band + subtle accent hairline
+  // Rich category gradient header band + crisp glowing hairline separator
   g.save();
   rrect(g, lx, ly, lw, lh, 14);
   g.clip();
-  g.fillStyle = pal.accent;
+  const hGrad = g.createLinearGradient(lx, ly, lx + lw, ly + 68);
+  hGrad.addColorStop(0, pal.accent);
+  hGrad.addColorStop(1, pal.accent2);
+  g.fillStyle = hGrad;
   g.fillRect(lx, ly, lw, 68);
   g.fillStyle = pal.accentLine;
-  g.fillRect(lx, ly + 66, lw, 2);
+  g.fillRect(lx, ly + 65, lw, 3);
   g.restore();
 
   // Tiny status LED + crisp title

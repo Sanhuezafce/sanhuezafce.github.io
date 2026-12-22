@@ -157,6 +157,20 @@ const dockBed = new THREE.Mesh(new THREE.BoxGeometry(padW - 0.34, 0.05, padD - 0
 dockBed.position.y = 0.065;
 chipDock.add(dockBed);
 
+// Subtle recessed ice-cyan inner trace ring on the flat reader pad
+const padRingMat = new THREE.MeshBasicMaterial({ color: 0x56d8ee, transparent: true, opacity: 0.42 });
+const ringW = padW - 0.42, ringD = padD - 0.42;
+[
+  [ringW, 0.03, 0, -ringD / 2],
+  [ringW, 0.03, 0,  ringD / 2],
+  [0.03, ringD, -ringW / 2, 0],
+  [0.03, ringD,  ringW / 2, 0],
+].forEach(([rw, rd, rx, rz]) => {
+  const seg = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.015, rd), padRingMat);
+  seg.position.set(rx, 0.095, rz);
+  chipDock.add(seg);
+});
+
 // Subtle brushed-brass corner alignment brackets around the flat reader bay
 for (const sx of [-1, 1]) {
   for (const sz of [-1, 1]) {
