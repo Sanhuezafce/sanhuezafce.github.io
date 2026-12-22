@@ -180,25 +180,10 @@ export const DIORAMA_MATH_STOPS = [
   },
 ];
 
-export const CARDS = [
-  // --- 1. Intro ---
+// TV slides browsed sequentially when playing the PROGRAMMING chip
+export const TV_SLIDES = [
   {
-    style: "creative", rank: "01", suit: "ID", target: "book", slot: 0,
-    es: {
-      title: "Perfil", sub: "Ing. Civil · Mg. Cs. Computación",
-      body: "Comunicación efectiva, docencia clara y autonomía académica.",
-      detail: "Poseo habilidades de comunicación efectiva en trabajos colaborativos. Mi experiencia en docencia me ha enseñado a transmitir ideas de manera clara, precisa y didáctica, mientras que mi trayectoria académica ha fortalecido mi autogestión y autonomía.\n\nIdiomas: Español (nativo) · Inglés (avanzado).",
-    },
-    en: {
-      title: "Profile", sub: "CS Engineer · M.Sc. Computer Science",
-      body: "Clear communicator, educator, and autonomous researcher.",
-      detail: "Strong collaborator with effective communication skills. Teaching has trained me to convey technical ideas clearly and didactically, while my academic background strengthened self-management and autonomy.\n\nLanguages: Spanish (native) · English (advanced).",
-    },
-  },
-
-  // --- 2-5. Engineering & Data (programming) ---
-  {
-    style: "programming", rank: "02", suit: "ENG", target: "tv",
+    style: "programming", rank: "01", suit: "ENG",
     es: {
       title: "Frust", sub: "Ingeniero de Software · Feb 2025 – hoy",
       body: "Cloud Optimization Copilot. Software, I+D y asesoría cloud.",
@@ -211,7 +196,7 @@ export const CARDS = [
     },
   },
   {
-    style: "programming", rank: "03", suit: "ENG", target: "tv",
+    style: "programming", rank: "02", suit: "ENG",
     es: {
       title: "FONIS & IMFD", sub: "Datos e Investigación · 2021 & 2024",
       body: "Asesoría FONIS (UV) y series de tiempo en Instituto Milenio.",
@@ -224,20 +209,20 @@ export const CARDS = [
     },
   },
   {
-    style: "programming", rank: "04", suit: "ENG", target: "tv",
+    style: "programming", rank: "03", suit: "ENG",
     es: {
       title: "Lab. SPEL", sub: "Practicante · Dic 2018 – Ene 2019",
-      body: "Panel de control y pruebas físicas para nanosatélite SUCHAI.",
-      detail: "Laboratorio SPEL — Nanosatélite SUCHAI (Dic 2018 – Ene 2019).\n\n• Creación y documentación del panel de control y lenguaje COSMOS.\n• Estandarización de datos satelitales mediante expresiones regulares.\n• Testing del software mediante pruebas físicas directas con el satélite.",
+      body: "Panel de control y pruebas físicas para nanosatélites SUCHAI y PlantSat.",
+      detail: "Laboratorio SPEL — Nanosatélites SUCHAI & PlantSat (Dic 2018 – Ene 2019).\n\n• Creación y documentación del panel de control y lenguaje COSMOS.\n• Estandarización de datos satelitales mediante expresiones regulares.\n• Testing del software mediante pruebas físicas directas con el satélite.",
     },
     en: {
       title: "SPEL Lab", sub: "Intern · Dec 2018 – Jan 2019",
-      body: "Control panel, COSMOS docs & physical tests for SUCHAI.",
-      detail: "SPEL Laboratory — SUCHAI Nanosatellite (Dec 2018 – Jan 2019).\n\n• Built and documented the nanosatellite control panel and COSMOS language.\n• Standardized telemetry data with regular expressions.\n• Tested flight software through physical hardware tests with the satellite.",
+      body: "Control panel, COSMOS docs & physical tests for SUCHAI & PlantSat.",
+      detail: "SPEL Laboratory — SUCHAI & PlantSat Nanosatellites (Dec 2018 – Jan 2019).\n\n• Built and documented the nanosatellite control panel and COSMOS language.\n• Standardized telemetry data with regular expressions.\n• Tested flight software through physical hardware tests with the satellite.",
     },
   },
   {
-    style: "programming", rank: "05", suit: "ENG", target: "tv",
+    style: "programming", rank: "04", suit: "ENG",
     es: {
       title: "Habilidades", sub: "Full-Stack · Cloud · ML · Datos",
       body: "Python, TS/JS, Java, C#, AWS, FastAPI, Django, React, Vue.",
@@ -249,23 +234,38 @@ export const CARDS = [
       detail: "Languages: Python, TypeScript, JavaScript, Java, C, C#, R, Ruby, PostgreSQL.\nFrameworks & Cloud: AWS, FastAPI, Django, Django REST, React, Vue, Pandas, Scikit-learn, TensorFlow, Docker, Git.\nDesign & BI: Figma, Tableau, PowerBI, Miro, Canva · OS: Ubuntu, Windows, macOS.",
     },
   },
+];
 
-  // --- 6-10. Academia & Credentials (academic) ---
+// Book chapters browsed sequentially when playing the EDUCATION chip
+export const BOOK_CHAPTERS = [
   {
-    style: "academic", rank: "06", suit: "EDU", target: "book", slot: 1,
+    style: "creative", rank: "01", suit: "ID",
     es: {
-      title: "Docencia", sub: "Universidad de Chile · 2022 – hoy",
-      body: "Ed. Continua DCC, cátedra EDV (5 versiones) y auxiliar.",
-      detail: "• Docente de Educación Continua FCFM U. de Chile (DCC), Mar 2025 – presente.\n• Prof. de Cátedra Intro. a la Programación (EDV): Verano 2023/24/25 e Invierno 2024/25.\n• Prof. Auxiliar Intro. a la Programación (5 semestres, 2022–2024) y TypeScript/JS en Ed. Continua DCC.",
+      title: "Perfil", sub: "Ing. Civil · Mg. Cs. Computación",
+      body: "Comunicación efectiva, docencia clara y autonomía académica.",
+      detail: "Poseo habilidades de comunicación efectiva en trabajos colaborativos. Mi experiencia en docencia me ha enseñado a transmitir ideas de manera clara, precisa y didáctica, mientras que mi trayectoria académica ha fortalecido mi autogestión y autonomía.\n\nIdiomas: Español (nativo) · Inglés (avanzado).",
     },
     en: {
-      title: "Teaching", sub: "University of Chile · 2022 – Present",
-      body: "DCC Continuing Ed lecturer, EDV (5 terms) & CS1 TA.",
-      detail: "• Lecturer, Continuing Education FCFM U. of Chile (DCC), Mar 2025 – Present.\n• Course Lecturer, Intro to Programming (EDV): Summer 2023/24/25 & Winter 2024/25.\n• Teaching Assistant, Intro to Programming (5 semesters, 2022–2024) & TypeScript/JS Continuing Ed.",
+      title: "Profile", sub: "CS Engineer · M.Sc. Computer Science",
+      body: "Clear communicator, educator, and autonomous researcher.",
+      detail: "Strong collaborator with effective communication skills. Teaching has trained me to convey technical ideas clearly and didactically, while my academic background strengthened self-management and autonomy.\n\nLanguages: Spanish (native) · English (advanced).",
     },
   },
   {
-    style: "academic", rank: "07", suit: "EDU", target: "book", slot: 2,
+    style: "academic", rank: "02", suit: "EDU",
+    es: {
+      title: "Educación", sub: "Universidad de Chile · 2015 – 2024",
+      body: "Magíster (2022–2024) e Ingeniería Civil en Computación.",
+      detail: "• Magíster en Ciencias, Mención Computación (Mar 2022 – Dic 2024), U. de Chile.\n• Ingeniería Civil en Computación (Mar 2015 – Dic 2021), U. de Chile.\n\nReferencias:\n• Prof. Francisco J. Gutiérrez (frgutier@dcc.uchile.cl, U. de Chile)\n• Prof. Andrea Vásquez Guerra (afvasque@inf.utfsm.cl, UTFSM)",
+    },
+    en: {
+      title: "Education", sub: "University of Chile · 2015 – 2024",
+      body: "M.Sc. (2022–2024) & B.Sc. in Computer Science Engineering.",
+      detail: "• M.Sc. in Computer Science (Mar 2022 – Dec 2024), University of Chile.\n• Computer Science Engineering (Mar 2015 – Dec 2021), University of Chile.\n\nReferences:\n• Prof. Francisco J. Gutiérrez (frgutier@dcc.uchile.cl, U. of Chile)\n• Prof. Andrea Vásquez Guerra (afvasque@inf.utfsm.cl, UTFSM)",
+    },
+  },
+  {
+    style: "academic", rank: "03", suit: "EDU", parsonsChapter: true,
     es: {
       title: "Tesis Magíster", sub: "FIDOP 2023-41 · 2022 – 2024",
       body: "Problemas de Parsons en CS1; equipo de 16 personas.",
@@ -278,61 +278,20 @@ export const CARDS = [
     },
   },
   {
-    style: "academic", rank: "08", suit: "EDU", target: "book", slot: 3,
+    style: "academic", rank: "04", suit: "EDU", parsonsChapter: true,
     es: {
-      title: "Educación", sub: "Universidad de Chile · 2015 – 2024",
-      body: "Magíster (2022–2024) e Ingeniería Civil en Computación.",
-      detail: "• Magíster en Ciencias, Mención Computación (Mar 2022 – Dic 2024), U. de Chile.\n• Ingeniería Civil en Computación (Mar 2015 – Dic 2021), U. de Chile.\n\nReferencias: Prof. Francisco J. Gutiérrez (frgutier@dcc.uchile.cl, U. de Chile) · Prof. Andrea Vásquez Guerra (afvasque@inf.utfsm.cl, UTFSM).",
+      title: "Docencia", sub: "Universidad de Chile · 2022 – hoy",
+      body: "Ed. Continua DCC, cátedra EDV (5 versiones) y auxiliar.",
+      detail: "• Docente de Educación Continua FCFM U. de Chile (DCC), Mar 2025 – presente.\n• Prof. de Cátedra Intro. a la Programación (EDV): Verano 2023/24/25 e Invierno 2024/25.\n• Prof. Auxiliar Intro. a la Programación (5 semestres, 2022–2024) y TypeScript/JS en Ed. Continua DCC.",
     },
     en: {
-      title: "Education", sub: "University of Chile · 2015 – 2024",
-      body: "M.Sc. (2022–2024) & B.Sc. in Computer Science Engineering.",
-      detail: "• M.Sc. in Computer Science (Mar 2022 – Dec 2024), University of Chile.\n• Computer Science Engineering (Mar 2015 – Dec 2021), University of Chile.\n\nReferences: Prof. Francisco J. Gutiérrez (frgutier@dcc.uchile.cl, U. of Chile) · Prof. Andrea Vásquez Guerra (afvasque@inf.utfsm.cl, UTFSM).",
+      title: "Teaching", sub: "University of Chile · 2022 – Present",
+      body: "DCC Continuing Ed lecturer, EDV (5 terms) & CS1 TA.",
+      detail: "• Lecturer, Continuing Education FCFM U. of Chile (DCC), Mar 2025 – Present.\n• Course Lecturer, Intro to Programming (EDV): Summer 2023/24/25 & Winter 2024/25.\n• Teaching Assistant, Intro to Programming (5 semesters, 2022–2024) & TypeScript/JS Continuing Ed.",
     },
   },
   {
-    style: "academic", rank: "09", suit: "CERT", target: "left", slot: 0,
-    es: {
-      title: "AWS SAA", sub: "Solutions Architect Associate",
-      body: "Certificación AWS vigente (jun 2025 – jun 2028).",
-      detail: "Certificación AWS Certified Solutions Architect – Associate. Emitida el 27 de junio de 2025, vigente hasta el 27 de junio de 2028.",
-    },
-    en: {
-      title: "AWS SAA", sub: "Solutions Architect Associate",
-      body: "AWS certification valid Jun 2025 – Jun 2028.",
-      detail: "AWS Certified Solutions Architect – Associate. Issued June 27, 2025, valid through June 27, 2028.",
-    },
-  },
-  {
-    style: "academic", rank: "10", suit: "PUB", target: "left", slot: 1,
-    es: {
-      title: "ITiCSE 2024", sub: "Publicación ACM · 3 jul 2024",
-      body: "Parsons Problems on Scaffolding CS1 Retakers.",
-      detail: "Artículo revisado por pares publicado y presentado en ACM ITiCSE 2024: \"Exploring the Acceptance and Effectiveness of Parsons Problems on Scaffolding CS1 Retakers\".",
-    },
-    en: {
-      title: "ITiCSE 2024", sub: "ACM Publication · Jul 3, 2024",
-      body: "Parsons Problems on Scaffolding CS1 Retakers.",
-      detail: "Peer-reviewed paper published and presented at ACM ITiCSE 2024: \"Exploring the Acceptance and Effectiveness of Parsons Problems on Scaffolding CS1 Retakers\".",
-    },
-  },
-
-  // --- 11-12. Portfolio & Contact (creative) ---
-  {
-    style: "creative", rank: "11", suit: "3D", target: "right",
-    es: {
-      title: "Galería 3D", sub: "Modelado 3D · 5 piezas",
-      body: "PlantSat 3U, SUCHAI 1U, Parsons 3D, FinOps y Sello Dimir.",
-      detail: "Cinco artefactos 3D en el pedestal giratorio: PlantSat 3U, SUCHAI 1U (Lab. SPEL), bloque de Parsons 3D (ACM ITiCSE 2024), superficie FinOps y moneda flotante del Sello Dimir {U/B} (MTG).",
-    },
-    en: {
-      title: "3D Gallery", sub: "3D Modeling · 5 pieces",
-      body: "PlantSat 3U, SUCHAI 1U, 3D Parsons, FinOps & Dimir Signet.",
-      detail: "Five procedural 3D artifacts on the rotating pedestal: PlantSat 3U, SUCHAI 1U (SPEL Lab), 3D Parsons Stack (ACM ITiCSE 2024), FinOps Surface, and a floating Dimir Signet {U/B} mana coin (MTG).",
-    },
-  },
-  {
-    style: "creative", rank: "12", suit: "MSG", target: "book", slot: 4,
+    style: "creative", rank: "05", suit: "MSG",
     es: {
       title: "Contacto", sub: "Chile · Disponible",
       body: "Email, teléfono, GitHub y LinkedIn.",
@@ -348,5 +307,76 @@ export const CARDS = [
       { url: "https://github.com/sanhuezafce", label: { es: "GitHub ↗", en: "GitHub ↗" } },
       { url: "https://www.linkedin.com/in/sanhuezafce", label: { es: "LinkedIn ↗", en: "LinkedIn ↗" } },
     ],
+  },
+  {
+    style: "creative", rank: "06", suit: "UB",
+    es: {
+      title: "Hobbies · Dimir {U/B}",
+      sub: "Magic: The Gathering · Próximamente fotos",
+      body: "Espacio reservado para fotos e historias personales — guiño a Magic: The Gathering y la Casa Dimir (Azul/Negro).",
+      detail: "Sección en preparación para sumar fotos personales.\n\nMientras tanto, un guiño a Magic: The Gathering y los colores Dimir {U/B} (Azul/Negro — estrategia, información y control). También puedes ver la moneda 3D flotante del Sello Dimir en la Galería 3D a la derecha.",
+    },
+    en: {
+      title: "Hobbies · Dimir {U/B}",
+      sub: "Magic: The Gathering · Photos coming soon",
+      body: "Placeholder reserved for personal photos & stories — with a nod to Magic: The Gathering and House Dimir (Blue/Black).",
+      detail: "Section on standby for personal photos.\n\nIn the meantime, a nod to Magic: The Gathering and Dimir {U/B} colors (Blue/Black — strategy, knowledge, and control). Check out the floating 3D Dimir Signet / {U/B} mana coin in the 3D Gallery on the right.",
+    },
+  },
+];
+
+// 4 streamlined section chips in the hand — enter any section and cycle through all its items with ◀ ▶
+export const CARDS = [
+  {
+    style: "programming", rank: "01", suit: "ENG", target: "tv",
+    es: {
+      title: "Programación", sub: "Frust · Datos · SPEL · Skills",
+      body: "4 slides en la TV: software cloud, investigación, nanosatélites y stack.",
+      detail: "Explora en la TV mi experiencia en ingeniería de software, cloud FinOps, ciencia de datos, nanosatélites SUCHAI/PlantSat y stack técnico.",
+    },
+    en: {
+      title: "Programming", sub: "Frust · Data · SPEL · Skills",
+      body: "4 TV slides: cloud software, research, nanosatellites & tech stack.",
+      detail: "Browse my software engineering, cloud FinOps, data research, SUCHAI/PlantSat nanosatellite work, and technical skills on the TV.",
+    },
+  },
+  {
+    style: "academic", rank: "02", suit: "EDU", target: "book", slot: 0,
+    es: {
+      title: "Educación", sub: "Perfil · U. de Chile · Tesis · Docencia",
+      body: "6 capítulos en el libro: perfil, grados, tesis, docencia, contacto y hobbies.",
+      detail: "Abre el libro para recorrer perfil, formación en la Universidad de Chile, tesis de Magíster, docencia, contacto y hobbies.",
+    },
+    en: {
+      title: "Education", sub: "Profile · U. of Chile · Thesis · Teaching",
+      body: "6 book chapters: profile, degrees, thesis, teaching, contact & hobbies.",
+      detail: "Open the book to browse my profile, University of Chile degrees, M.Sc. thesis, teaching, contact details, and hobbies.",
+    },
+  },
+  {
+    style: "academic", rank: "03", suit: "CERT", target: "left", slot: 0,
+    es: {
+      title: "Certificados", sub: "AWS SAA · ACM ITiCSE 2024 · Grados",
+      body: "4 diplomas flotantes y credenciales verificadas con enlaces directos.",
+      detail: "Recorre la certificación AWS Solutions Architect Associate, el paper publicado en ACM ITiCSE 2024 y los grados de la Universidad de Chile.",
+    },
+    en: {
+      title: "Certificates", sub: "AWS SAA · ACM ITiCSE 2024 · Degrees",
+      body: "4 floating diplomas and verified credentials with direct links.",
+      detail: "Browse my AWS Solutions Architect Associate certification, ACM ITiCSE 2024 publication, and University of Chile degrees.",
+    },
+  },
+  {
+    style: "creative", rank: "04", suit: "DEMO", target: "right",
+    es: {
+      title: "Demos", sub: "Galería 3D · Parsons · CRT CLI",
+      body: "PlantSat 3U, SUCHAI 1U, Sello Dimir, Parsons interactivo y terminal CRT.",
+      detail: "Explora los 5 modelos 3D, las fórmulas del diorama y lanza directamente la demo interactiva de Parsons o la terminal programable CRT.",
+    },
+    en: {
+      title: "Demo", sub: "3D Gallery · Parsons · CRT CLI",
+      body: "PlantSat 3U, SUCHAI 1U, Dimir Signet, playable Parsons & CRT terminal.",
+      detail: "Explore all 5 procedural 3D models, live diorama math stops, and launch the interactive Parsons Problem or programmable CRT CLI.",
+    },
   },
 ];

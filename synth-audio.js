@@ -52,7 +52,7 @@ export function createAudioEngine({ bgmEl }) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
     try {
-      ctx = new AC();
+      ctx = new AC({ latencyHint: "playback" });
       analyser = ctx.createAnalyser();
       analyser.fftSize = 128;
       analyser.smoothingTimeConstant = 0.78;

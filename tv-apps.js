@@ -245,38 +245,13 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
   }
 
   function drawParsonsOnCRT(g, W, H) {
-    const es = getLang() === "es";
-    drawCRTBase(g, W, H, "CH 06 // PARSONS PROBLEM", "ACM ITiCSE 2024");
-    g.font = "bold 20px Menlo, Consolas, monospace";
-    g.fillStyle = "#e8f6ff";
-    g.fillText(es ? "Retornar el mayor de (a, b) — 2 distractores:" : "Return the larger of (a, b) — 2 distractors:", 36, 92);
-
-    // Draw live solution preview on the CRT glass
-    g.fillStyle = "rgba(8, 24, 34, 0.85)";
-    g.fillRect(36, 114, W - 72, 260);
-    g.strokeStyle = parsonsStatus.ok === true ? "#56e6ae" : parsonsStatus.ok === false ? "#ff5c8a" : "rgba(91,228,250,0.4)";
-    g.lineWidth = 2.5;
-    g.strokeRect(36, 114, W - 72, 260);
-
-    if (!solution.length) {
-      g.fillStyle = "rgba(180, 220, 235, 0.55)";
-      g.font = "italic 20px Menlo, Consolas, monospace";
-      g.fillText(es ? "# Arrastra bloques aquí..." : "# Drop blocks here...", 58, 168);
-    } else {
-      g.font = "bold 23px Menlo, Consolas, monospace";
-      solution.forEach((item, idx) => {
-        const b = PARSONS_BLOCKS.find((x) => x.id === item.id);
-        const y = 158 + idx * 46;
-        g.fillStyle = "rgba(69, 232, 255, 0.12)";
-        g.fillRect(54 + item.indent * 32, y - 22, W - 120 - item.indent * 32, 34);
-        g.fillStyle = b.distractor && parsonsStatus.ok === false ? "#ff7a9e" : "#8ef6ff";
-        g.fillText(`${"  ".repeat(item.indent)}${b.code}`, 66 + item.indent * 32, y);
-      });
-    }
-
-    g.font = "bold 18px Menlo, Consolas, monospace";
-    g.fillStyle = parsonsStatus.ok === true ? "#56e6ae" : parsonsStatus.ok === false ? "#ff7a9e" : "#ffe680";
-    g.fillText(parsonsStatus.text.slice(0, 62), 36, 418);
+    // Clean phosphor backdrop only — interactive Parsons UI renders flush as the CRT screen itself
+    const bg = g.createRadialGradient(W * 0.5, H * 0.45, 30, W * 0.5, H * 0.5, W * 0.72);
+    bg.addColorStop(0, "#0f212d");
+    bg.addColorStop(0.68, "#07131b");
+    bg.addColorStop(1, "#040a0f");
+    g.fillStyle = bg;
+    g.fillRect(0, 0, W, H);
   }
 
   function renderParsonsUI() {
@@ -293,7 +268,7 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
     const resetBtn = parsonsPanel.querySelector("[data-act='reset']");
     const closeBtn = parsonsPanel.querySelector("[data-act='close']");
 
-    titleEl.textContent = es ? "Demo Interactiva · Parsons Problem (ACM ITiCSE 2024)" : "Interactive Demo · Parsons Problem (ACM ITiCSE 2024)";
+    titleEl.textContent = es ? "CH 06 // PARSONS PROBLEM · ACM ITiCSE 2024" : "CH 06 // PARSONS PROBLEM · ACM ITiCSE 2024";
     subEl.textContent = es
       ? "Ordena e indenta 4 bloques para que max_of_two(a, b) retorne el mayor. Cuidado: hay 2 distractores."
       : "Arrange & indent 4 blocks so max_of_two(a, b) returns the larger value. Watch out for 2 distractors.";
@@ -365,7 +340,6 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
 
     statusEl.textContent = parsonsStatus.text;
     statusEl.className = "parsons-status" + (parsonsStatus.ok === true ? " ok" : parsonsStatus.ok === false ? " err" : "");
-    if (activeMode === "parsons") tv.setCustomDraw(drawParsonsOnCRT);
   }
 
   if (parsonsPanel) {
@@ -483,9 +457,16 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
       pushCli(`Cycled ${side} mountain equation.`, "#5be4fa");
     } else if (head === "play") {
       const q = rest.toLowerCase();
-      const idx = cards.findIndex((c) =>
-        `${c.es.title} ${c.en.title}`.toLowerCase().includes(q)
-      );
+      let idx = q
+        ? cards.findIndex((c) => `${c.es.title} ${c.en.title}`.toLowerCase().includes(q))
+        : -1;
+      if (q && idx < 0) {
+        idx = cards.findIndex((c) =>
+          `${c.es.sub || ""} ${c.en.sub || ""} ${c.es.body || ""} ${c.en.body || ""}`
+            .toLowerCase()
+            .includes(q)
+        );
+      }
       if (q && idx >= 0) {
         closeAll();
         onPlayCard?.(idx);
@@ -713,7 +694,7 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
     onFocusTV?.();
     resetParsons();
     if (parsonsPanel) parsonsPanel.hidden = false;
-    tv.setCustomDraw(drawParsonsOnCRT);
+    tv.setCustomDraw(drawParsonsOnCRT, { animated: false });
   }
 
   function openCli() {
@@ -731,9 +712,11 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
     tv.setCustomDraw(drawCliOnCRT);
   }
 
+  let lastRectKey = "";
   function closeAll(silent = false) {
     const wasActive = Boolean(activeMode);
     activeMode = null;
+    lastRectKey = "";
     if (parsonsPanel) parsonsPanel.hidden = true;
     if (cliPanel) cliPanel.hidden = true;
     tv.clearCustomDraw();
@@ -744,7 +727,11 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
     if (!activeMode) return;
     const panel = activeMode === "parsons" ? parsonsPanel : cliPanel;
     if (!panel) return;
-    if (!rect || rect.width < 480 || rect.height < 340) {
+    if (!rect || rect.width < 460 || rect.height < 320) {
+      const key = `${activeMode}:fallback`;
+      if (key === lastRectKey) return;
+      lastRectKey = key;
+      panel.classList.remove("in-crt");
       panel.style.left = "";
       panel.style.top = "";
       panel.style.width = "";
@@ -753,10 +740,18 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
       panel.style.transform = "";
       return;
     }
-    panel.style.left = `${Math.round(rect.left)}px`;
-    panel.style.top = `${Math.round(rect.top)}px`;
-    panel.style.width = `${Math.round(rect.width)}px`;
-    panel.style.height = `${Math.round(rect.height)}px`;
+    const L = Math.floor(rect.left);
+    const T = Math.floor(rect.top);
+    const W = Math.ceil(rect.width);
+    const H = Math.ceil(rect.height);
+    const key = `${activeMode}:${L},${T},${W},${H}`;
+    if (key === lastRectKey) return;
+    lastRectKey = key;
+    panel.classList.add("in-crt");
+    panel.style.left = `${L}px`;
+    panel.style.top = `${T}px`;
+    panel.style.width = `${W}px`;
+    panel.style.height = `${H}px`;
     panel.style.bottom = "auto";
     panel.style.transform = "none";
   }
