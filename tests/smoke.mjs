@@ -268,6 +268,23 @@ async function main() {
     await page.evaluate(() => window.__CV__.closeTVApps());
     await waitForView(page, "hand");
 
+    // 5c. Music Track Switcher & Optional Spotify Drawer (#12) + DJ synth remote commands (#16)
+    const initAudio = await page.evaluate(() => window.__CV__.getState());
+    assert.equal(initAudio.trackIndex, 0, "Default BGM track should be Felipe's original song (index 0)");
+    await page.click("#tracks-toggle");
+    assert.equal(await page.locator("#music-drawer").isVisible(), true, "Music drawer should open");
+    assert.equal(await page.locator("#md-tracks .md-track").count(), 4, "Should expose 4 built-in tracks");
+    await page.locator("#md-tracks .md-track").nth(1).click();
+    const afterTrack = await page.evaluate(() => window.__CV__.getState());
+    assert.equal(afterTrack.trackIndex, 1, "Clicking track 2 should switch active track");
+    await page.evaluate(() => {
+      window.__CV__.handleRemoteCmd({ action: "selectTrack", index: 0 });
+      window.__CV__.handleRemoteCmd({ action: "djChord", notes: [52, 59, 62, 66] });
+      window.__CV__.handleRemoteCmd({ action: "djDrum", kind: "kick" });
+      window.__CV__.handleRemoteCmd({ action: "djParam", patch: { cutoff: 3200 } });
+    });
+    await page.click("#music-drawer-close");
+
     // 6. Mobile viewport (375x667) -> no horizontal scroll
     await page.setViewportSize({ width: 375, height: 667 });
     await page.waitForTimeout(400);
@@ -288,6 +305,13 @@ async function main() {
     await remotePage.setViewportSize({ width: 390, height: 860 });
     await remotePage.waitForTimeout(150);
     await snap(remotePage, "08-remote-b-control");
+    await remotePage.click("#tab-dj");
+    await remotePage.waitForTimeout(150);
+    assert.equal(await remotePage.locator("#pane-dj").isVisible(), true, "DJ Synth tab should be visible");
+    assert.equal(await remotePage.locator("#pane-dj .dj-pad").count(), 8, "DJ Synth should show 8 scale pads");
+    assert.equal(await remotePage.locator("#pane-dj .dj-chord").count(), 4, "DJ Synth should show 4 chord pads");
+    assert.equal(await remotePage.locator("#pane-dj .dj-drum").count(), 4, "DJ Synth should show 4 drum pads");
+    await snap(remotePage, "09-remote-dj-synth");
     await remotePage.close();
 
     assert.deepEqual(errors, [], `Unexpected browser errors: ${errors.join("; ")}`);

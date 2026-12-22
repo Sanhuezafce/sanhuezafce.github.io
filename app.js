@@ -9,6 +9,7 @@ import { addNeonEdges, createBloomPipeline, createOutrunBackdrop } from "./synth
 import { createRemoteHost } from "./remote-host.js";
 import { cardTexture } from "./cards.js";
 import { createTVApps } from "./tv-apps.js";
+import { BGM_TRACKS, SPOTIFY_EMBED_URL, createAudioEngine } from "./synth-audio.js";
 
 // ---------- Language state ----------
 function initialLang() {
@@ -353,75 +354,101 @@ const nextBtn = document.getElementById("next");
 const backBtn = document.getElementById("back-btn");
 const langButtons = [...document.querySelectorAll("#lang-toggle button")];
 
-// ---------- Background music + Web Audio API AnalyserNode for TV speaker bars ----------
+// ---------- Background music + Track Switcher (#12) + Live DJ Synth (#16) ----------
 const bgmBtn = document.getElementById("bgm-toggle");
+const tracksBtn = document.getElementById("tracks-toggle");
+const musicDrawer = document.getElementById("music-drawer");
+const musicDrawerClose = document.getElementById("music-drawer-close");
+const mdTracksEl = document.getElementById("md-tracks");
+const spotifyToggle = document.getElementById("spotify-toggle");
+const spotifyWrap = document.getElementById("spotify-embed-wrap");
+
 const bgm = new Audio("./assets/bgm.mp3");
 bgm.loop = true;
-bgm.volume = 0.35;
-let bgmMuted = false;
-try { bgmMuted = localStorage.getItem("cv-bgm-muted") === "1"; } catch { /* ignore */ }
-
-let audioCtx = null, analyser = null, freqData = null;
-const audioBands = [0, 0, 0, 0, 0];
-function ensureAudioAnalyser() {
-  if (audioCtx) {
-    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
-    return;
-  }
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return;
-  try {
-    audioCtx = new AC();
-    const src = audioCtx.createMediaElementSource(bgm);
-    analyser = audioCtx.createAnalyser();
-    analyser.fftSize = 128;
-    analyser.smoothingTimeConstant = 0.78;
-    src.connect(analyser);
-    analyser.connect(audioCtx.destination);
-    freqData = new Uint8Array(analyser.frequencyBinCount);
-  } catch { /* ignore if audio graph unavailable */ }
-}
+const audioEngine = createAudioEngine({ bgmEl: bgm });
 
 function sampleAudioBands() {
-  if (bgmMuted || bgm.paused || !analyser || !freqData) return null;
-  analyser.getByteFrequencyData(freqData);
-  const ranges = [[1, 4], [4, 8], [8, 14], [14, 24], [24, 42]];
-  for (let b = 0; b < 5; b++) {
-    let sum = 0;
-    const [lo, hi] = ranges[b];
-    for (let k = lo; k < hi; k++) sum += freqData[k];
-    audioBands[b] = Math.min(1, (sum / ((hi - lo) * 255)) * 1.45);
-  }
-  return audioBands;
+  return audioEngine.sampleBands();
 }
 
 function syncBgmBtn() {
-  if (!bgmBtn) return;
-  const active = !bgmMuted;
-  bgmBtn.setAttribute("aria-pressed", String(active));
-  bgmBtn.textContent = active ? "♫ ON" : "♫ OFF";
+  const active = !audioEngine.isMuted();
+  if (bgmBtn) {
+    bgmBtn.setAttribute("aria-pressed", String(active));
+    bgmBtn.textContent = active ? "♫ ON" : "♫ OFF";
+  }
+  if (mdTracksEl) {
+    const cur = audioEngine.getTrackIndex();
+    mdTracksEl.querySelectorAll(".md-track").forEach((b, i) => {
+      b.classList.toggle("active", i === cur && active);
+    });
+  }
 }
 
-function tryPlayBgm() {
-  if (bgmMuted || !bgm.paused) return;
-  ensureAudioAnalyser();
-  bgm.play().catch(() => { /* autoplay blocked until first user gesture */ });
+if (mdTracksEl) {
+  BGM_TRACKS.forEach((tr, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "md-track";
+    b.textContent = `${i + 1}. ${tr.name}`;
+    b.addEventListener("click", () => {
+      audioEngine.selectTrack(i);
+      syncBgmBtn();
+      remoteHost?.broadcast();
+    });
+    mdTracksEl.appendChild(b);
+  });
+}
+
+if (tracksBtn && musicDrawer) {
+  const setDrawerOpen = (open) => {
+    musicDrawer.hidden = !open;
+    tracksBtn.setAttribute("aria-expanded", String(open));
+  };
+  tracksBtn.addEventListener("click", () => setDrawerOpen(musicDrawer.hidden));
+  if (musicDrawerClose) musicDrawerClose.addEventListener("click", () => setDrawerOpen(false));
+}
+
+if (spotifyToggle && spotifyWrap) {
+  let spotifyLoaded = false;
+  spotifyToggle.addEventListener("click", () => {
+    const show = spotifyWrap.hidden;
+    spotifyWrap.hidden = !show;
+    spotifyToggle.textContent = show ? "Spotify Playlist ▴" : "Spotify Playlist ▾";
+    if (show) {
+      if (!spotifyLoaded) {
+        const iframe = document.createElement("iframe");
+        iframe.style.borderRadius = "10px";
+        iframe.src = SPOTIFY_EMBED_URL;
+        iframe.width = "100%";
+        iframe.height = "152";
+        iframe.frameBorder = "0";
+        iframe.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
+        iframe.loading = "lazy";
+        spotifyWrap.appendChild(iframe);
+        spotifyLoaded = true;
+      }
+      // Pause built-in BGM so Spotify doesn't overlap
+      if (!audioEngine.isMuted()) {
+        audioEngine.setMuted(true);
+        syncBgmBtn();
+      }
+    }
+  });
 }
 
 if (bgmBtn) {
   bgmBtn.addEventListener("click", () => {
-    bgmMuted = !bgmMuted;
-    try { localStorage.setItem("cv-bgm-muted", bgmMuted ? "1" : "0"); } catch { /* ignore */ }
-    if (bgmMuted) bgm.pause();
-    else tryPlayBgm();
+    audioEngine.setMuted(!audioEngine.isMuted());
     syncBgmBtn();
+    remoteHost?.broadcast();
   });
 }
 syncBgmBtn();
-tryPlayBgm();
+audioEngine.tryStart();
 const unlockBgm = () => {
-  tryPlayBgm();
-  if (!bgm.paused || bgmMuted) {
+  audioEngine.tryStart();
+  if (!bgm.paused || audioEngine.isMuted() || audioEngine.getTrackIndex() !== 0) {
     removeEventListener("pointerdown", unlockBgm);
     removeEventListener("keydown", unlockBgm);
   }
@@ -853,7 +880,7 @@ let orbitDrag = null;
 
 function aboveLine(e) { return e.clientY < innerHeight * PLAY_LINE; }
 function isUIEvent(e) {
-  return Boolean(e.target && e.target.closest && e.target.closest("#action-bar, #top-controls, #math-chip, #formula-plaque, #remote-modal, #parsons-overlay, #cli-overlay"));
+  return Boolean(e.target && e.target.closest && e.target.closest("#action-bar, #top-controls, #math-chip, #formula-plaque, #remote-modal, #parsons-overlay, #cli-overlay, #music-drawer"));
 }
 
 addEventListener("pointerdown", (e) => {
@@ -976,7 +1003,10 @@ function getRemoteSnapshot() {
   }
   return {
     lang,
-    bgmOn: !bgmMuted,
+    bgmOn: !audioEngine.isMuted(),
+    trackIndex: audioEngine.getTrackIndex(),
+    trackName: audioEngine.getTrack().name,
+    djState: audioEngine.getDjState(),
     playedIndex: played ? played.userData.i : null,
     target,
     isOverview,
@@ -1026,6 +1056,26 @@ function handleRemoteCmd(msg) {
     remoteHost.syncLang();
   } else if (msg.action === "toggleBgm") {
     if (bgmBtn) bgmBtn.click();
+  } else if (msg.action === "nextTrack") {
+    audioEngine.nextTrack();
+    syncBgmBtn();
+    remoteHost?.broadcast();
+  } else if (msg.action === "selectTrack" && typeof msg.index === "number") {
+    audioEngine.selectTrack(msg.index);
+    syncBgmBtn();
+    remoteHost?.broadcast();
+  } else if (msg.action === "djNoteOn" && typeof msg.midi === "number") {
+    audioEngine.djNoteOn(msg.midi, msg.voice);
+  } else if (msg.action === "djNoteOff" && typeof msg.midi === "number") {
+    audioEngine.djNoteOff(msg.midi);
+  } else if (msg.action === "djChord" && Array.isArray(msg.notes)) {
+    audioEngine.djChord(msg.notes);
+  } else if (msg.action === "djDrum" && typeof msg.kind === "string") {
+    audioEngine.djDrum(msg.kind);
+  } else if (msg.action === "djFx" && typeof msg.kind === "string") {
+    audioEngine.djFx(msg.kind);
+  } else if (msg.action === "djParam" && msg.patch) {
+    audioEngine.setDjParam(msg.patch);
   } else if (msg.action === "jumpOverview") {
     jumpToOverview();
   } else if (msg.action === "orbitDelta") {
@@ -1136,6 +1186,8 @@ window.__CV__ = {
     remoteUrl: remoteHost.getRemoteUrl(),
     tvShowingQR: tv.isShowingQR(),
     tvAppMode: tvApps.getMode(),
+    trackIndex: audioEngine.getTrackIndex(),
+    trackName: audioEngine.getTrack().name,
   }),
   playCard: (i) => { if (cards[i]) play(cards[i]); },
   triggerTVControl: (ctrl) => activateTVControl(ctrl),

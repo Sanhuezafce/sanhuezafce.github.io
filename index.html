@@ -315,6 +315,46 @@
       flex: 1; background: transparent; border: 0; outline: 0; color: #e8f6ff;
       font: 600 .84rem/1.2 Menlo, Consolas, monospace;
     }
+
+    /* Music Track Switcher + Optional Spotify Playlist Drawer (#12) */
+    #tracks-toggle {
+      padding: 6px 9px; border-radius: 999px; cursor: pointer;
+      background: rgba(16, 22, 32, 0.88); color: #ffe680;
+      border: 1px solid rgba(255, 230, 128, 0.45);
+      font: 700 .76rem/1 Menlo, Consolas, monospace;
+    }
+    #tracks-toggle:hover { background: rgba(28, 38, 52, 0.96); }
+    #music-drawer {
+      position: fixed; top: 54px; right: 16px; z-index: 32;
+      width: min(340px, calc(100vw - 24px));
+      background: rgba(10, 15, 24, 0.94);
+      border: 1.5px solid rgba(91, 228, 250, 0.48);
+      border-radius: 14px; padding: 12px 14px; color: #e8f4fa;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(10px);
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+    #music-drawer[hidden] { display: none; }
+    .md-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .md-title { font: 700 .8rem/1 Menlo, Consolas, monospace; color: #5be4fa; letter-spacing: .04em; }
+    .md-tracks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+    .md-track {
+      background: rgba(22, 32, 46, 0.92); color: #cce8f4;
+      border: 1px solid rgba(91, 228, 250, 0.28); border-radius: 8px;
+      padding: 7px 8px; font: 600 .74rem/1.2 Menlo, Consolas, monospace;
+      cursor: pointer; text-align: left;
+    }
+    .md-track.active { border-color: #56e6ae; color: #56e6ae; background: rgba(16, 42, 44, 0.95); }
+    .md-spotify-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid rgba(91, 228, 250, 0.2); padding-top: 8px; }
+    .md-spotify-btn {
+      background: rgba(24, 52, 36, 0.92); color: #1ed760;
+      border: 1px solid rgba(30, 215, 96, 0.55); border-radius: 999px;
+      padding: 5px 11px; font: 700 .74rem/1 Menlo, Consolas, monospace; cursor: pointer;
+    }
+    .md-spotify-link { color: #8ef6ff; font: 600 .72rem/1 Menlo, monospace; text-decoration: none; }
+    .md-spotify-link:hover { text-decoration: underline; }
+    #spotify-embed-wrap { margin-top: 10px; }
+    #spotify-embed-wrap[hidden] { display: none; }
   </style>
   <script type="importmap">
     { "imports": { "three": "./vendor/three/three.module.js" } }
@@ -332,10 +372,24 @@
     <button id="cli-toggle" type="button" title="Open CRT Terminal Sandbox (shortcut: /)">&gt;_ CLI</button>
     <button id="remote-toggle" type="button" title="Zoom to TV and show phone remote QR code">📱 Remote</button>
     <button id="bgm-toggle" type="button" aria-pressed="true" title="Toggle background music">♫ ON</button>
+    <button id="tracks-toggle" type="button" aria-expanded="false" title="Switch music track or open Spotify playlist">♪ Tracks</button>
     <div id="lang-toggle" role="group" aria-label="Language">
       <button type="button" data-lang="es" aria-pressed="true">ES</button>
       <button type="button" data-lang="en" aria-pressed="false">EN</button>
     </div>
+  </div>
+
+  <div id="music-drawer" hidden>
+    <div class="md-head">
+      <span class="md-title">♫ AUDIO DECK</span>
+      <button type="button" class="p-btn" id="music-drawer-close">✕</button>
+    </div>
+    <div class="md-tracks" id="md-tracks"></div>
+    <div class="md-spotify-bar">
+      <button type="button" class="md-spotify-btn" id="spotify-toggle">Spotify Playlist ▾</button>
+      <a class="md-spotify-link" href="https://open.spotify.com/playlist/2Vx9LVFQsmfdfpEqIuKKXi" target="_blank" rel="noopener noreferrer">Open ↗</a>
+    </div>
+    <div id="spotify-embed-wrap" hidden></div>
   </div>
 
   <button id="formula-plaque" type="button" hidden title="Click or press Enter to switch mathematical formula">
@@ -418,8 +472,8 @@
     </form>
   </div>
 
-  <script defer src="vendor/peerjs/peerjs.min.js?v=11"></script>
-  <script defer src="vendor/qr/qrcode.js?v=11"></script>
-  <script type="module" src="app.js?v=11"></script>
+  <script defer src="vendor/peerjs/peerjs.min.js?v=12"></script>
+  <script defer src="vendor/qr/qrcode.js?v=12"></script>
+  <script type="module" src="app.js?v=12"></script>
 </body>
 </html>
