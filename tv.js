@@ -339,17 +339,19 @@ export function createTV(profile, ui, initialLang = "es") {
       qr.addData(q.url);
       qr.make();
       const count = qr.getModuleCount();
-      const pad = 18;
-      const cell = (boxSize - pad * 2) / count;
+      const quietModules = 4;
+      const cell = Math.floor(boxSize / (count + quietModules * 2));
+      const qrPx = cell * count;
+      const pad = Math.floor((boxSize - qrPx) / 2);
       g.fillStyle = "#000000";
       for (let r = 0; r < count; r++) {
         for (let c = 0; c < count; c++) {
           if (qr.isDark(r, c)) {
             g.fillRect(
-              Math.floor(boxX + pad + c * cell),
-              Math.floor(boxY + pad + r * cell),
-              Math.ceil(cell),
-              Math.ceil(cell)
+              boxX + pad + c * cell,
+              boxY + pad + r * cell,
+              cell,
+              cell
             );
           }
         }
