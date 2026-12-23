@@ -244,8 +244,8 @@ scene.add(backstageWall);
 decor.push(backstageWall);
 decorById.backstage = backstageWall;
 const VIEW_BACKSTAGE = {
-  pos: new THREE.Vector3(0.4, -4.65, 9.8),
-  look: new THREE.Vector3(0.4, -5.05, -0.8),
+  pos: new THREE.Vector3(0.05, -4.65, 9.2),
+  look: new THREE.Vector3(0.05, -5.0, -0.8),
 };
 function syncResponsiveCamera() {
   const aspect = innerWidth / innerHeight;
@@ -266,8 +266,8 @@ function syncResponsiveCamera() {
   const bookDist = Math.max(leftD.bookDist, 2.35 / safeHalfTanX);
   const bookElev = 0.92 * (bookDist / leftD.bookDist);
   VIEW_BOOK.pos.copy(VIEW_BOOK.look).addScaledVector(n, bookDist).add(new THREE.Vector3(0, bookElev, 0));
-  const backDist = Math.max(10.6, 6.4 / safeHalfTanX);
-  VIEW_BACKSTAGE.pos.set(0.4, -4.65, -0.8 + backDist);
+  const backDist = Math.max(9.9, 6.2 / safeHalfTanX);
+  VIEW_BACKSTAGE.pos.set(0.05, -4.65, -0.8 + backDist);
 }
 syncResponsiveCamera();
 const OVERVIEW_LOOK = new THREE.Vector3(0, 4.5, -14);
@@ -1567,6 +1567,7 @@ function tick() {
   if (view !== prevView) {
     if (view === VIEW_BACKSTAGE || prevView === VIEW_BACKSTAGE) {
       startBackstageDive(camPos, camLook, view, now);
+      if (view === VIEW_BACKSTAGE) backstageWall.userData.triggerDrop?.();
     } else {
       backstageDive = null;
     }
