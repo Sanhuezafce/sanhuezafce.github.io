@@ -323,10 +323,9 @@ const _handOut = { pos: _handPos, q: _handQuat, scale: 1 };
 const _dragQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.2, 0, 0));
 function handPose(i, hover) {
   const t = i - mid;
-  const isBackstage = CARDS[i]?.target === "backstage";
   _handPos.set(
-    t * handGap() * (hover ? 0.86 : 1) + (isBackstage && !hover ? 0.22 : 0),
-    2.85 + (hover ? 1.15 : isBackstage ? 0.14 : 0) - Math.abs(t) * 0.1,
+    t * handGap() * (hover ? 0.86 : 1),
+    2.85 + (hover ? 1.15 : 0) - Math.abs(t) * 0.1,
     5.4 + Math.abs(t) * 0.09 + i * 0.06 + (hover ? 1.75 : 0)
   );
   _handEuler.set(hover ? -0.16 : -0.5, 0, hover ? 0 : -t * 0.075);
@@ -1522,8 +1521,32 @@ window.__CV__ = {
 // ---------- Loop ----------
 let lastT = performance.now() / 1000;
 let lastMathT = "";
-const _camTargetDir = new THREE.Vector3();
-const _camCurDir = new THREE.Vector3();
+let prevView = view;
+let backstageSweep = null;
+function startBackstageSweep(fromPos, fromLook, toView, entering, now) {
+  const d0 = fromLook.clone().sub(fromPos);
+  const len0 = Math.max(d0.length(), 0.001);
+  const d1 = toView.look.clone().sub(toView.pos);
+  const len1 = Math.max(d1.length(), 0.001);
+  const startYaw = Math.atan2(d0.x, d0.z);
+  const endYaw = Math.atan2(d1.x, d1.z);
+  let deltaYaw = endYaw - startYaw;
+  while (deltaYaw > Math.PI) deltaYaw -= Math.PI * 2;
+  while (deltaYaw < -Math.PI) deltaYaw += Math.PI * 2;
+  if (Math.abs(Math.abs(deltaYaw) - Math.PI) < 0.2) deltaYaw = entering ? Math.PI : -Math.PI;
+  backstageSweep = {
+    t0: now,
+    dur: 0.9,
+    fromPos: fromPos.clone(),
+    toView,
+    startYaw,
+    deltaYaw,
+    startPitch: Math.asin(THREE.MathUtils.clamp(d0.y / len0, -0.99, 0.99)),
+    endPitch: Math.asin(THREE.MathUtils.clamp(d1.y / len1, -0.99, 0.99)),
+    startDist: len0,
+    endDist: len1,
+  };
+}
 function tick() {
   requestAnimationFrame(tick);
   if (document.hidden) { lastT = performance.now() / 1000; return; }
@@ -1557,15 +1580,37 @@ function tick() {
   dockLedMat.color.setHex(played ? 0x29e5ff : 0xd4a44a);
   const t = performance.now() / 1000;
   decor.forEach((o) => o.userData.update?.(t));
-  camPos.lerp(view.pos, camK);
-  _camTargetDir.copy(view.look).sub(view.pos);
-  _camCurDir.copy(camLook).sub(camPos);
-  if (_camTargetDir.lengthSq() > 0.01 && _camCurDir.lengthSq() > 0.01) {
-    _camTargetDir.normalize();
-    _camCurDir.normalize();
-    if (_camTargetDir.dot(_camCurDir) < -0.2) camLook.x += (14 - camLook.x) * camK;
+  if (view !== prevView) {
+    if (view === VIEW_BACKSTAGE || prevView === VIEW_BACKSTAGE) {
+      startBackstageSweep(camPos, camLook, view, view === VIEW_BACKSTAGE, now);
+    } else {
+      backstageSweep = null;
+    }
+    prevView = view;
   }
-  camLook.lerp(view.look, camK);
+  if (backstageSweep) {
+    const u = Math.min((now - backstageSweep.t0) / backstageSweep.dur, 1);
+    const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+    camPos.lerpVectors(backstageSweep.fromPos, backstageSweep.toView.pos, e);
+    camPos.y += Math.sin(u * Math.PI) * 0.9;
+    const yaw = backstageSweep.startYaw + backstageSweep.deltaYaw * e;
+    const pitch = backstageSweep.startPitch + (backstageSweep.endPitch - backstageSweep.startPitch) * e;
+    const dist = backstageSweep.startDist + (backstageSweep.endDist - backstageSweep.startDist) * e;
+    const cp = Math.cos(pitch);
+    camLook.set(
+      camPos.x + Math.sin(yaw) * cp * dist,
+      camPos.y + Math.sin(pitch) * dist,
+      camPos.z + Math.cos(yaw) * cp * dist
+    );
+    if (u >= 1) {
+      camPos.copy(backstageSweep.toView.pos);
+      camLook.copy(backstageSweep.toView.look);
+      backstageSweep = null;
+    }
+  } else {
+    camPos.lerp(view.pos, camK);
+    camLook.lerp(view.look, camK);
+  }
   camera.position.copy(camPos); camera.lookAt(camLook);
   bloom.render();
 }
