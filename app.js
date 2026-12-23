@@ -1088,7 +1088,7 @@ addEventListener("wheel", (e) => {
 addEventListener("keydown", (e) => {
   if (tourOpen) {
     if (e.key === "Escape") { closeTour(true); return; }
-    if (e.key === "ArrowRight" || e.key === "Enter") {
+    if (e.key === "ArrowRight" || (e.key === "Enter" && !(e.target && e.target.closest && e.target.closest("#tour-overlay button")))) {
       e.preventDefault();
       if (tourStep < TOUR_STEPS.length - 1) { tourStep++; renderTourStep(); }
       else closeTour(true);
