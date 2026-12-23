@@ -60,7 +60,7 @@ This site was built end-to-end using an **agentic engineering workflow**—direc
 
 ```bash
 # 1. Serve statically (no build step required; Three.js is vendored in vendor/three/)
-python3 serve.py
+python3 scripts/serve.py
 # Open http://localhost:8123
 
 # 2. Run automated Playwright smoke suite
@@ -75,19 +75,20 @@ npm run perf
 
 | File | Responsibility |
 |---|---|
-| `index.html` | Page shell, responsive HUD, tourist guide modal, CRT app panels, WebGL fallback, Three.js import map |
-| `app.js` | Main controller: scene setup, view FSM, camera rig, raycasting, wheel/keyboard/touch routing, tourist guide |
-| `cv-data.js` | Bilingual ES/EN CV data (`PROFILE`, `CARDS`, `TV_SLIDES`, `BOOK_CHAPTERS`, `CERT_ITEMS`, `GALLERY_ITEMS`, `TOUR_STEPS`) & obfuscated email helper |
-| `tv.js` | Molded CRT TV model, standby ASCII portrait, slide renderer + meta low-poly preview, engraved hologram buttons, animated antenna waves |
-| `tv-apps.js` | Interactive 2-column Parsons Problem (ACM ITiCSE 2024) and programmable `>_ CLI` sandbox projected flush onto the CRT glass |
-| `decorations.js` | Enlarged hardcover 3D book, floating verified diplomas, and right gallery stage |
-| `models.js` | Pure leaf 3D artifact factories (PlantSat 3U, SUCHAI 1U, Parsons, FinOps, Dimir, Mini-Diorama) |
-| `theme.js` | Shared 3-tier design tokens, procedural PMREM studio IBL, micro-roughness grain, and baked contact shadows |
-| `synthwave.js` | Live switchable GLSL mountain/grid shaders and half-resolution Gaussian bloom post-processing |
-| `synth-audio.js` | Playback-buffered BGM player, live Web Audio DJ synthesizer, and bass FFT analyser for speaker woofer glow |
-| `remote-host.js`, `remote.html`, `remote.js` | Zero-backend QR-paired WebRTC phone remote (touchpad, gyroscope, teletext holo keys, DJ synth) |
-| `tests/smoke.mjs`, `tests/perf.mjs` | Automated end-to-end smoke tests and seeded deterministic performance benchmark |
-| `PLAN.md`, `cv.md` | Active product roadmap and Markdown reference notes |
+| `index.html`, `remote.html` | Static entrypoints, responsive HUD, tourist guide, CRT app panels, and phone remote UI |
+| `src/app.js` | Main controller: scene setup, view FSM, camera rig, raycasting, input routing, and unified action dock |
+| `src/cv-data.js` | Bilingual ES/EN CV data (`PROFILE`, `CARDS`, `TV_SLIDES`, `BOOK_CHAPTERS`, `CERT_ITEMS`, `GALLERY_ITEMS`, `TOUR_STEPS`) |
+| `src/tv.js` | Sony PVM-style CRT TV hardware, standby ASCII portrait, rear spec plate, QR pairing screen, hologram keys, and antenna waves |
+| `src/tv-apps.js` | Interactive drag-and-drop Parsons Problem (ACM ITiCSE 2024) and programmable `>_ CLI` sandbox flush on the CRT glass |
+| `src/decorations.js` | Hardcover 3D book (B&W archival portrait, two-sided physical page turn), floating diplomas, and right gallery stage |
+| `src/models.js` | Pure leaf 3D artifact factories (Synthwave Planetoid, PlantSat 3U, SUCHAI 1U, Parsons, FinOps, Dimir) |
+| `src/theme.js` | Shared 3-tier design tokens, procedural PMREM studio IBL, micro-roughness grain, and baked contact shadows |
+| `src/synthwave.js` | Switchable GLSL mountain/grid shaders, horizon-clipped sunset, and half-resolution Gaussian bloom + ACES grade |
+| `src/synth-audio.js` | Playback-buffered BGM player, live Web Audio DJ synthesizer, and bass FFT analyser for speaker woofer glow |
+| `src/remote-host.js`, `src/remote.js` | Zero-backend QR-paired WebRTC phone remote (touchpad, gyroscope, teletext holo keys, DJ synth) |
+| `src/cards.js`, `src/traces.js`, `src/ascii-portrait.js` | Matte data-chip cartridges, randomized circuit traces, and ASCII portrait data |
+| `tests/smoke.mjs`, `tests/perf.mjs` | Automated Playwright smoke suite and seeded deterministic performance benchmark |
+| `docs/` | Roadmap (`PLAN.md`), development notes (`HISTORY.md`), and Markdown CV reference (`cv.md`) |
 
 ## Contact & Links
 
@@ -96,4 +97,3 @@ npm run perf
 - **GitHub:** [github.com/sanhuezafce](https://github.com/sanhuezafce)
 - **AWS Certification (Credly):** [AWS Solutions Architect – Associate](https://www.credly.com/badges/25c1858d-81ee-4d40-a3f1-2b8d7f3e47f8/linked_in?t=syosmu)
 - **Publication:** [ACM ITiCSE 2024 — Parsons Problems](https://dl.acm.org/doi/10.1145/3649217.3653590)
-- **Email:** Available via click-to-copy inside the **Education → Contact** chapter on [sanhuezafce.github.io](https://sanhuezafce.github.io/)
