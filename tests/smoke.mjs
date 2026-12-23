@@ -172,7 +172,7 @@ async function main() {
     await copyEmailBtn.click();
     await page.waitForTimeout(150);
     const revealed = await copyEmailBtn.textContent();
-    assert.ok(revealed.startsWith("✓ ") && revealed.includes("@gmail.com"), "Clicking copy-email should reveal assembled GitHub email");
+    assert.ok(revealed.includes("@gmail.com"), "Clicking copy-email should reveal assembled GitHub email");
     await page.keyboard.press("Escape");
     await waitForView(page, "hand");
 

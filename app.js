@@ -38,11 +38,12 @@ function showFallback() {
 }
 function copyEmailToButton(btn) {
   const email = getContactEmail();
-  const done = () => { btn.textContent = `✓ ${email}`; };
+  const showCopied = () => { btn.textContent = `✓ ${email}`; };
+  const showRevealed = () => { btn.textContent = email; };
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(email).then(done).catch(done);
+    navigator.clipboard.writeText(email).then(showCopied).catch(showRevealed);
   } else {
-    done();
+    showRevealed();
   }
 }
 
