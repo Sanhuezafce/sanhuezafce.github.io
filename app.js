@@ -1340,6 +1340,10 @@ const menuToggleBtn = document.getElementById("menu-toggle");
 const topMenu = document.getElementById("top-menu");
 function setTopMenuOpen(open) {
   if (!topMenu || !menuToggleBtn) return;
+  if (open && musicDrawer && !musicDrawer.hidden) {
+    musicDrawer.hidden = true;
+    tracksBtn?.setAttribute("aria-expanded", "false");
+  }
   topMenu.hidden = !open;
   menuToggleBtn.setAttribute("aria-expanded", String(open));
 }
