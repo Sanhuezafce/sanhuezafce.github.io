@@ -201,22 +201,21 @@ function bookSpreadTexture(chapter, curLang, pageIdx, total) {
 
   if (isContact) {
     const entries = [
-      { k: "EMAIL",    v: "fesanhue@dcc.uchile.cl" },
-      { k: curLang === "en" ? "PHONE" : "TELÉFONO", v: "+56 9 5670 5786" },
+      { k: "EMAIL",    v: curLang === "en" ? "Click 'Copy Email' below" : "Usa «Copiar correo» abajo" },
       { k: "GITHUB",   v: "github.com/sanhuezafce" },
       { k: "LINKEDIN", v: "linkedin.com/in/sanhuezafce" },
     ];
     entries.forEach((row, idx) => {
-      const y = 158 + idx * 144;
+      const y = 176 + idx * 176;
       g.fillStyle = "rgba(124, 45, 66, 0.09)";
-      g.fillRect(rx, y, rw, 118);
+      g.fillRect(rx, y, rw, 134);
       g.fillStyle = "#7c2d42";
-      g.fillRect(rx, y, 8, 118);
+      g.fillRect(rx, y, 8, 134);
       g.font = "bold 21px Menlo, Consolas, monospace";
-      g.fillText(row.k, rx + 26, y + 18);
+      g.fillText(row.k, rx + 26, y + 22);
       g.fillStyle = "#161210";
-      g.font = "bold 33px Georgia, serif";
-      g.fillText(row.v, rx + 26, y + 54);
+      g.font = "bold 32px Georgia, serif";
+      g.fillText(row.v, rx + 26, y + 60);
     });
     g.fillStyle = "#6c2a3c";
     g.font = "italic 26px Georgia, serif";
@@ -388,7 +387,11 @@ export function academicStation(certItems, bookChapters, initialLang = "es") {
     getMeta(curLang = lang) {
       const ch = bookChapters[this.index];
       const loc = ch[curLang] || ch.es;
-      const links = (ch.links || []).map((l) => ({ url: l.url, label: l.label[curLang] || l.label.es }));
+      const links = (ch.links || []).map((l) => ({
+        url: l.url,
+        action: l.action,
+        label: l.label[curLang] || l.label.es,
+      }));
       return { caption: `${loc.title} — ${loc.sub}`, links };
     },
   };
@@ -1021,7 +1024,103 @@ function makeDimirCoin() {
   return g;
 }
 
-export { makePlantSat3U, makeSuchai1U, makeParsonsStack, makeFinOpsSurface, makeDimirCoin };
+// 6. Lightweight low-poly Mini Diorama (meta replica of this very portfolio desk, zero recursion)
+function makeMiniDiorama() {
+  const g = new THREE.Group();
+
+  // Mini playmat slab with magenta neon border
+  const matSlab = new THREE.Mesh(
+    new THREE.BoxGeometry(1.5, 0.07, 1.25),
+    new THREE.MeshStandardMaterial({ color: 0x100528, roughness: 0.6, metalness: 0.2 })
+  );
+  addNeonEdges(matSlab, 0xff3fd8, 0.95);
+  matSlab.position.y = -0.34;
+  g.add(matSlab);
+
+  // Mini CRT TV body at back center + fake nested screen inside
+  const tvBody = new THREE.Mesh(
+    new THREE.BoxGeometry(0.56, 0.42, 0.34),
+    new THREE.MeshStandardMaterial({ color: 0x1d222c, roughness: 0.55, metalness: 0.35 })
+  );
+  addNeonEdges(tvBody, 0x00e5ff, 0.8);
+  tvBody.position.set(0, -0.09, -0.34);
+  g.add(tvBody);
+
+  const tvGlass = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.42, 0.28),
+    new THREE.MeshBasicMaterial({ color: 0x0c3442 })
+  );
+  tvGlass.position.set(0, -0.08, -0.168);
+  g.add(tvGlass);
+
+  // Tiny glowing fake-recursion dot inside the mini TV glass
+  const tinyInner = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.16, 0.10),
+    new THREE.MeshBasicMaterial({ color: 0xff55dc })
+  );
+  tinyInner.position.set(0, -0.08, -0.165);
+  g.add(tinyInner);
+
+  // Mini synthwave sun behind TV
+  const miniSun = new THREE.Mesh(
+    new THREE.CircleGeometry(0.28, 20),
+    new THREE.MeshBasicMaterial({ color: 0xff7b54, side: THREE.DoubleSide })
+  );
+  miniSun.position.set(0, 0.24, -0.58);
+  g.add(miniSun);
+
+  // Two low-poly mountain pyramids flanking the mini TV
+  const mtnMat = new THREE.MeshStandardMaterial({ color: 0x0b0722, roughness: 0.8, flatShading: true });
+  for (const sx of [-0.52, 0.52]) {
+    const peak = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.38, 4), mtnMat);
+    addNeonEdges(peak, 0x00e5ff, 0.85);
+    peak.position.set(sx, -0.11, -0.44);
+    g.add(peak);
+  }
+
+  // Mini cream open hardcover book on the left
+  const miniBook = new THREE.Mesh(
+    new THREE.BoxGeometry(0.32, 0.05, 0.22),
+    new THREE.MeshStandardMaterial({ color: 0xf4ead5, roughness: 0.8 })
+  );
+  miniBook.position.set(-0.46, -0.26, 0.06);
+  miniBook.rotation.set(0.25, 0.35, 0);
+  g.add(miniBook);
+
+  // Mini gallery pedestal + emerald crystal on the right
+  const miniPed = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.11, 0.14, 0.10, 6),
+    new THREE.MeshStandardMaterial({ color: 0x160a30, flatShading: true })
+  );
+  addNeonEdges(miniPed, 0xff3fd8, 0.8);
+  miniPed.position.set(0.48, -0.25, 0.06);
+  g.add(miniPed);
+
+  const miniGem = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.08, 0),
+    new THREE.MeshBasicMaterial({ color: 0x05ffa1 })
+  );
+  miniGem.position.set(0.48, -0.10, 0.06);
+  g.add(miniGem);
+
+  // 4 tiny fanned matte data chips in front
+  const chipCols = [0x00e5ff, 0xffe680, 0xff9e64, 0xff55dc];
+  chipCols.forEach((col, i) => {
+    const chip = new THREE.Mesh(
+      new THREE.BoxGeometry(0.15, 0.20, 0.025),
+      new THREE.MeshStandardMaterial({ color: 0x111520, roughness: 0.5 })
+    );
+    addNeonEdges(chip, col, 0.9);
+    chip.position.set(-0.33 + i * 0.22, -0.19, 0.42);
+    chip.rotation.set(-0.22, (1.5 - i) * 0.12, 0);
+    g.add(chip);
+  });
+
+  g.rotation.x = 0.22;
+  return g;
+}
+
+export { makePlantSat3U, makeSuchai1U, makeParsonsStack, makeFinOpsSurface, makeDimirCoin, makeMiniDiorama };
 
 export const PLACEHOLDER_PIECES = [
   makePlantSat3U,
@@ -1029,6 +1128,7 @@ export const PLACEHOLDER_PIECES = [
   makeParsonsStack,
   makeFinOpsSurface,
   makeDimirCoin,
+  makeMiniDiorama,
 ];
 
 // userData: count, index, cycle(dir), goto(i), setLang(lang), getMeta(lang)

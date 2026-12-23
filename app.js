@@ -1,7 +1,7 @@
 // 3D playmat CV. Each CV entry is a card in your hand.
 // Click or drag a card up: it flies onto the mat and the camera focuses on the TV, certificate stand, or 3D gallery.
 import * as THREE from "three";
-import { BOOK_CHAPTERS, CARDS, DIORAMA_MATH_STOPS, PROFILE, TV_SLIDES, UI } from "./cv-data.js";
+import { BOOK_CHAPTERS, CARDS, DIORAMA_MATH_STOPS, PROFILE, TOUR_STEPS, TV_SLIDES, UI, getContactEmail } from "./cv-data.js";
 import { DECORATIONS } from "./decorations.js";
 import { createTV } from "./tv.js";
 import { createTraces } from "./traces.js";
@@ -29,7 +29,22 @@ function showFallback() {
   document.getElementById("fb-sub").textContent = (PROFILE.tagline[lang] || PROFILE.tagline.es).join(" · ");
   document.getElementById("fb-title").textContent = s.webglTitle;
   document.getElementById("fb-body").textContent = s.webglBody;
+  const fbEmail = document.getElementById("fb-email");
+  if (fbEmail) {
+    fbEmail.textContent = lang === "en" ? "Copy Email" : "Copiar correo";
+    fbEmail.onclick = () => copyEmailToButton(fbEmail);
+  }
   fallbackEl.hidden = false;
+}
+function copyEmailToButton(btn) {
+  const email = getContactEmail();
+  const showCopied = () => { btn.textContent = `✓ ${email}`; };
+  const showRevealed = () => { btn.textContent = email; };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(email).then(showCopied).catch(showRevealed);
+  } else {
+    showRevealed();
+  }
 }
 
 let renderer;
@@ -440,10 +455,21 @@ const mathChip = document.getElementById("math-chip");
 const mathNameEl = document.getElementById("math-name");
 const mathEqEl = document.getElementById("math-eq");
 const mathTEl = document.getElementById("math-t");
+const mathCtaEl = document.getElementById("math-cta");
 const formulaPlaque = document.getElementById("formula-plaque");
 const plaqueKicker = document.getElementById("plaque-kicker");
 const plaqueMath = document.getElementById("plaque-math");
 const plaqueSub = document.getElementById("plaque-sub");
+const plaqueCtaEl = document.getElementById("plaque-cta");
+const guideBtn = document.getElementById("guide-toggle");
+const tourOverlay = document.getElementById("tour-overlay");
+const tourBadgeEl = document.getElementById("tour-badge");
+const tourTitleEl = document.getElementById("tour-title");
+const tourBodyEl = document.getElementById("tour-body");
+const tourDotsEl = document.getElementById("tour-dots");
+const tourPrevBtn = document.getElementById("tour-prev");
+const tourNextBtn = document.getElementById("tour-next");
+const tourSkipBtn = document.getElementById("tour-skip");
 
 const FRAC = (num, den) => `<span class="math-frac"><span>${num}</span><span>${den}</span></span>`;
 const MOUNTAIN_PLAQUES = {
@@ -539,10 +565,18 @@ function syncMathChip() {
   mathEqEl.textContent = fR.eq;
   syncFormulaPlaque();
 }
+let mathFlashTimer = 0;
+function flashMathChip() {
+  if (!mathChip) return;
+  mathChip.classList.add("math-flash");
+  clearTimeout(mathFlashTimer);
+  mathFlashTimer = setTimeout(() => mathChip.classList.remove("math-flash"), 280);
+}
 if (mathChip) {
   mathChip.addEventListener("click", () => {
     backdrop.cycleFormula();
     syncMathChip();
+    flashMathChip();
   });
 }
 if (formulaPlaque) {
@@ -564,6 +598,16 @@ function renderLinks(links) {
     return;
   }
   for (const l of links) {
+    if (l.action === "copy-email") {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "neon-btn";
+      btn.dataset.action = "copy-email";
+      btn.textContent = l.label;
+      btn.addEventListener("click", () => copyEmailToButton(btn));
+      linksEl.appendChild(btn);
+      continue;
+    }
     const a = document.createElement("a");
     a.className = "neon-btn";
     a.href = l.url;
@@ -726,11 +770,85 @@ function applyLangUI() {
   prevBtn.setAttribute("aria-label", s.prevLabel);
   nextBtn.setAttribute("aria-label", s.nextLabel);
   backBtn.textContent = s.backLabel;
+  if (mathCtaEl) mathCtaEl.textContent = s.mathCta;
+  if (plaqueCtaEl) plaqueCtaEl.textContent = s.plaqueCta;
+  if (guideBtn) guideBtn.textContent = s.guideBtn;
   langButtons.forEach((btn) => btn.setAttribute("aria-pressed", String(btn.dataset.lang === lang)));
   syncHint();
   syncActionBar();
   syncMathChip();
+  if (tourOpen) renderTourStep();
 }
+
+// ---------- Skippable Intro Tourist Guide ----------
+let tourOpen = false;
+let tourStep = 0;
+let spotlightEl = null;
+function clearSpotlight() {
+  if (spotlightEl) {
+    spotlightEl.classList.remove("tour-spotlight");
+    spotlightEl = null;
+  }
+}
+function renderTourStep() {
+  if (!tourOverlay) return;
+  const s = tr();
+  const step = TOUR_STEPS[tourStep] || TOUR_STEPS[0];
+  const loc = step[lang] || step.es;
+  tourBadgeEl.textContent = `${s.tourBadge} · ${tourStep + 1} / ${TOUR_STEPS.length}`;
+  tourTitleEl.textContent = loc.title;
+  tourBodyEl.textContent = loc.body;
+  tourSkipBtn.textContent = s.tourSkip;
+  tourPrevBtn.textContent = s.tourPrev;
+  tourPrevBtn.hidden = tourStep === 0;
+  tourNextBtn.textContent = tourStep === TOUR_STEPS.length - 1 ? s.tourDone : s.tourNext;
+  tourDotsEl.textContent = "";
+  TOUR_STEPS.forEach((_, idx) => {
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.className = "tour-dot" + (idx === tourStep ? " active" : "");
+    dot.setAttribute("aria-label", `${idx + 1} / ${TOUR_STEPS.length}`);
+    dot.addEventListener("click", () => { tourStep = idx; renderTourStep(); });
+    tourDotsEl.appendChild(dot);
+  });
+  clearSpotlight();
+  if (step.spotlight) {
+    const el = document.querySelector(step.spotlight);
+    if (el) {
+      el.classList.add("tour-spotlight");
+      spotlightEl = el;
+    }
+  }
+}
+function openTour(startIdx = 0) {
+  if (!tourOverlay) return;
+  tourStep = Math.max(0, Math.min(startIdx, TOUR_STEPS.length - 1));
+  tourOpen = true;
+  tourOverlay.hidden = false;
+  renderTourStep();
+  tourNextBtn?.focus();
+}
+function closeTour(markSeen = true) {
+  if (!tourOverlay) return;
+  tourOpen = false;
+  tourOverlay.hidden = true;
+  clearSpotlight();
+  if (markSeen) {
+    try { localStorage.setItem("cv-tour-done", "1"); } catch { /* ignore */ }
+  }
+}
+guideBtn?.addEventListener("click", () => openTour(0));
+tourSkipBtn?.addEventListener("click", () => closeTour(true));
+tourPrevBtn?.addEventListener("click", () => {
+  if (tourStep > 0) { tourStep--; renderTourStep(); }
+});
+tourNextBtn?.addEventListener("click", () => {
+  if (tourStep < TOUR_STEPS.length - 1) { tourStep++; renderTourStep(); }
+  else closeTour(true);
+});
+tourOverlay?.addEventListener("click", (e) => {
+  if (e.target === tourOverlay) closeTour(true);
+});
 
 let remoteHost = null;
 
@@ -895,7 +1013,7 @@ let orbitDrag = null;
 
 function aboveLine(e) { return e.clientY < innerHeight * PLAY_LINE; }
 function isUIEvent(e) {
-  return Boolean(e.target && e.target.closest && e.target.closest("#action-bar, #top-controls, #math-chip, #formula-plaque, #remote-modal, #parsons-overlay, #cli-overlay, #music-drawer"));
+  return Boolean(e.target && e.target.closest && e.target.closest("#action-bar, #top-controls, #math-chip, #formula-plaque, #remote-modal, #parsons-overlay, #cli-overlay, #music-drawer, #tour-overlay"));
 }
 
 addEventListener("pointerdown", (e) => {
@@ -966,7 +1084,7 @@ let lastWheelT = 0;
 let lastWheelEvtT = 0;
 let wheelLocked = false;
 addEventListener("wheel", (e) => {
-  if (e.ctrlKey || e.metaKey) return;
+  if (tourOpen || e.ctrlKey || e.metaKey) return;
   const scale = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? 300 : 1;
   const dy = e.deltaY * scale;
   const dx = e.deltaX * scale;
@@ -994,6 +1112,22 @@ addEventListener("wheel", (e) => {
   }
 }, { passive: false });
 addEventListener("keydown", (e) => {
+  if (tourOpen) {
+    if (e.key === "Escape") { closeTour(true); return; }
+    if (e.key === "ArrowRight" || (e.key === "Enter" && !(e.target && e.target.closest && e.target.closest("#tour-overlay button")))) {
+      e.preventDefault();
+      if (tourStep < TOUR_STEPS.length - 1) { tourStep++; renderTourStep(); }
+      else closeTour(true);
+      return;
+    }
+    if (e.key === "ArrowLeft" && tourStep > 0) {
+      e.preventDefault();
+      tourStep--;
+      renderTourStep();
+      return;
+    }
+    return;
+  }
   if (e.key === "Escape" && (played || qrViewActive || tvApps?.isActive())) back();
   if (played && (target === "tv" || target === "left" || target === "right" || target === "book") && !tvApps?.isActive()) {
     if (e.key === "ArrowRight") cycleBy(1);
@@ -1006,6 +1140,9 @@ addEventListener("resize", () => {
 });
 
 applyLangUI();
+try {
+  if (!localStorage.getItem("cv-tour-done")) openTour(0);
+} catch { /* ignore */ }
 
 function jumpToOverview() {
   const galleryCard = cards.find((m) => CARDS[m.userData.i].target === "right");
@@ -1240,6 +1377,9 @@ window.__CV__ = {
   openCli: () => tvApps.openCli(),
   runCliCommand: (cmd) => tvApps.runCliCommand(cmd),
   closeTVApps: () => tvApps.closeAll(),
+  openTour: (idx = 0) => openTour(idx),
+  closeTour: (markSeen = true) => closeTour(markSeen),
+  getTourState: () => ({ open: tourOpen, step: tourStep, total: TOUR_STEPS.length }),
   getPerfInfo: () => ({
     calls: renderer.info.render.calls,
     triangles: renderer.info.render.triangles,

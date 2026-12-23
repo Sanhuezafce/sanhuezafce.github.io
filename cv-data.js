@@ -2,6 +2,12 @@
 // Organized left-to-right in the hand by theme:
 // Intro -> Engineering (programming) -> Academia & Credentials (academic) -> 3D Gallery & Contact (creative)
 
+// Obfuscated GitHub contact email assembled only on user click (keeps raw address out of static HTML/repo scrapers)
+const _CONTACT_CODES = [115, 97, 110, 104, 117, 101, 122, 97, 102, 99, 101, 64, 103, 109, 97, 105, 108, 46, 99, 111, 109];
+export function getContactEmail() {
+  return String.fromCharCode(..._CONTACT_CODES);
+}
+
 export const UI = {
   es: {
     pageTitle: "Felipe Sanhueza Celis · CV",
@@ -17,6 +23,14 @@ export const UI = {
     prevLabel: "Anterior",
     nextLabel: "Siguiente",
     themeLabels: { academic: "ACADÉMICO", creative: "CREATIVO", programming: "INGENIERÍA" },
+    mathCta: "↻ Clic para cambiar",
+    plaqueCta: "↻ Clic en la fórmula para cambiar ecuación",
+    guideBtn: "? Guía",
+    tourSkip: "Omitir",
+    tourPrev: "Atrás",
+    tourNext: "Siguiente",
+    tourDone: "Explorar",
+    tourBadge: "GUÍA RÁPIDA",
     webglTitle: "No se pudo iniciar WebGL en este navegador",
     webglBody: "Tu dispositivo o navegador no soporta WebGL. Aquí tienes un resumen del CV y enlaces directos:",
   },
@@ -34,10 +48,81 @@ export const UI = {
     prevLabel: "Previous",
     nextLabel: "Next",
     themeLabels: { academic: "ACADEMIC", creative: "CREATIVE", programming: "ENGINEERING" },
+    mathCta: "↻ Click to switch",
+    plaqueCta: "↻ Click formula to cycle equation",
+    guideBtn: "? Guide",
+    tourSkip: "Skip",
+    tourPrev: "Back",
+    tourNext: "Next",
+    tourDone: "Start Exploring",
+    tourBadge: "QUICK TOUR",
     webglTitle: "WebGL could not be initialized",
     webglBody: "Your browser or device does not support WebGL. Here is a summary and direct links:",
   },
 };
+
+export const TOUR_STEPS = [
+  {
+    id: "welcome",
+    spotlight: null,
+    es: {
+      title: "Bienvenido al Portafolio 3D de Felipe",
+      body: "Este CV interactivo es un escritorio synthwave explorable. Puedes omitir esta guía en cualquier momento o reabrirla con «? Guía» arriba a la derecha.",
+    },
+    en: {
+      title: "Welcome to Felipe's 3D Portfolio",
+      body: "This interactive CV is an explorable synthwave desk. You can skip this tour at any time or reopen it later via \"? Guide\" in the top-right bar.",
+    },
+  },
+  {
+    id: "chips",
+    spotlight: null,
+    es: {
+      title: "1. Juega uno de los 4 chips",
+      body: "Haz clic o arrastra Programación, Educación, Certificados o Demo hacia el lector central. Dentro de cada sección, usa el scroll, las flechas ← → o ◀ ▶ para recorrer todo el contenido.",
+    },
+    en: {
+      title: "1. Play Any of the 4 Data Chips",
+      body: "Click or drag Programming, Education, Certificates, or Demo into the center bay. Inside each section, scroll with your wheel/trackpad, use ← → keys, or click ◀ ▶ to browse.",
+    },
+  },
+  {
+    id: "tv",
+    spotlight: null,
+    es: {
+      title: "2. TV CRT Interactiva & Demos",
+      body: "Abre el problema de Parsons jugable o la terminal programable >_ CLI (tecla /) directamente en la pantalla CRT, o presiona los 4 botones de colores bajo el televisor para proyectar hologramas 3D.",
+    },
+    en: {
+      title: "2. Interactive CRT TV & Live Demos",
+      body: "Launch the playable Parsons Problem or programmable >_ CLI terminal (press /) right inside the CRT glass, or click the 4 engraved colored buttons below the screen for 3D holograms.",
+    },
+  },
+  {
+    id: "formulas",
+    spotlight: "#math-chip",
+    es: {
+      title: "3. Haz clic en las fórmulas matemáticas",
+      body: "El chip superior izquierdo (y las placas matemáticas en Demo) es interactivo: haz clic sobre la ecuación para cambiar en vivo las montañas GPU, la onda de antena y la grilla perspectiva.",
+    },
+    en: {
+      title: "3. Click the Live Math Formulas",
+      body: "The top-left equation chip (and the white plaques in Demo) is clickable: click any formula to switch the live GPU mountain surface, antenna wave, or perspective grid.",
+    },
+  },
+  {
+    id: "controls",
+    spotlight: "#top-controls",
+    es: {
+      title: "4. Control Remoto, Audio e Idioma",
+      body: "Usa «📱 Remote» para emparejar tu celular como touchpad, giroscopio y sintetizador DJ en vivo, cambia el idioma ES / EN o controla la música de fondo desde la barra superior.",
+    },
+    en: {
+      title: "4. Phone Remote, Audio & Language",
+      body: "Tap \"📱 Remote\" to pair your phone as a touchpad, gyro controller, and live DJ synth, toggle background music, or switch between ES / EN anytime from the top bar.",
+    },
+  },
+];
 
 export const PROFILE = {
   name: "Felipe Sanhueza Celis",
@@ -130,6 +215,7 @@ export const GALLERY_ITEMS = [
   { es: "Parsons 3D · Bloques de código indentados + distractor (ACM ITiCSE 2024)", en: "3D Parsons Stack · Indented code blocks + distractor (ACM ITiCSE 2024)" },
   { es: "Superficie FinOps · Curva de optimización de costos Cloud / AWS", en: "FinOps Surface · Cloud & AWS cost-optimization curve" },
   { es: "Sello Dimir {U/B} · Moneda flotante de maná Azul/Negro (Magic: The Gathering)", en: "Dimir Signet {U/B} · Floating Blue/Black mana coin (Magic: The Gathering)" },
+  { es: "Mini Diorama 3D · Réplica low-poly de este mismo portafolio (meta)", en: "Mini 3D Diorama · Low-poly replica of this very portfolio (meta)" },
 ];
 
 export const DIORAMA_MATH_STOPS = [
@@ -222,7 +308,23 @@ export const TV_SLIDES = [
     },
   },
   {
-    style: "programming", rank: "04", suit: "ENG",
+    style: "programming", rank: "04", suit: "ENG", metaDiorama: true,
+    es: {
+      title: "Portfolio Diorama 3D", sub: "Proyecto WebGL · Three.js · WebRTC · Web Audio",
+      body: "Este mismo sitio: escritorio synthwave 3D, TV CRT programable, control remoto por QR y benchmark determinista.",
+      detail: "Portfolio Diorama 3D — sanhuezafce.github.io.\n\n• Escena 3D interactiva sin build step (Three.js, shaders GLSL de montañas/grilla y post-procesado bloom).\n• TV CRT con terminal programable (>_ CLI), demo jugable de Parsons y hologramas 3D (PlantSat, SUCHAI, Dimir).\n• Control remoto WebRTC para celular con touchpad, giroscopio y sintetizador DJ en vivo.",
+    },
+    en: {
+      title: "Portfolio Diorama 3D", sub: "WebGL Project · Three.js · WebRTC · Web Audio",
+      body: "This site itself: 3D synthwave desk, programmable CRT TV, QR phone remote & deterministic perf benchmark.",
+      detail: "Portfolio Diorama 3D — sanhuezafce.github.io.\n\n• Zero-build interactive 3D scene (Three.js, live GLSL terrain/grid shaders & custom Gaussian bloom).\n• Programmable CRT TV (>_ CLI), playable Parsons demo, and procedural 3D holograms (PlantSat, SUCHAI, Dimir).\n• Zero-backend WebRTC phone remote with touchpad, gyro tilt & live DJ synthesizer.",
+    },
+    links: [
+      { url: "https://github.com/Sanhuezafce/sanhuezafce.github.io", label: { es: "Ver repo en GitHub ↗", en: "View Repo on GitHub ↗" } },
+    ],
+  },
+  {
+    style: "programming", rank: "05", suit: "ENG",
     es: {
       title: "Habilidades", sub: "Full-Stack · Cloud · ML · Datos",
       body: "Python, TS/JS, Java, C#, AWS, FastAPI, Django, React, Vue.",
@@ -293,17 +395,17 @@ export const BOOK_CHAPTERS = [
   {
     style: "creative", rank: "05", suit: "MSG",
     es: {
-      title: "Contacto", sub: "Chile · Disponible",
-      body: "Email, teléfono, GitHub y LinkedIn.",
-      detail: "fesanhue@dcc.uchile.cl\n+56 9 5670 5786\ngithub.com/sanhuezafce\nlinkedin.com/in/sanhuezafce",
+      title: "Contacto", sub: "Santiago, Chile · Disponible",
+      body: "Correo (clic para copiar), GitHub y LinkedIn.",
+      detail: "Usa el botón inferior para copiar el correo.\ngithub.com/sanhuezafce\nlinkedin.com/in/sanhuezafce",
     },
     en: {
-      title: "Contact", sub: "Chile · Available",
-      body: "Email, phone, GitHub & LinkedIn.",
-      detail: "fesanhue@dcc.uchile.cl\n+56 9 5670 5786\ngithub.com/sanhuezafce\nlinkedin.com/in/sanhuezafce",
+      title: "Contact", sub: "Santiago, Chile · Available",
+      body: "Email (click to copy), GitHub & LinkedIn.",
+      detail: "Use the button below to copy the email address.\ngithub.com/sanhuezafce\nlinkedin.com/in/sanhuezafce",
     },
     links: [
-      { url: "mailto:fesanhue@dcc.uchile.cl", label: { es: "Enviar correo", en: "Send Email" } },
+      { action: "copy-email", label: { es: "Copiar correo", en: "Copy Email" } },
       { url: "https://github.com/sanhuezafce", label: { es: "GitHub ↗", en: "GitHub ↗" } },
       { url: "https://www.linkedin.com/in/sanhuezafce", label: { es: "LinkedIn ↗", en: "LinkedIn ↗" } },
     ],
@@ -330,14 +432,14 @@ export const CARDS = [
   {
     style: "programming", rank: "01", suit: "ENG", target: "tv",
     es: {
-      title: "Programación", sub: "Frust · Datos · SPEL · Skills",
-      body: "4 slides en la TV: software cloud, investigación, nanosatélites y stack.",
-      detail: "Explora en la TV mi experiencia en ingeniería de software, cloud FinOps, ciencia de datos, nanosatélites SUCHAI/PlantSat y stack técnico.",
+      title: "Programación", sub: "Frust · Datos · SPEL · Diorama · Skills",
+      body: "5 slides en la TV: cloud, datos, nanosatélites, este diorama 3D y stack.",
+      detail: "Explora en la TV mi experiencia en ingeniería de software, cloud FinOps, ciencia de datos, nanosatélites SUCHAI/PlantSat, este Portfolio Diorama 3D y stack técnico.",
     },
     en: {
-      title: "Programming", sub: "Frust · Data · SPEL · Skills",
-      body: "4 TV slides: cloud software, research, nanosatellites & tech stack.",
-      detail: "Browse my software engineering, cloud FinOps, data research, SUCHAI/PlantSat nanosatellite work, and technical skills on the TV.",
+      title: "Programming", sub: "Frust · Data · SPEL · Diorama · Skills",
+      body: "5 TV slides: cloud software, research, nanosatellites, this 3D diorama & stack.",
+      detail: "Browse my software engineering, cloud FinOps, data research, SUCHAI/PlantSat nanosatellites, this Portfolio Diorama 3D, and technical skills on the TV.",
     },
   },
   {
