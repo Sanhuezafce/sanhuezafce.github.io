@@ -4,12 +4,12 @@
 
 This repository is the source code for my interactive one-page portfolio—designed as an explorable 3D Synthwave desk instead of a static resume. Visitors play matte-black data chips onto a reader bay to browse my engineering work (inside a playable CRT TV), academic background (inside a 3D hardcover book), verified credentials, and a 3D artifact & mathematical shader gallery. Everything runs as a zero-build static web app using plain ES modules, Three.js, custom GLSL shaders, Web Audio, and peer-to-peer WebRTC.
 
-## Evolution: From First Prototype to v2.1
+## Evolution: v1.0 → v2.1 → v3.0
 
-| Initial Prototype (v1.0) | Current Diorama (v2.1) |
-|---|---|
-| ![Initial prototype v1.0](assets/evolution-v1.png) | ![Current 3D diorama v2.1](assets/evolution-v2.png) |
-| 11 individual cards fanned across the screen, basic flat TV, placeholder geometry, English-only chrome. | Streamlined 4-chip hand with wheel/keyboard/button browsing, custom GLSL terrain & bloom, embedded CRT Parsons/CLI apps, enlarged 3D book, custom CubeSat/Dimir/Mini-Diorama models, QR phone remote + DJ synth, and skippable bilingual tourist guide. |
+| Initial Prototype (v1.0) | Interactive Diorama (v2.1) | Cohesive Look-Dev & Broadcast CRT (v3.0) |
+|---|---|---|
+| ![Initial prototype v1.0](assets/evolution-v1.png) | ![Interactive 3D diorama v2.1](assets/evolution-v2.png) | ![Cohesive look-dev & Sony PVM CRT v3.0](assets/evolution-v3.png) |
+| 11 overlapping white cards, flat TV primitives, placeholder geometry, English-only chrome. | Streamlined 4-chip hand, enlarged 3D book, custom 3D artifacts, embedded CRT Parsons/CLI apps, QR phone remote + DJ synth, and skippable guide. | Procedural PMREM studio IBL, 3-point + hemisphere lighting, ACES Filmic grade, Sony PVM broadcast CRT hardware, low-poly Synthwave planetoid, and uncluttered 3-pill HUD. |
 
 ## Architecture & Design Patterns
 
@@ -80,7 +80,9 @@ npm run perf
 | `cv-data.js` | Bilingual ES/EN CV data (`PROFILE`, `CARDS`, `TV_SLIDES`, `BOOK_CHAPTERS`, `CERT_ITEMS`, `GALLERY_ITEMS`, `TOUR_STEPS`) & obfuscated email helper |
 | `tv.js` | Molded CRT TV model, standby ASCII portrait, slide renderer + meta low-poly preview, engraved hologram buttons, animated antenna waves |
 | `tv-apps.js` | Interactive 2-column Parsons Problem (ACM ITiCSE 2024) and programmable `>_ CLI` sandbox projected flush onto the CRT glass |
-| `decorations.js` | Enlarged hardcover 3D book, floating verified diplomas, and procedural 3D gallery factories (PlantSat 3U, SUCHAI 1U, Parsons, FinOps, Dimir, Mini-Diorama) |
+| `decorations.js` | Enlarged hardcover 3D book, floating verified diplomas, and right gallery stage |
+| `models.js` | Pure leaf 3D artifact factories (PlantSat 3U, SUCHAI 1U, Parsons, FinOps, Dimir, Mini-Diorama) |
+| `theme.js` | Shared 3-tier design tokens, procedural PMREM studio IBL, micro-roughness grain, and baked contact shadows |
 | `synthwave.js` | Live switchable GLSL mountain/grid shaders and half-resolution Gaussian bloom post-processing |
 | `synth-audio.js` | Playback-buffered BGM player, live Web Audio DJ synthesizer, and bass FFT analyser for speaker woofer glow |
 | `remote-host.js`, `remote.html`, `remote.js` | Zero-backend QR-paired WebRTC phone remote (touchpad, gyroscope, teletext holo keys, DJ synth) |

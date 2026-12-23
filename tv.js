@@ -3,7 +3,8 @@
 import * as THREE from "three";
 import { addNeonEdges } from "./synthwave.js";
 import { FELIPE_ASCII } from "./ascii-portrait.js";
-import { makePlantSat3U, makeSuchai1U, makeParsonsStack, makeDimirCoin } from "./decorations.js";
+import { makePlantSat3U, makeSuchai1U, makeParsonsStack, makeDimirCoin } from "./models.js";
+import { createMicroRoughnessMap } from "./theme.js";
 
 export const WAVE_FORMULAS = [
   { id: "standing",  name: { es: "Onda Estacionaria 1D",    en: "1D Standing Wave" } },
@@ -30,10 +31,11 @@ function lines(g, text, maxW) {
 export function createTV(profile, ui, initialLang = "es") {
   const group = new THREE.Group();
 
-  // Matte dark-slate/charcoal molded broadcast CRT body with subtle cool-steel rim highlights
-  const shell     = new THREE.MeshStandardMaterial({ color: 0x1e2532, roughness: 0.56, metalness: 0.24 });
-  const shellMid  = new THREE.MeshStandardMaterial({ color: 0x2a3344, roughness: 0.5, metalness: 0.28 });
-  const dark      = new THREE.MeshStandardMaterial({ color: 0x10151e, roughness: 0.65, metalness: 0.18 });
+  // Matte dark-slate/charcoal molded broadcast CRT body with micro-grain roughness catching studio IBL
+  const shellGrain = createMicroRoughnessMap(3, 3);
+  const shell     = new THREE.MeshStandardMaterial({ color: 0x1e2532, roughness: 0.62, metalness: 0.34, roughnessMap: shellGrain });
+  const shellMid  = new THREE.MeshStandardMaterial({ color: 0x2a3344, roughness: 0.54, metalness: 0.42, roughnessMap: shellGrain });
+  const dark      = new THREE.MeshStandardMaterial({ color: 0x10151e, roughness: 0.68, metalness: 0.24 });
   const rimSteel  = 0x4b6a84;
   const rimGlass  = 0x3b8ca3;
   const neonPink  = new THREE.MeshBasicMaterial({ color: 0xd97ce8 });
@@ -60,21 +62,88 @@ export function createTV(profile, ui, initialLang = "es") {
 
   // Main matte monitor chassis with subtle machined-steel bevel highlight
   add(new THREE.BoxGeometry(5.5, 3.85, 1.6), shell, 0, 2.6, 0.85, 0, 0, 0, rimSteel, 0.45);
-  // Top visor hood + bottom control chin
+  // Top visor hood + Sony PVM-style cooling vent slots + bottom control chin
   add(new THREE.BoxGeometry(5.75, 0.34, 1.85), shellMid, 0, 4.62, 0.92, 0, 0, 0, rimSteel, 0.55);
+  for (let vi = -2; vi <= 2; vi++) {
+    add(new THREE.BoxGeometry(0.72, 0.04, 0.55), dark, vi * 0.92, 4.8, 0.85);
+  }
   add(new THREE.BoxGeometry(5.75, 0.42, 1.9), shellMid, 0, 0.78, 0.95, 0, 0, 0, rimSteel, 0.5);
-  // Tapered classic CRT rear housing
+  // Recessed hardware trough for the 4 engraved hologram buttons + subtle emerald standby LED
+  add(new THREE.BoxGeometry(2.58, 0.30, 0.06), dark, -0.94, 0.78, 1.875, 0, 0, 0, rimSteel, 0.35);
+  add(new THREE.BoxGeometry(0.10, 0.05, 0.05), neonMint, 2.68, 0.78, 1.92);
+  // Subtle Sony PVM-style broadcast nameplate badge on the top visor lip
+  {
+    const npCv = document.createElement("canvas"); npCv.width = 256; npCv.height = 40;
+    const npG = npCv.getContext("2d");
+    npG.fillStyle = "#141a24"; npG.fillRect(0, 0, 256, 40);
+    npG.strokeStyle = "rgba(158, 246, 255, 0.35)"; npG.lineWidth = 2; npG.strokeRect(2, 2, 252, 36);
+    npG.fillStyle = "#9ef6ff"; npG.font = "700 17px monospace"; npG.textAlign = "center"; npG.textBaseline = "middle";
+    npG.fillText("PVM-24 // CRT-FX", 128, 21);
+    const npTex = new THREE.CanvasTexture(npCv); npTex.colorSpace = THREE.SRGBColorSpace;
+    const npMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 0.18), new THREE.MeshBasicMaterial({ map: npTex }));
+    npMesh.position.set(0, 4.62, 1.855);
+    group.add(npMesh);
+  }
+  // 4 subtle machined-steel corner bezel screws
+  const screwMat = new THREE.MeshStandardMaterial({ color: 0x6c8299, roughness: 0.32, metalness: 0.78 });
+  for (const [sx, sy] of [[-2.34, 4.26], [2.34, 4.26], [-2.34, 1.14], [2.34, 1.14]]) {
+    add(new THREE.CylinderGeometry(0.035, 0.035, 0.04, 12), screwMat, sx, sy, 1.85, Math.PI / 2);
+  }
+  // Tapered classic CRT rear housing + industrial rear broadcast spec sticker (Easter egg)
   add(new THREE.CylinderGeometry(1.9, 3.25, 1.55, 4), shell, 0, 2.6, -0.72, Math.PI / 2, Math.PI / 4, 0, rimSteel, 0.35);
   for (const sy of [1.9, 2.6, 3.3]) {
     add(new THREE.BoxGeometry(2.6, 0.12, 0.2), dark, 0, sy, -1.48, 0, 0, 0, rimSteel, 0.3);
   }
+  {
+    const bkCv = document.createElement("canvas"); bkCv.width = 512; bkCv.height = 300;
+    const bkG = bkCv.getContext("2d");
+    bkG.fillStyle = "#10151e"; bkG.fillRect(0, 0, 512, 300);
+    bkG.strokeStyle = "#5fe0f5"; bkG.lineWidth = 5; bkG.strokeRect(10, 10, 492, 280);
+    bkG.fillStyle = "#1c2838"; bkG.fillRect(18, 18, 476, 52);
+    bkG.fillStyle = "#9ef6ff"; bkG.font = "bold 22px Menlo, Consolas, monospace";
+    bkG.fillText("MODEL PVM-24 // FELIPE SANHUEZA", 30, 52);
+    bkG.fillStyle = "#ffe680"; bkG.font = "bold 18px Menlo, Consolas, monospace";
+    bkG.fillText("YOU FOUND THE BACK OF THE CRT!", 30, 112);
+    bkG.fillStyle = "#8ef6ff"; bkG.font = "bold 18px Menlo, Consolas, monospace";
+    bkG.fillText("LinkedIn : linkedin.com/in/sanhuezafce", 28, 164, 456);
+    bkG.fillStyle = "#ff7ad9"; bkG.font = "bold 13.5px Menlo, Consolas, monospace";
+    bkG.fillText("Source   : github.com/Sanhuezafce/sanhuezafce.github.io", 28, 208, 456);
+    bkG.fillStyle = "#56e6ae"; bkG.font = "bold 14px Menlo, Consolas, monospace";
+    bkG.fillText(">_ CLI: copy linkedin | copy source | copy email", 28, 264, 456);
+    const bkTex = new THREE.CanvasTexture(bkCv); bkTex.colorSpace = THREE.SRGBColorSpace;
+    const bkPlate = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.45, 1.44),
+      new THREE.MeshBasicMaterial({ map: bkTex })
+    );
+    bkPlate.position.set(0, 2.6, -1.60);
+    bkPlate.rotation.y = Math.PI;
+    group.add(bkPlate);
+  }
 
   // Deep recessed matte bezel frame around the CRT glass + subtle cool-teal inner glass catchlight
   add(new THREE.BoxGeometry(4.78, 3.24, 0.14), dark, 0, 2.7, 1.64, 0, 0, 0, rimGlass, 0.45);
-  add(new THREE.BoxGeometry(4.86, 0.1, 0.18), shellMid, 0, 4.32, 1.72, 0, 0, 0, rimSteel, 0.42);
-  add(new THREE.BoxGeometry(4.86, 0.1, 0.18), shellMid, 0, 1.08, 1.72, 0, 0, 0, rimSteel, 0.42);
-  add(new THREE.BoxGeometry(0.1, 3.34, 0.18), shellMid, -2.4, 2.7, 1.72, 0, 0, 0, rimSteel, 0.42);
-  add(new THREE.BoxGeometry(0.1, 3.34, 0.18), shellMid, 2.4, 2.7, 1.72, 0, 0, 0, rimSteel, 0.42);
+  add(new THREE.BoxGeometry(4.86, 0.12, 0.22), shellMid, 0, 4.32, 1.74, 0, 0, 0, rimSteel, 0.48);
+  add(new THREE.BoxGeometry(4.86, 0.12, 0.22), shellMid, 0, 1.08, 1.74, 0, 0, 0, rimSteel, 0.48);
+  add(new THREE.BoxGeometry(0.12, 3.36, 0.22), shellMid, -2.4, 2.7, 1.74, 0, 0, 0, rimSteel, 0.48);
+  add(new THREE.BoxGeometry(0.12, 3.36, 0.22), shellMid, 2.4, 2.7, 1.74, 0, 0, 0, rimSteel, 0.48);
+  // Faint curved-glass specular reflection sheen over the CRT tube
+  {
+    const glCv = document.createElement("canvas"); glCv.width = 256; glCv.height = 170;
+    const glG = glCv.getContext("2d");
+    const glGrad = glG.createLinearGradient(0, 0, 210, 145);
+    glGrad.addColorStop(0.0, "rgba(180, 240, 255, 0.22)");
+    glGrad.addColorStop(0.28, "rgba(180, 240, 255, 0.06)");
+    glGrad.addColorStop(0.55, "rgba(180, 240, 255, 0.0)");
+    glGrad.addColorStop(1.0, "rgba(255, 190, 240, 0.05)");
+    glG.fillStyle = glGrad;
+    glG.fillRect(0, 0, 256, 170);
+    const glMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.46, 2.98),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(glCv), transparent: true, opacity: 0.55, depthWrite: false })
+    );
+    glMesh.position.set(0, 2.7, 1.735);
+    group.add(glMesh);
+  }
 
   // Matte-charcoal side speaker enclosures with subtle steel edge highlights & audio-reactive woofers/bars
   const makeWooferGlowTex = (rgbStr) => {
@@ -150,41 +219,43 @@ export function createTV(profile, ui, initialLang = "es") {
     const cv = document.createElement("canvas");
     cv.width = 128; cv.height = 64;
     const ctx = cv.getContext("2d");
-    ctx.fillStyle = bgHex;
+    // Dark broadcast keycap body with glowing top tally strip & crisp engraved icon
+    ctx.fillStyle = "#141c28";
     ctx.fillRect(0, 0, 128, 64);
-    ctx.strokeStyle = "rgba(10, 16, 26, 0.38)";
-    ctx.lineWidth = 5;
-    ctx.strokeRect(4, 4, 120, 56);
-    ctx.strokeStyle = "#0b111c";
-    ctx.fillStyle = "#0b111c";
-    ctx.lineWidth = 4;
+    ctx.fillStyle = bgHex;
+    ctx.fillRect(6, 6, 116, 10);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(3, 3, 122, 58);
+    ctx.strokeStyle = bgHex;
+    ctx.fillStyle = bgHex;
+    ctx.lineWidth = 3.2;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     if (iconKind === "plantsat") {
       // 3U tall CubeSat chassis with sprout leaf in top chamber
-      ctx.strokeRect(48, 12, 32, 40);
-      ctx.beginPath(); ctx.moveTo(48, 28); ctx.lineTo(80, 28); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(64, 26); ctx.lineTo(64, 16); ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(58, 20, 5, 3, -0.5, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(70, 20, 5, 3, 0.5, 0, Math.PI * 2); ctx.fill();
-      // Whip antennas below
-      ctx.beginPath(); ctx.moveTo(54, 52); ctx.lineTo(44, 58); ctx.moveTo(74, 52); ctx.lineTo(84, 58); ctx.stroke();
+      ctx.strokeRect(50, 22, 28, 32);
+      ctx.beginPath(); ctx.moveTo(50, 35); ctx.lineTo(78, 35); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(64, 33); ctx.lineTo(64, 25); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(59, 28, 4, 2.4, -0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(69, 28, 4, 2.4, 0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(55, 54); ctx.lineTo(47, 59); ctx.moveTo(73, 54); ctx.lineTo(81, 59); ctx.stroke();
     } else if (iconKind === "suchai") {
       // 1U CubeSat X-frame + antennas
-      ctx.strokeRect(46, 16, 36, 32);
-      ctx.beginPath(); ctx.moveTo(46, 16); ctx.lineTo(82, 48); ctx.moveTo(82, 16); ctx.lineTo(46, 48); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(52, 16); ctx.lineTo(42, 8); ctx.moveTo(76, 16); ctx.lineTo(86, 8); ctx.stroke();
+      ctx.strokeRect(48, 25, 32, 26);
+      ctx.beginPath(); ctx.moveTo(48, 25); ctx.lineTo(80, 51); ctx.moveTo(80, 25); ctx.lineTo(48, 51); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(53, 25); ctx.lineTo(45, 19); ctx.moveTo(75, 25); ctx.lineTo(83, 19); ctx.stroke();
     } else if (iconKind === "parsons") {
       // Indented Parsons code blocks
-      ctx.fillRect(34, 14, 46, 8);
-      ctx.fillRect(46, 28, 48, 8);
-      ctx.fillRect(58, 42, 38, 8);
+      ctx.fillRect(36, 24, 42, 6);
+      ctx.fillRect(46, 35, 44, 6);
+      ctx.fillRect(56, 46, 34, 6);
     } else {
       // Dimir {U/B} split coin / eye emblem
-      ctx.beginPath(); ctx.arc(64, 32, 20, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(49, 46); ctx.lineTo(79, 18); ctx.stroke();
-      ctx.beginPath(); ctx.arc(57, 25, 4, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(71, 39, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(64, 38, 15, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(53, 49); ctx.lineTo(75, 27); ctx.stroke();
+      ctx.beginPath(); ctx.arc(59, 33, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(69, 43, 3.2, 0, Math.PI * 2); ctx.fill();
     }
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -199,40 +270,45 @@ export function createTV(profile, ui, initialLang = "es") {
     const bx = -1.72 + i * 0.52;
     const ctrl = { action: "figure", index: i };
     const faceMat = makeBtnFaceMat(hex, iconKind);
-    const btn = add(new THREE.BoxGeometry(0.38, 0.19, 0.18), [mat, mat, mat, mat, faceMat, mat], bx, 0.78, 1.92);
+    const btn = add(new THREE.BoxGeometry(0.40, 0.21, 0.16), [shellMid, shellMid, mat, shellMid, faceMat, shellMid], bx, 0.78, 1.95);
     btn.userData.tvControl = ctrl;
     controls.push(btn);
     figButtons.push(btn);
     addHitbox(0.50, 0.56, 0.45, bx, 0.78, 2.02, ctrl);
   });
 
+  // Knurled brushed-metal rotary broadcast dials with recessed collar & sleek index pointer
+  const knobMetal = new THREE.MeshStandardMaterial({ color: 0x263042, roughness: 0.34, metalness: 0.68, roughnessMap: shellGrain });
   const knobGroups = [];
   for (let i = 0; i < 2; i++) {
-    const dx = 1.05 + i * 0.72;
+    const dx = 1.05 + i * 0.66;
+    // Recessed dial collar ring on the chin plate
+    add(new THREE.CylinderGeometry(0.22, 0.24, 0.06, 24), dark, dx, 0.78, 1.88, Math.PI / 2, 0, 0, rimSteel, 0.42);
     const kg = new THREE.Group();
-    kg.position.set(dx, 0.78, 1.92);
-    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.16, 12), dark);
+    kg.position.set(dx, 0.78, 1.93);
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.14, 24), knobMetal);
     cyl.rotation.x = Math.PI / 2;
-    addNeonEdges(cyl, rimSteel, 0.55);
-    const notch = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.17, 0.08), i === 0 ? neonCyan : neonPink);
-    notch.position.set(0, 0.06, 0.09);
+    const notch = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.13, 0.05), i === 0 ? neonCyan : neonPink);
+    notch.position.set(0, 0.055, 0.075);
     const ctrl = { action: "knob", side: i === 0 ? "left" : "right", index: i };
     cyl.userData.tvControl = ctrl;
     notch.userData.tvControl = ctrl;
     kg.add(cyl, notch);
     group.add(kg);
     controls.push(cyl, notch);
-    addHitbox(0.64, 0.64, 0.50, dx, 0.78, 2.04, ctrl);
+    addHitbox(0.60, 0.64, 0.50, dx, 0.78, 2.04, ctrl);
     knobGroups.push({ group: kg, targetRot: 0 });
   }
 
-  // Bottom-right CRT power-reset button (matte coral-red octagon)
-  const neonRed = new THREE.MeshBasicMaterial({ color: 0xd9485b });
+  // Bottom-right sleek collared CRT power/reset switch with coral-red LED ring
+  const neonRed = new THREE.MeshBasicMaterial({ color: 0xe6536b });
   const resetCtrl = { action: "reset" };
-  const resetBtn = add(new THREE.CylinderGeometry(0.16, 0.18, 0.16, 8), neonRed, 2.42, 0.78, 1.92, Math.PI / 2, 0, 0, 0xffe680);
+  add(new THREE.CylinderGeometry(0.145, 0.16, 0.06, 24), dark, 2.34, 0.78, 1.88, Math.PI / 2, 0, 0, rimSteel, 0.4);
+  add(new THREE.TorusGeometry(0.115, 0.015, 8, 24), neonRed, 2.34, 0.78, 1.925);
+  const resetBtn = add(new THREE.CylinderGeometry(0.095, 0.105, 0.12, 24), knobMetal, 2.34, 0.78, 1.93, Math.PI / 2);
   resetBtn.userData.tvControl = resetCtrl;
   controls.push(resetBtn);
-  addHitbox(0.60, 0.64, 0.50, 2.42, 0.78, 2.04, resetCtrl);
+  addHitbox(0.56, 0.64, 0.50, 2.34, 0.78, 2.04, resetCtrl);
 
   // Holographic 3D gallery miniatures projected inside/in front of the TV screen when the 4 buttons are pressed
   const holoGroup = new THREE.Group();
@@ -422,8 +498,26 @@ export function createTV(profile, ui, initialLang = "es") {
       g.stroke();
     }
 
-    // Mini perspective playmat trapezoid
-    const topL = bx + 42, topR = bx + bw - 42, botL = bx + 12, botR = bx + bw - 12;
+    // Subtle starfield + tiny glowing CRT silhouette floating in the upper sky
+    g.fillStyle = "rgba(180, 240, 255, 0.65)";
+    [[24, 18], [58, 30], [92, 14], [198, 22], [234, 16], [248, 36]].forEach(([sx, sy]) => {
+      g.fillRect(bx + sx, by + sy, 2, 2);
+    });
+    g.save();
+    g.translate(cx, by + 26);
+    g.fillStyle = "rgba(16, 26, 42, 0.85)";
+    g.strokeStyle = "rgba(95, 224, 245, 0.6)";
+    g.lineWidth = 1.2;
+    g.fillRect(-14, -9, 28, 18);
+    g.strokeRect(-14, -9, 28, 18);
+    g.fillStyle = "#ff55dc";
+    g.fillRect(-8, -5, 16, 10);
+    g.fillStyle = "#5fe0f5";
+    g.fillRect(-4, -2, 8, 4);
+    g.restore();
+
+    // Tighter perspective playmat trapezoid
+    const topL = bx + 54, topR = bx + bw - 54, botL = bx + 24, botR = bx + bw - 24;
     const matTop = horizonY + 6, matBot = by + bh - 26;
     g.fillStyle = "#0e0624";
     g.beginPath();
@@ -512,7 +606,7 @@ export function createTV(profile, ui, initialLang = "es") {
     g.fillStyle = "#8ef6ff";
     g.textAlign = "center";
     g.textBaseline = "middle";
-    g.fillText("LOW-POLY META PREVIEW · 0× RECURSION", bx + bw / 2, by + bh - 13);
+    g.fillText("PORTFOLIO DIORAMA · CH 04", bx + bw / 2, by + bh - 13);
     g.textAlign = "left";
     g.textBaseline = "top";
   }
@@ -593,7 +687,7 @@ export function createTV(profile, ui, initialLang = "es") {
       qr.addData(q.url);
       qr.make();
       const count = qr.getModuleCount();
-      const quietModules = 4;
+      const quietModules = 2;
       const cell = Math.floor(boxSize / (count + quietModules * 2));
       const qrPx = cell * count;
       const pad = Math.floor((boxSize - qrPx) / 2);
@@ -615,17 +709,25 @@ export function createTV(profile, ui, initialLang = "es") {
     const tx = boxX + boxSize + 34;
     const maxW = W - tx - 30;
     g.font = "bold 36px Georgia";
-    g.fillStyle = "#00e5ff"; g.fillText(q.title || "PHONE REMOTE", tx + 2, boxY + 10);
-    g.fillStyle = "#ff55dc"; g.fillText(q.title || "PHONE REMOTE", tx, boxY + 8);
+    g.fillStyle = "#00e5ff"; g.fillText(q.title || "PHONE REMOTE", tx + 2, boxY + 6);
+    g.fillStyle = "#ff55dc"; g.fillText(q.title || "PHONE REMOTE", tx, boxY + 4);
 
-    g.font = "23px Georgia"; g.fillStyle = "#f4ecff";
+    g.font = "22px Georgia"; g.fillStyle = "#f4ecff";
     const descLines = lines(g, q.desc || "", maxW);
-    descLines.forEach((l, k) => g.fillText(l, tx, boxY + 68 + k * 32));
+    descLines.forEach((l, k) => g.fillText(l, tx, boxY + 60 + k * 30));
+
+    // Explicit 2-line connection security & zero-permissions note on the CRT QR screen
+    const secLines = lang === "es"
+      ? ["🔒 Cifrado HTTPS + WebRTC (DTLS)", "Sin permisos del teléfono · Sin datos guardados"]
+      : ["🔒 Encrypted HTTPS + WebRTC (DTLS)", "No phone permissions · No personal data stored"];
+    g.font = "bold 17px Menlo, Consolas, monospace";
+    g.fillStyle = "#56e6ae";
+    secLines.forEach((l, k) => g.fillText(l, tx, boxY + boxSize - 134 + k * 24, maxW));
 
     g.font = "bold 21px monospace";
     g.fillStyle = q.online ? "#05ffa1" : "#ffe680";
     const statusLines = lines(g, q.status || "", maxW);
-    statusLines.forEach((l, k) => g.fillText(l, tx, boxY + boxSize - 72 + k * 28));
+    statusLines.forEach((l, k) => g.fillText(l, tx, boxY + boxSize - 68 + k * 28));
 
     tex.needsUpdate = true;
   }
@@ -643,7 +745,7 @@ export function createTV(profile, ui, initialLang = "es") {
     activeHolo = -1;
     holoGroup.visible = false;
     holoMeshes.forEach((m) => { m.visible = false; });
-    figButtons.forEach((b) => { b.position.z = 1.92; });
+    figButtons.forEach((b) => { b.position.z = 1.95; });
     glow.intensity = 14;
     drawQR(qrState);
   }
@@ -658,7 +760,7 @@ export function createTV(profile, ui, initialLang = "es") {
     activeHolo = activeHolo === idx ? -1 : idx;
     holoGroup.visible = activeHolo >= 0;
     holoMeshes.forEach((m, i) => { m.visible = i === activeHolo; });
-    figButtons.forEach((b, i) => { b.position.z = i === activeHolo ? 1.85 : 1.92; });
+    figButtons.forEach((b, i) => { b.position.z = i === activeHolo ? 1.90 : 1.95; });
     redrawCurrentScreen();
     return activeHolo;
   }
@@ -687,7 +789,7 @@ export function createTV(profile, ui, initialLang = "es") {
       activeHolo = -1;
       holoGroup.visible = false;
       holoMeshes.forEach((m) => { m.visible = false; });
-      figButtons.forEach((b) => { b.position.z = 1.92; });
+      figButtons.forEach((b) => { b.position.z = 1.95; });
     }
     customDraw = fn;
     customAnimated = Boolean(fn && animated);
@@ -741,7 +843,7 @@ export function createTV(profile, ui, initialLang = "es") {
     customDraw = null;
     holoGroup.visible = false;
     holoMeshes.forEach((m) => { m.visible = false; });
-    figButtons.forEach((b) => { b.position.z = 1.92; });
+    figButtons.forEach((b) => { b.position.z = 1.95; });
     on = false;
     currentCard = null;
   }
@@ -773,7 +875,7 @@ export function createTV(profile, ui, initialLang = "es") {
       customDraw = null;
       holoGroup.visible = false;
       holoMeshes.forEach((m) => { m.visible = false; });
-      figButtons.forEach((b) => { b.position.z = 1.92; });
+      figButtons.forEach((b) => { b.position.z = 1.95; });
       currentCard = card; currentIndex = index; drawOn(card, index); on = true; t0 = now;
     },
     turnOff() {

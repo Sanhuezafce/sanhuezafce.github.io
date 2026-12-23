@@ -124,11 +124,18 @@ export function createOutrunBackdrop(scene) {
     uniforms: { uTime: { value: 0 } },
     vertexShader: `
       varying vec2 vUv;
-      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+      varying float vWorldY;
+      void main() {
+        vUv = uv;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldY = wp.y;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
     `,
     fragmentShader: `
       uniform float uTime;
       varying vec2 vUv;
+      varying float vWorldY;
       void main() {
         vec2 p = vUv * 2.0 - 1.0;
         float r = length(p);
@@ -151,9 +158,10 @@ export function createOutrunBackdrop(scene) {
           stripeMask = smoothstep(gapWidth - 0.02, gapWidth + 0.02, phase);
         }
 
+        float horizonClip = smoothstep(-1.75, -0.35, vWorldY);
         float discAlpha = disc * stripeMask;
         vec3 col = haloCol * halo * (1.0 - discAlpha * 0.65) + sunCol * discAlpha;
-        float alpha = clamp(halo + discAlpha, 0.0, 1.0);
+        float alpha = clamp(halo + discAlpha, 0.0, 1.0) * horizonClip;
         if (alpha < 0.005) discard;
         gl_FragColor = vec4(col, alpha);
       }
@@ -357,7 +365,7 @@ export function createOutrunBackdrop(scene) {
   for (let i = 0; i < starCount; i++) {
     starPos[i * 3] = (rnd() - 0.5) * 140;
     starPos[i * 3 + 1] = 7 + rnd() * 44;
-    starPos[i * 3 + 2] = -46 - rnd() * 24;
+    starPos[i * 3 + 2] = -66 - rnd() * 24;
     const c = palette[Math.floor(rnd() * palette.length)];
     starCol[i * 3] = c.r; starCol[i * 3 + 1] = c.g; starCol[i * 3 + 2] = c.b;
   }
@@ -368,6 +376,7 @@ export function createOutrunBackdrop(scene) {
     starGeo,
     new THREE.PointsMaterial({ size: 0.34, vertexColors: true, transparent: true, opacity: 0.8, fog: false })
   );
+  stars.renderOrder = -3;
   group.add(stars);
 
   function setSideFormula(side, idx) {
@@ -427,7 +436,7 @@ export function createBloomPipeline(renderer, scene, camera) {
     samples,
   });
 
-  const MAX_DPR = 1.5;
+  const MAX_DPR = 2.0;
   const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
   let fullW = Math.max(1, Math.floor(window.innerWidth * dpr));
   let fullH = Math.max(1, Math.floor(window.innerHeight * dpr));
@@ -448,7 +457,7 @@ export function createBloomPipeline(renderer, scene, camera) {
 
   // Tight neon-only bright extract (high threshold + strong saturation preference keeps cards & text razor crisp)
   const brightMat = new THREE.ShaderMaterial({
-    uniforms: { tDiffuse: { value: null }, uThreshold: { value: 0.78 } },
+    uniforms: { tDiffuse: { value: null }, uThreshold: { value: 0.84 } },
     vertexShader: vtx,
     fragmentShader: `
       uniform sampler2D tDiffuse;
@@ -487,26 +496,46 @@ export function createBloomPipeline(renderer, scene, camera) {
     depthTest: false, depthWrite: false,
   });
 
-  // Refined additive composite (crisp neon glow, zero milky haze)
+  // Filmic ACES composite with subtle cinematic vignette & anti-banding dither (zero extra passes)
   const compMat = new THREE.ShaderMaterial({
     uniforms: {
       tScene: { value: null },
       tBloom: { value: null },
-      uStrength: { value: 0.34 },
+      uStrength: { value: 0.28 },
+      uExposure: { value: 1.04 },
     },
     vertexShader: vtx,
     fragmentShader: `
       uniform sampler2D tScene;
       uniform sampler2D tBloom;
       uniform float uStrength;
+      uniform float uExposure;
       varying vec2 vUv;
+
+      vec3 acesFilm(vec3 x) {
+        const float a = 2.51;
+        const float b = 0.03;
+        const float c = 2.43;
+        const float d = 0.59;
+        const float e = 0.14;
+        return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+      }
+
       void main() {
         vec3 base = texture2D(tScene, vUv).rgb;
         vec3 bloom = texture2D(tBloom, vUv).rgb;
-        vec3 col = base + bloom * uStrength;
-        col = col / (vec3(1.0) + max(col - vec3(0.96), vec3(0.0)) * 0.3);
+        vec3 raw = (base + bloom * uStrength) * uExposure;
+        // White-point-normalized ACES blend preserves crisp cream paper & white text on 8-bit SDR targets
+        vec3 filmic = acesFilm(raw * 1.12) / acesFilm(vec3(1.12));
+        vec3 col = mix(raw / (vec3(1.0) + max(raw - vec3(0.96), vec3(0.0)) * 0.28), filmic, 0.45);
+        // Gentle radial vignette framing the diorama desk without darkening book/chip edges
+        vec2 p = vUv * 2.0 - 1.0;
+        float vig = 1.0 - dot(p, p) * 0.06;
+        col *= clamp(vig, 0.86, 1.0);
+        // Gamma encode + 1-LSB hash dither to prevent dark-sky 8-bit banding
         col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
-        gl_FragColor = vec4(col, 1.0);
+        float dither = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
+        gl_FragColor = vec4(clamp(col + dither, 0.0, 1.0), 1.0);
       }
     `,
     depthTest: false, depthWrite: false,

@@ -124,6 +124,7 @@ async function main() {
     assert.equal(afterSkip.state.open, false, "Skip button should close the tourist guide");
     assert.equal(afterSkip.seen, "1", "Skipping should persist cv-tour-done");
     assert.ok(afterSkip.mathCta && afterSkip.mathCta.length > 0, "#math-chip should show clickable CTA badge");
+    await page.click("#menu-toggle");
     await page.click("#guide-toggle");
     assert.equal((await page.evaluate(() => window.__CV__.getTourState())).open, true, "? Guide should reopen tour");
     await page.keyboard.press("Escape");
@@ -138,7 +139,9 @@ async function main() {
     await snap(page, "01-hand-es-1440");
 
     // 2. Language toggle ES -> EN -> ES
+    await page.click("#menu-toggle");
     await page.click('#lang-toggle button[data-lang="en"]');
+    await page.click("#menu-toggle");
     await page.waitForTimeout(250);
     const afterEn = await page.evaluate(() => ({
       state: window.__CV__.getState(),
@@ -212,7 +215,9 @@ async function main() {
     assert.equal(await page.locator("#cycle-count").textContent(), `1 / ${CERTIFICATES.length}`);
 
     // Switch back to ES while viewing the certificate stand
+    await page.click("#menu-toggle");
     await page.click('#lang-toggle button[data-lang="es"]');
+    await page.click("#menu-toggle");
     await page.waitForTimeout(300);
     const esBtnText = await page.locator("#links a").first().textContent();
     assert.match(esBtnText || "", /Credly/, "Credly button should stay localized in ES");
@@ -327,6 +332,7 @@ async function main() {
     // 5c. Music Track Switcher (#12) + DJ synth remote commands (#16)
     const initAudio = await page.evaluate(() => window.__CV__.getState());
     assert.equal(initAudio.trackIndex, 0, "Default BGM track should be Felipe's original song (index 0)");
+    await page.click("#menu-toggle");
     await page.click("#tracks-toggle");
     assert.equal(await page.locator("#music-drawer").isVisible(), true, "Music drawer should open");
     assert.ok((await page.locator("#md-tracks .md-track").count()) >= 1, "Should expose Original BGM track");

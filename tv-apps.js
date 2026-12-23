@@ -287,8 +287,11 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
       row.dataset.id = id;
       row.innerHTML = `<code>${b.code}</code><button type="button" class="p-btn" title="Add">+</button>`;
       row.addEventListener("dragstart", (e) => {
+        row.classList.add("dragging");
+        e.dataTransfer.effectAllowed = "move";
         e.dataTransfer.setData("text/plain", JSON.stringify({ from: "tray", id }));
       });
+      row.addEventListener("dragend", () => row.classList.remove("dragging"));
       row.querySelector("button").addEventListener("click", () => {
         tray = tray.filter((x) => x !== id);
         solution.push({ id, indent: 0 });
@@ -321,8 +324,11 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
           <button type="button" class="p-btn p-rm" data-op="rm" title="Remove">×</button>
         </span>`;
       row.addEventListener("dragstart", (e) => {
-        e.dataTransfer.setData("text/plain", JSON.stringify({ from: "sol", idx }));
+        row.classList.add("dragging");
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", JSON.stringify({ from: "sol", idx, startX: e.clientX }));
       });
+      row.addEventListener("dragend", () => row.classList.remove("dragging"));
       row.querySelectorAll("button").forEach((btn) => {
         btn.addEventListener("click", () => {
           const op = btn.dataset.op;
@@ -343,22 +349,78 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
   }
 
   if (parsonsPanel) {
+    const trayZone = parsonsPanel.querySelector(".parsons-tray");
     const solZone = parsonsPanel.querySelector(".parsons-sol");
-    solZone.addEventListener("dragover", (e) => { e.preventDefault(); solZone.classList.add("drag-over"); });
-    solZone.addEventListener("dragleave", () => solZone.classList.remove("drag-over"));
+
+    const computeDropSlot = (clientY) => {
+      const blocks = [...solZone.querySelectorAll(".p-sol-block")];
+      let targetIdx = blocks.length;
+      for (let i = 0; i < blocks.length; i++) {
+        const rect = blocks[i].getBoundingClientRect();
+        if (clientY < rect.top + rect.height * 0.5) { targetIdx = i; break; }
+      }
+      return targetIdx;
+    };
+    const computeDropIndent = (clientX) => {
+      const rect = solZone.getBoundingClientRect();
+      return Math.max(0, Math.min(3, Math.floor((clientX - rect.left - 18) / 26)));
+    };
+
+    solZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      solZone.classList.add("drag-over");
+    });
+    solZone.addEventListener("dragleave", (e) => {
+      if (!solZone.contains(e.relatedTarget)) solZone.classList.remove("drag-over");
+    });
     solZone.addEventListener("drop", (e) => {
       e.preventDefault();
       solZone.classList.remove("drag-over");
       try {
         const data = JSON.parse(e.dataTransfer.getData("text/plain"));
+        const targetIdx = computeDropSlot(e.clientY);
+        const indent = computeDropIndent(e.clientX);
         if (data.from === "tray" && tray.includes(data.id)) {
           tray = tray.filter((x) => x !== data.id);
-          solution.push({ id: data.id, indent: 0 });
+          solution.splice(targetIdx, 0, { id: data.id, indent });
+          parsonsStatus.ok = null;
+          renderParsonsUI();
+        } else if (data.from === "sol" && Number.isInteger(data.idx) && solution[data.idx]) {
+          const [moved] = solution.splice(data.idx, 1);
+          const adjustedIdx = data.idx < targetIdx ? targetIdx - 1 : targetIdx;
+          const dx = Number.isFinite(data.startX) ? e.clientX - data.startX : 0;
+          const deltaIndent = Math.abs(dx) >= 18 ? Math.round(dx / 26) : 0;
+          moved.indent = Math.max(0, Math.min(3, moved.indent + deltaIndent));
+          solution.splice(adjustedIdx, 0, moved);
           parsonsStatus.ok = null;
           renderParsonsUI();
         }
       } catch { /* ignore malformed drag payloads */ }
     });
+
+    trayZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      trayZone.classList.add("drag-over");
+    });
+    trayZone.addEventListener("dragleave", (e) => {
+      if (!trayZone.contains(e.relatedTarget)) trayZone.classList.remove("drag-over");
+    });
+    trayZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      trayZone.classList.remove("drag-over");
+      try {
+        const data = JSON.parse(e.dataTransfer.getData("text/plain"));
+        if (data.from === "sol" && Number.isInteger(data.idx) && solution[data.idx]) {
+          const [removed] = solution.splice(data.idx, 1);
+          tray.push(removed.id);
+          parsonsStatus.ok = null;
+          renderParsonsUI();
+        }
+      } catch { /* ignore malformed drag payloads */ }
+    });
+
     parsonsPanel.querySelector("[data-act='check']").addEventListener("click", checkParsons);
     parsonsPanel.querySelector("[data-act='reset']").addEventListener("click", resetParsons);
     parsonsPanel.querySelector("[data-act='close']").addEventListener("click", () => closeAll(false));
@@ -379,8 +441,15 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
     if (cliLines.length > 16) cliLines = cliLines.slice(-16);
   }
 
+  const CLI_CATALOG = [
+    "help", "neofetch", "whoami", "ls", "cat thesis.bib", "parsons",
+    "plot sin(x*3 - t*2) * cos(x*0.7)", "shader lissajous", "shader matrix", "shader plasma",
+    "play frust", "holo 0", "holo off", "mountains left",
+    "copy linkedin", "copy source", "copy frust", "copy email", "open frust", "open github", "open linkedin", "clear", "exit",
+  ];
+
   function runCliCommand(raw) {
-    const cmd = String(raw || "").trim();
+    const cmd = String(raw || "").trim().replace(/^\/+/, "");
     if (!cmd) return;
     cliHistory.unshift(cmd);
     histIdx = -1;
@@ -401,7 +470,7 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
       pushCli("Rendering neofetch on CRT...", "#56e6ae");
     } else if (head === "whoami") {
       cliVisual = { kind: "terminal" };
-      pushCli("Felipe Sanhueza Celis — CS Engineer & M.Sc. CS (U. de Chile)", "#5be4fa");
+      pushCli("Felipe Sanhueza Celis — CS Engineer & Master's in CS (U. de Chile)", "#5be4fa");
       pushCli("AWS Solutions Architect Associate · Published Author (ACM ITiCSE 2024)", "#ffe680");
     } else if (head === "ls") {
       cliVisual = { kind: "terminal" };
@@ -473,8 +542,43 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
         return;
       }
       pushCli("Usage: play frust | play spel | play skills | play tesis | play gallery", "#ffe680");
+    } else if (head === "copy") {
+      const targetKey = (parts[1] || "").toLowerCase();
+      const email = [115,97,110,104,117,101,122,97,102,99,101,64,103,109,97,105,108,46,99,111,109].map((c) => String.fromCharCode(c)).join("");
+      const map = {
+        linkedin: "https://www.linkedin.com/in/sanhuezafce",
+        source: "https://github.com/Sanhuezafce/sanhuezafce.github.io",
+        github: "https://github.com/Sanhuezafce/sanhuezafce.github.io",
+        frust: "https://www.frust.co",
+        email,
+      };
+      const val = map[targetKey];
+      if (val) {
+        pushCli(`${targetKey}: ${val}`, "#8ef6ff");
+        const fallbackSelect = () => {
+          if (cliInput) {
+            cliInput.value = val;
+            cliDraft = val;
+            cliInput.focus();
+            cliInput.select();
+          }
+          pushCli("Selected in input bar below — press Ctrl/Cmd+C to copy.", "#ffe680");
+          syncCliOutputDOM();
+        };
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(val).then(
+            () => { pushCli("✓ Copied to clipboard.", "#56e6ae"); syncCliOutputDOM(); },
+            fallbackSelect
+          );
+        } else {
+          fallbackSelect();
+        }
+      } else {
+        pushCli("Usage: copy linkedin | copy source | copy frust | copy email", "#ffe680");
+      }
     } else if (head === "open") {
       const map = {
+        frust: "https://www.frust.co",
         github: "https://github.com/sanhuezafce",
         linkedin: "https://www.linkedin.com/in/sanhuezafce",
         credly: "https://www.credly.com/badges/25c1858d-81ee-4d40-a3f1-2b8d7f3e47f8/linked_in?t=syosmu",
@@ -505,19 +609,19 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
     if (cliVisual.kind === "neofetch") {
       const rows = FELIPE_ASCII.length;
       const cols = FELIPE_ASCII[0].length;
-      const px = Math.floor(Math.min(250 / (cols * 0.6), 360 / rows));
+      const px = Math.floor(Math.min(240 / (cols * 0.6), 310 / rows));
       g.font = `bold ${px}px Menlo, Consolas, monospace`;
       g.textAlign = "center";
       for (let r = 0; r < rows; r++) {
         const t = r / Math.max(rows - 1, 1);
         g.fillStyle = `rgb(${Math.round(255 * t)}, ${Math.round(238 * (1 - t * 0.6))}, 255)`;
-        g.fillText(FELIPE_ASCII[r], 165, 95 + r * px);
+        g.fillText(FELIPE_ASCII[r], 165, 82 + r * px);
       }
       g.textAlign = "left";
       const specs = [
         ["felipe@sanhuezafce.github.io", "#ff55dc"],
         ["----------------------------", "#45e8ff"],
-        ["Role   : CS Eng. & M.Sc. CS", "#ffe680"],
+        ["Role   : CS Eng. & Master's in CS", "#ffe680"],
         ["Alma   : Univ. de Chile (DCC)", "#e8f6ff"],
         ["Cloud  : AWS SAA · FinOps", "#56e6ae"],
         ["Space  : PlantSat 3U · SUCHAI", "#8ef6ff"],
@@ -525,10 +629,10 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
         ["Stack  : Python · TS · WebGL", "#e8f6ff"],
         ["Try    : plot sin(x*3-t*2)", "#56e6ae"],
       ];
-      g.font = "bold 20px Menlo, Consolas, monospace";
+      g.font = "bold 19px Menlo, Consolas, monospace";
       specs.forEach(([txt, col], i) => {
         g.fillStyle = col;
-        g.fillText(txt, 330, 128 + i * 36);
+        g.fillText(txt, 326, 98 + i * 31);
       });
       return;
     }
@@ -618,15 +722,28 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
       return;
     }
 
-    // Default terminal log view with live typing directly on the main 3D CRT TV
-    g.font = "bold 19px Menlo, Consolas, monospace";
-    cliLines.slice(-13).forEach((l, i) => {
+    // Default terminal log view — wrapped cleanly inside the upper CRT viewport above #cli-overlay
+    g.font = "bold 17px Menlo, Consolas, monospace";
+    const maxCols = 66;
+    const wrapped = [];
+    for (const l of cliLines) {
+      const txt = String(l.text || "");
+      if (txt.length <= maxCols) {
+        wrapped.push({ text: txt, color: l.color });
+      } else {
+        for (let pos = 0; pos < txt.length; pos += maxCols) {
+          wrapped.push({ text: txt.slice(pos, pos + maxCols), color: l.color });
+        }
+      }
+    }
+    const visible = wrapped.slice(-10);
+    visible.forEach((l, i) => {
       g.fillStyle = l.color;
-      g.fillText(l.text.slice(0, 62), 36, 94 + i * 29);
+      g.fillText(l.text, 34, 84 + i * 26);
     });
     const blink = Math.floor(now * 2.4) % 2 === 0 ? "█" : "";
     g.fillStyle = "#56e6ae";
-    g.fillText(`$ ${cliDraft.slice(-56)}${blink}`, 36, 94 + Math.min(cliLines.length, 13) * 29);
+    g.fillText(`$ ${cliDraft.slice(-60)}${blink}`, 34, 84 + visible.length * 26);
   }
 
   function syncCliOutputDOM() {
@@ -645,11 +762,37 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
   if (cliPanel) {
     const form = cliPanel.querySelector("form");
     const input = cliPanel.querySelector("input");
+    const suggestEl = cliPanel.querySelector(".cli-suggest");
+    const updateSuggestions = () => {
+      if (!suggestEl) return;
+      const val = input.value.trim();
+      if (!val.startsWith("/")) { suggestEl.hidden = true; return; }
+      const q = val.slice(1).toLowerCase();
+      const matches = CLI_CATALOG.filter((c) => !q || c.toLowerCase().includes(q)).slice(0, 10);
+      if (!matches.length) { suggestEl.hidden = true; return; }
+      suggestEl.innerHTML = "";
+      matches.forEach((m) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = `/${m}`;
+        b.addEventListener("click", () => {
+          suggestEl.hidden = true;
+          input.value = "";
+          cliDraft = "";
+          runCliCommand(m);
+          input.focus();
+        });
+        suggestEl.appendChild(b);
+      });
+      suggestEl.hidden = false;
+    };
     input.addEventListener("input", () => {
       cliDraft = input.value;
+      updateSuggestions();
     });
     form.addEventListener("submit", (e) => {
       e.preventDefault();
+      if (suggestEl) suggestEl.hidden = true;
       runCliCommand(input.value);
       input.value = "";
       cliDraft = "";
@@ -702,7 +845,11 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
     activeMode = "cli";
     onFocusTV?.();
     if (!cliLines.length) {
-      pushCli("FelipeOS v2.6 CRT Sandbox — type 'help', 'neofetch', or 'plot sin(x*3-t*2)'", "#5be4fa");
+      pushCli("FelipeOS v3.0 CRT Sandbox — type '/' for suggestions", "#5be4fa");
+      pushCli("Commands: neofetch | whoami | ls | cat thesis.bib | parsons", "#56e6ae");
+      pushCli("TV Synth: plot sin(x*3-t*2) | shader lissajous|matrix|plasma", "#5be4fa");
+      pushCli("Control : play <chip> | holo <0-3|off> | mountains left|right", "#e4a4f2");
+      pushCli("Links   : open github|linkedin|credly|acm | clear | exit", "#a8e8f8");
     }
     syncCliOutputDOM();
     if (cliPanel) {

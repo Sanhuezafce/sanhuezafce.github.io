@@ -2,15 +2,21 @@ import * as THREE from "three";
 import { FELIPE_ASCII } from "./ascii-portrait.js";
 
 function wrap(ctx, text, x, y, maxW, lh, maxLines = 10) {
-  let line = "", lines = 0;
-  for (const word of text.split(" ")) {
-    const test = line ? `${line} ${word}` : word;
-    if (ctx.measureText(test).width > maxW && line) {
-      ctx.fillText(line, x, y); y += lh; lines++; line = word;
+  let lines = 0;
+  for (const para of String(text).split("\n")) {
+    let line = "";
+    for (const word of para.split(" ")) {
+      const test = line ? `${line} ${word}` : word;
+      if (ctx.measureText(test).width > maxW && line) {
+        ctx.fillText(line, x, y); y += lh; lines++; line = word;
+        if (lines >= maxLines) return y;
+      } else line = test;
+    }
+    if (line && lines < maxLines) {
+      ctx.fillText(line, x, y); y += lh; lines++;
       if (lines >= maxLines) return y;
-    } else line = test;
+    }
   }
-  if (line && lines < maxLines) { ctx.fillText(line, x, y); y += lh; }
   return y;
 }
 
@@ -423,10 +429,11 @@ export function cardTexture(c, curLang, index = 0, total = 12) {
   } while (g.measureText(d.sub).width > lw - 54 && subSize > 13);
   g.fillText(d.sub, lx + 28, ly + 305);
 
-  // 6. Clean light-ice body copy on matte black
+  // 6. Crisp in-universe index / manifest on matte black
   g.fillStyle = pal.ink;
-  g.font = "500 22px system-ui, -apple-system, sans-serif";
-  wrap(g, d.body, lx + 22, ly + 350, lw - 44, 30, 5);
+  const isList = String(d.body).includes("\n");
+  g.font = isList ? "600 21px system-ui, -apple-system, sans-serif" : "500 22px system-ui, -apple-system, sans-serif";
+  wrap(g, d.body, lx + 20, ly + (isList ? 346 : 350), lw - 40, isList ? 29 : 30, 6);
 
   // Footer metadata line
   g.fillStyle = "rgba(220, 230, 240, 0.45)";

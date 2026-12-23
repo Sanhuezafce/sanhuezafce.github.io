@@ -1,8 +1,9 @@
 // 3D playmat CV. Each CV entry is a card in your hand.
 // Click or drag a card up: it flies onto the mat and the camera focuses on the TV, certificate stand, or 3D gallery.
 import * as THREE from "three";
-import { BOOK_CHAPTERS, CARDS, DIORAMA_MATH_STOPS, PROFILE, TOUR_STEPS, TV_SLIDES, UI, getContactEmail } from "./cv-data.js";
-import { DECORATIONS } from "./decorations.js";
+import { BOOK_CHAPTERS, CARDS, CERTIFICATES, DIORAMA_MATH_STOPS, GALLERY_ITEMS, PROFILE, TOUR_STEPS, TV_SLIDES, UI, getContactEmail } from "./cv-data.js";
+import { createDecorations } from "./decorations.js";
+import { THEME, createContactShadow, createMicroRoughnessMap, createSynthwaveEnvironment } from "./theme.js";
 import { createTV } from "./tv.js";
 import { createTraces } from "./traces.js";
 import { addNeonEdges, createBloomPipeline, createOutrunBackdrop } from "./synthwave.js";
@@ -96,7 +97,9 @@ function matTexture() {
 
 // ---------- Scene ----------
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x070215);
+scene.background = new THREE.Color(THEME.bgHex);
+scene.environment = createSynthwaveEnvironment(renderer);
+if ("environmentIntensity" in scene) scene.environmentIntensity = THEME.envIntensity;
 function responsiveFov(aspect) {
   return aspect < 1 ? Math.min(84, 55 / Math.pow(Math.max(aspect, 0.45), 0.45)) : 55;
 }
@@ -111,33 +114,46 @@ const mat = new THREE.Mesh(
 mat.rotation.x = -Math.PI / 2;
 scene.add(mat);
 
-const tableMat = new THREE.MeshStandardMaterial({ color: 0x0b0520, roughness: 0.45, metalness: 0.35, flatShading: true });
+const tableMat = new THREE.MeshStandardMaterial({
+  color: THEME.deskHex,
+  roughness: 0.78,
+  metalness: 0.16,
+  roughnessMap: createMicroRoughnessMap(6, 6),
+  flatShading: true,
+});
 const table = new THREE.Mesh(new THREE.BoxGeometry(26, 1.5, 30), tableMat);
 table.position.set(0, -0.77, -3);
-addNeonEdges(table, 0xff3fd8, 0.85);
+addNeonEdges(table, THEME.magentaHex, 0.85);
 scene.add(table);
 
-scene.fog = new THREE.FogExp2(0x08021a, 0.0085);
+scene.fog = new THREE.FogExp2(THEME.fogHex, 0.0085);
 
-scene.add(new THREE.AmbientLight(0x9b82ff, 0.85));
-const pinkLight = new THREE.PointLight(0xff3fd8, 130, 44); pinkLight.position.set(-7, 8, 6);
-const cyanLight = new THREE.PointLight(0x00e5ff, 130, 44); cyanLight.position.set(7, 8, 6);
-scene.add(pinkLight, cyanLight);
+// Cohesive 3-point + Hemisphere lighting (replaces flat ambient wash)
+scene.add(new THREE.HemisphereLight(THEME.hemiSkyHex, THEME.hemiGroundHex, 0.72));
+const keyLight = new THREE.DirectionalLight(THEME.warmKeyHex, 1.35);
+keyLight.position.set(-7, 13, 9);
+const rimLight = new THREE.DirectionalLight(THEME.cyanHex, 1.55);
+rimLight.position.set(9, 10, -11);
+const pinkLight = new THREE.PointLight(THEME.magentaHex, 55, 38);
+pinkLight.position.set(-8, 5.5, 5);
+const cyanLight = new THREE.PointLight(THEME.cyanHex, 65, 38);
+cyanLight.position.set(8, 6.5, 5);
+scene.add(keyLight, rimLight, pinkLight, cyanLight);
 
-// Decorations from decorations.js
+// Unidirectional Model -> Controller -> View decoration setup
+const DECORATIONS = createDecorations({
+  bookChapters: BOOK_CHAPTERS,
+  certificates: CERTIFICATES,
+  galleryItems: GALLERY_ITEMS,
+});
 const decorById = {};
 const decor = DECORATIONS.map((d) => {
   const obj = d.make(lang);
   decorById[d.id] = obj;
   obj.scale.setScalar(0.75); obj.position.set(d.x, 0, d.z); obj.rotation.y = -Math.sign(d.x) * (d.turn || 0);
   scene.add(obj);
-  const sc = document.createElement("canvas"); sc.width = sc.height = 128;
-  const sg = sc.getContext("2d"), rg = sg.createRadialGradient(64, 64, 4, 64, 64, 64);
-  rg.addColorStop(0, "rgba(0,0,0,.65)"); rg.addColorStop(1, "rgba(0,0,0,0)");
-  sg.fillStyle = rg; sg.fillRect(0, 0, 128, 128);
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2),
-    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }));
-  shadow.rotation.x = -Math.PI / 2; shadow.position.set(d.x, 0.01, d.z);
+  const shadow = createContactShadow(3.6, 3.6, 0.72);
+  shadow.position.set(d.x, 0.01, d.z);
   scene.add(shadow);
   return obj;
 });
@@ -146,19 +162,17 @@ const tv = createTV(PROFILE, UI, lang);
 tv.group.scale.setScalar(2.25);
 tv.group.position.set(0, 0, -13.1);
 scene.add(tv.group);
-const tvShadowCv = document.createElement("canvas"); tvShadowCv.width = tvShadowCv.height = 128;
-const tsg = tvShadowCv.getContext("2d"), trg = tsg.createRadialGradient(64, 64, 4, 64, 64, 64);
-trg.addColorStop(0, "rgba(0,0,0,.65)"); trg.addColorStop(1, "rgba(0,0,0,0)");
-tsg.fillStyle = trg; tsg.fillRect(0, 0, 128, 128);
-const tvShadow = new THREE.Mesh(new THREE.PlaneGeometry(18, 11),
-  new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(tvShadowCv), transparent: true, depthWrite: false }));
-tvShadow.rotation.x = -Math.PI / 2; tvShadow.position.set(0, 0.01, -12.2);
+const tvShadow = createContactShadow(18.5, 11.5, 0.74);
+tvShadow.position.set(0, 0.01, -12.2);
 scene.add(tvShadow);
 const traces = createTraces(scene);
 
 // Center-table flat parallel chip reader bay (chip lays flat & flush on the table, aligned with circuit traces)
 const chipDock = new THREE.Group();
 chipDock.position.set(0, 0, CELL_Z);
+const dockShadow = createContactShadow(3.1, 3.1, 0.62);
+dockShadow.position.set(0, 0.008, 0);
+chipDock.add(dockShadow);
 const dockBodyMat = new THREE.MeshStandardMaterial({ color: 0x161a22, roughness: 0.68, metalness: 0.28 });
 const dockBedMat  = new THREE.MeshStandardMaterial({ color: 0x0c0f15, roughness: 0.8, metalness: 0.15 });
 const dockTrimMat = new THREE.MeshStandardMaterial({ color: 0xb99446, roughness: 0.42, metalness: 0.65 });
@@ -623,32 +637,99 @@ function renderLinks(links) {
 
 let qrViewActive = false;
 
-function renderQRPairingActions(screenData) {
-  actionBar.hidden = false;
-  cycleUI.hidden = true;
-  captionEl.hidden = true;
-  linksEl.textContent = "";
-  const copyBtn = document.createElement("button");
-  copyBtn.type = "button";
-  copyBtn.className = "neon-btn";
-  copyBtn.textContent = screenData.copyLabel || "Copy link";
-  copyBtn.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(screenData.url);
-      copyBtn.textContent = screenData.copiedLabel || "Copied!";
-      setTimeout(() => { copyBtn.textContent = screenData.copyLabel || "Copy link"; }, 1600);
-    } catch { /* ignore */ }
-  });
-  linksEl.appendChild(copyBtn);
-  linksEl.hidden = false;
+function makeActionBtn(label, onClick) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "neon-btn";
+  btn.textContent = label;
+  btn.addEventListener("click", onClick);
+  return btn;
+}
+
+// Unified bottom action dock renderer so QR, TV, Book, Certificates, and Gallery
+// share identical layout, spacing, caption handling, and back-button behavior.
+function renderActionDock({ showCycle = false, counter = "", caption = "", links = [], actions = [] } = {}) {
+  cycleUI.hidden = !showCycle;
+  if (showCycle) cycleCount.textContent = counter;
+  captionEl.textContent = caption || "";
+  captionEl.hidden = !caption;
+  renderLinks(links);
+  if (actions.length) {
+    for (const act of actions) linksEl.appendChild(makeActionBtn(act.label, act.onClick));
+    linksEl.hidden = false;
+  }
   backBtn.textContent = tr().backLabel;
+  actionBar.hidden = false;
+  syncFormulaPlaque();
+}
+
+function renderQRPairingActions(screenData) {
+  const copyLabel = screenData.copyLabel || "Copy link";
+  const copiedLabel = screenData.copiedLabel || "Copied!";
+  renderActionDock({
+    showCycle: false,
+    caption: screenData.title || (lang === "es" ? "Control Remoto (QR)" : "Phone Remote (QR)"),
+    actions: [{
+      label: copyLabel,
+      onClick: async (e) => {
+        const btn = e.currentTarget;
+        try {
+          await navigator.clipboard.writeText(screenData.url);
+          btn.textContent = copiedLabel;
+          setTimeout(() => { btn.textContent = copyLabel; }, 1600);
+        } catch { /* ignore */ }
+      },
+    }],
+  });
+}
+
+function jumpToTVSlide(slideIdx) {
+  const tvCard = cards.find((c) => CARDS[c.userData.i].target === "tv");
+  if (!tvCard) return;
+  qrViewActive = false;
+  tv.clearQR();
+  tvApps?.closeAll(true);
+  played = tvCard; target = "tv"; seqT0 = -1; fxArmed = false; tvIsOn = true;
+  tvSlideIndex = ((slideIdx % TV_SLIDES.length) + TV_SLIDES.length) % TV_SLIDES.length;
+  tv.turnOn(performance.now() / 1000, TV_SLIDES[tvSlideIndex], tvSlideIndex);
+  view = VIEW_TV;
+  syncActionBar();
+  syncHint();
+  remoteHost?.broadcast();
+}
+
+function jumpToGalleryModel(modelIdx) {
+  const galCard = cards.find((c) => CARDS[c.userData.i].target === "right");
+  if (!galCard) return;
+  qrViewActive = false;
+  tv.clearQR();
+  tvApps?.closeAll(true);
+  played = galCard; target = "right"; seqT0 = -1; fxArmed = false; tvIsOn = false; tv.turnOff();
+  rightTourIndex = modelIdx;
+  applyRightTourView();
+  syncActionBar();
+  syncHint();
+  remoteHost?.broadcast();
+}
+
+function jumpToBookChapter(chapterIdx) {
+  const bookCard = cards.find((c) => CARDS[c.userData.i].target === "book");
+  if (!bookCard) return;
+  qrViewActive = false;
+  tv.clearQR();
+  tvApps?.closeAll(true);
+  played = bookCard; target = "book"; seqT0 = -1; fxArmed = false; tvIsOn = false; tv.turnOff();
+  decorById.left.userData.book.setIndex(chapterIdx);
+  view = VIEW_BOOK;
+  syncActionBar();
+  syncHint();
+  remoteHost?.broadcast();
 }
 
 function syncActionBar() {
   if (qrViewActive) {
     const data = remoteHost?.getScreenData();
     if (data) renderQRPairingActions(data);
-    syncFormulaPlaque();
     return;
   }
   if (!played) {
@@ -661,90 +742,72 @@ function syncActionBar() {
   }
   if (target === "book") {
     const b = decorById.left.userData.book;
-    cycleCount.textContent = `${b.index + 1} / ${b.count}`;
-    cycleUI.hidden = false;
     const meta = b.getMeta ? b.getMeta(lang) : { caption: "", links: [] };
-    captionEl.textContent = meta.caption || "";
-    captionEl.hidden = !meta.caption;
-    renderLinks(meta.links);
-    // Offer playable 2-column Parsons Problem TV demo on Thesis & Teaching chapters
-    if (BOOK_CHAPTERS[b.index]?.parsonsChapter) {
-      const pBtn = document.createElement("button");
-      pBtn.type = "button";
-      pBtn.className = "neon-btn";
-      pBtn.textContent = lang === "es" ? "🧩 Demo Parsons (TV)" : "🧩 Parsons Demo (TV)";
-      pBtn.addEventListener("click", () => tvApps.openParsons());
-      linksEl.appendChild(pBtn);
-      linksEl.hidden = false;
-    }
-    actionBar.hidden = false;
-    syncFormulaPlaque();
+    const actions = BOOK_CHAPTERS[b.index]?.parsonsChapter
+      ? [{ label: lang === "es" ? "🧩 Demo Parsons (TV)" : "🧩 Parsons Demo (TV)", onClick: () => tvApps.openParsons() }]
+      : [];
+    renderActionDock({ showCycle: true, counter: `${b.index + 1} / ${b.count}`, caption: meta.caption, links: meta.links, actions });
     return;
   }
   if (target === "left") {
     const d = decorById.left.userData;
-    cycleCount.textContent = `${d.index + 1} / ${d.count}`;
-    cycleUI.hidden = false;
     const meta = d.getMeta ? d.getMeta(lang) : { caption: "", links: [] };
-    captionEl.textContent = meta.caption || "";
-    captionEl.hidden = !meta.caption;
-    renderLinks(meta.links);
-    actionBar.hidden = false;
-    syncFormulaPlaque();
+    renderActionDock({ showCycle: true, counter: `${d.index + 1} / ${d.count}`, caption: meta.caption, links: meta.links });
     return;
   }
   if (target === "right") {
     const d = decorById.right.userData;
     const total = d.count + DIORAMA_MATH_STOPS.length;
-    cycleCount.textContent = `${rightTourIndex + 1} / ${total}`;
-    cycleUI.hidden = false;
     if (rightTourIndex < d.count) {
       const meta = d.getMeta ? d.getMeta(lang) : { caption: "", links: [] };
-      captionEl.textContent = meta.caption || "";
-      captionEl.hidden = !meta.caption;
-      renderLinks(meta.links);
+      const actionsByModel = {
+        0: [
+          { label: lang === "es" ? "📺 Ver en TV (Diorama)" : "📺 View on TV (Diorama)", onClick: () => jumpToTVSlide(3) },
+          { label: ">_ CLI (TV)", onClick: () => tvApps.openCli() },
+        ],
+        1: [{ label: lang === "es" ? "📺 Ver en TV (SPEL)" : "📺 View on TV (SPEL)", onClick: () => jumpToTVSlide(2) }],
+        2: [{ label: lang === "es" ? "📺 Ver en TV (SPEL)" : "📺 View on TV (SPEL)", onClick: () => jumpToTVSlide(2) }],
+        3: [
+          { label: "🧩 Parsons (TV)", onClick: () => tvApps.openParsons() },
+          { label: lang === "es" ? "📖 Ver tesis (Libro)" : "📖 View Thesis (Book)", onClick: () => jumpToBookChapter(2) },
+        ],
+        4: [{ label: lang === "es" ? "📺 Ver en TV (FinOps)" : "📺 View on TV (FinOps)", onClick: () => jumpToTVSlide(0) }],
+        5: [{ label: lang === "es" ? "📖 Ver en Libro (Dimir)" : "📖 View in Book (Dimir)", onClick: () => jumpToBookChapter(5) }],
+      };
+      renderActionDock({
+        showCycle: true,
+        counter: `${rightTourIndex + 1} / ${total}`,
+        caption: meta.caption,
+        links: meta.links,
+        actions: actionsByModel[rightTourIndex] || [],
+      });
     } else {
       const stop = DIORAMA_MATH_STOPS[rightTourIndex - d.count];
       const loc = stop[lang] || stop.es;
-      captionEl.textContent = loc.caption;
-      captionEl.hidden = false;
-      renderLinks([]);
+      renderActionDock({
+        showCycle: true,
+        counter: `${rightTourIndex + 1} / ${total}`,
+        caption: loc.caption,
+        actions: [{ label: ">_ CLI (TV)", onClick: () => tvApps.openCli() }],
+      });
     }
-    // Quick-launch buttons for playable TV demos inside the DEMO section
-    const pBtn = document.createElement("button");
-    pBtn.type = "button";
-    pBtn.className = "neon-btn";
-    pBtn.textContent = lang === "es" ? "🧩 Parsons (TV)" : "🧩 Parsons (TV)";
-    pBtn.addEventListener("click", () => tvApps.openParsons());
-    const cBtn = document.createElement("button");
-    cBtn.type = "button";
-    cBtn.className = "neon-btn";
-    cBtn.textContent = ">_ CLI (TV)";
-    cBtn.addEventListener("click", () => tvApps.openCli());
-    linksEl.append(pBtn, cBtn);
-    linksEl.hidden = false;
-    actionBar.hidden = false;
-    syncFormulaPlaque();
     return;
   }
   if (target === "tv" && view === VIEW_TV) {
     const slide = TV_SLIDES[tvSlideIndex] || TV_SLIDES[0];
-    cycleCount.textContent = `${tvSlideIndex + 1} / ${TV_SLIDES.length}`;
-    cycleUI.hidden = false;
     const loc = slide[lang] || slide.es;
-    captionEl.textContent = `${loc.title} · ${loc.sub}`;
-    captionEl.hidden = false;
     const links = (slide.links || []).map((l) => ({ url: l.url, label: l.label[lang] || l.label.es }));
-    renderLinks(links);
-    const cBtn = document.createElement("button");
-    cBtn.type = "button";
-    cBtn.className = "neon-btn";
-    cBtn.textContent = ">_ CLI";
-    cBtn.addEventListener("click", () => tvApps.openCli());
-    linksEl.appendChild(cBtn);
-    linksEl.hidden = false;
-    actionBar.hidden = false;
-    syncFormulaPlaque();
+    const modelForSlide = { 0: 4, 2: 1, 3: 0 }[tvSlideIndex];
+    const actions = modelForSlide !== undefined
+      ? [{ label: lang === "es" ? "🧊 Ver modelo 3D" : "🧊 View 3D Model", onClick: () => jumpToGalleryModel(modelForSlide) }]
+      : [];
+    renderActionDock({
+      showCycle: true,
+      counter: `${tvSlideIndex + 1} / ${TV_SLIDES.length}`,
+      caption: `${loc.title} · ${loc.sub}`,
+      links,
+      actions,
+    });
   }
 }
 
@@ -1001,6 +1064,7 @@ function activateTVControl(ctrl) {
     tv.setHolo(ctrl.index);
   } else if (ctrl.action === "reset") {
     tv.triggerCRTReset(performance.now() / 1000);
+    back();
   }
   remoteHost?.broadcast();
 }
@@ -1013,7 +1077,7 @@ let orbitDrag = null;
 
 function aboveLine(e) { return e.clientY < innerHeight * PLAY_LINE; }
 function isUIEvent(e) {
-  return Boolean(e.target && e.target.closest && e.target.closest("#action-bar, #top-controls, #math-chip, #formula-plaque, #remote-modal, #parsons-overlay, #cli-overlay, #music-drawer, #tour-overlay"));
+  return Boolean(e.target && e.target.closest && e.target.closest("#action-bar, #top-controls, #top-menu, #math-chip, #formula-plaque, #remote-modal, #parsons-overlay, #cli-overlay, #music-drawer, #tour-overlay"));
 }
 
 addEventListener("pointerdown", (e) => {
@@ -1328,6 +1392,33 @@ tvApps = createTVApps({
 });
 
 const cliToggleBtn = document.getElementById("cli-toggle");
+const menuToggleBtn = document.getElementById("menu-toggle");
+const topMenu = document.getElementById("top-menu");
+function setTopMenuOpen(open) {
+  if (!topMenu || !menuToggleBtn) return;
+  if (open && musicDrawer && !musicDrawer.hidden) {
+    musicDrawer.hidden = true;
+    tracksBtn?.setAttribute("aria-expanded", "false");
+  }
+  topMenu.hidden = !open;
+  menuToggleBtn.setAttribute("aria-expanded", String(open));
+}
+if (menuToggleBtn && topMenu) {
+  menuToggleBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setTopMenuOpen(topMenu.hidden);
+  });
+  topMenu.addEventListener("click", (e) => {
+    if (e.target.closest("#tracks-toggle, #cli-toggle, #guide-toggle, #repo-link")) {
+      setTopMenuOpen(false);
+    }
+  });
+  addEventListener("pointerdown", (e) => {
+    if (!topMenu.hidden && !topMenu.contains(e.target) && !menuToggleBtn.contains(e.target)) {
+      setTopMenuOpen(false);
+    }
+  });
+}
 if (cliToggleBtn) {
   cliToggleBtn.addEventListener("click", () => {
     if (tvApps.getMode() === "cli") tvApps.closeAll();
