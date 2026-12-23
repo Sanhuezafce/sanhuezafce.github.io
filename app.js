@@ -801,6 +801,7 @@ function openTour(startIdx = 0) {
   tourOpen = true;
   tourOverlay.hidden = false;
   renderTourStep();
+  tourNextBtn?.focus();
 }
 function closeTour(markSeen = true) {
   if (!tourOverlay) return;
