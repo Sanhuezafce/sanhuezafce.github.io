@@ -160,25 +160,31 @@ async function main() {
     await page.evaluate((i) => window.__CV__.playCard(i), bookIdx);
     await waitForView(page, "book");
     await snap(page, "03-book-profile-en");
-    // Cycle to Contact chapter (slot 4: 0->1->2->3->4) and confirm 3 clickable links
+    // Cycle to Contact chapter (slot 4: 0->1->2->3->4) and confirm obfuscated copy-email button + 2 links (GitHub, LinkedIn)
     for (let step = 0; step < 4; step++) {
       await page.click("#next");
       await page.waitForTimeout(220);
     }
     const bookLinks = await page.locator("#links a").count();
-    assert.equal(bookLinks, 3, "Contact book chapter should render 3 clickable links");
+    assert.equal(bookLinks, 2, "Contact book chapter should render GitHub and LinkedIn links");
+    const copyEmailBtn = page.locator('#links button[data-action="copy-email"]');
+    assert.equal(await copyEmailBtn.count(), 1, "Contact book chapter should render click-to-copy email button");
+    await copyEmailBtn.click();
+    await page.waitForTimeout(150);
+    const revealed = await copyEmailBtn.textContent();
+    assert.ok(revealed.startsWith("✓ ") && revealed.includes("@gmail.com"), "Clicking copy-email should reveal assembled GitHub email");
     await page.keyboard.press("Escape");
     await waitForView(page, "hand");
 
     await page.evaluate((i) => window.__CV__.playCard(i), tvIdx);
     await waitForView(page, "tv");
-    assert.equal(await page.locator("#cycle-count").textContent(), "1 / 4", "Programming TV should expose 4 slides");
+    assert.equal(await page.locator("#cycle-count").textContent(), "1 / 5", "Programming TV should expose 5 slides including Portfolio Diorama 3D");
     await page.click("#next");
     await page.waitForTimeout(350);
-    assert.equal(await page.locator("#cycle-count").textContent(), "2 / 4", "TV next button should advance slide");
+    assert.equal(await page.locator("#cycle-count").textContent(), "2 / 5", "TV next button should advance slide");
     await page.mouse.wheel(0, 120);
     await page.waitForTimeout(350);
-    assert.equal(await page.locator("#cycle-count").textContent(), "3 / 4", "Mouse wheel should advance TV slide");
+    assert.equal(await page.locator("#cycle-count").textContent(), "3 / 5", "Mouse wheel should advance TV slide");
     await snap(page, "03b-tv-programming-en");
 
     // Esc returns to hand

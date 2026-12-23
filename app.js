@@ -1,7 +1,7 @@
 // 3D playmat CV. Each CV entry is a card in your hand.
 // Click or drag a card up: it flies onto the mat and the camera focuses on the TV, certificate stand, or 3D gallery.
 import * as THREE from "three";
-import { BOOK_CHAPTERS, CARDS, DIORAMA_MATH_STOPS, PROFILE, TOUR_STEPS, TV_SLIDES, UI } from "./cv-data.js";
+import { BOOK_CHAPTERS, CARDS, DIORAMA_MATH_STOPS, PROFILE, TOUR_STEPS, TV_SLIDES, UI, getContactEmail } from "./cv-data.js";
 import { DECORATIONS } from "./decorations.js";
 import { createTV } from "./tv.js";
 import { createTraces } from "./traces.js";
@@ -29,7 +29,21 @@ function showFallback() {
   document.getElementById("fb-sub").textContent = (PROFILE.tagline[lang] || PROFILE.tagline.es).join(" · ");
   document.getElementById("fb-title").textContent = s.webglTitle;
   document.getElementById("fb-body").textContent = s.webglBody;
+  const fbEmail = document.getElementById("fb-email");
+  if (fbEmail) {
+    fbEmail.textContent = lang === "en" ? "Copy Email" : "Copiar correo";
+    fbEmail.onclick = () => copyEmailToButton(fbEmail);
+  }
   fallbackEl.hidden = false;
+}
+function copyEmailToButton(btn) {
+  const email = getContactEmail();
+  const done = () => { btn.textContent = `✓ ${email}`; };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(email).then(done).catch(done);
+  } else {
+    done();
+  }
 }
 
 let renderer;
@@ -583,6 +597,16 @@ function renderLinks(links) {
     return;
   }
   for (const l of links) {
+    if (l.action === "copy-email") {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "neon-btn";
+      btn.dataset.action = "copy-email";
+      btn.textContent = l.label;
+      btn.addEventListener("click", () => copyEmailToButton(btn));
+      linksEl.appendChild(btn);
+      continue;
+    }
     const a = document.createElement("a");
     a.className = "neon-btn";
     a.href = l.url;

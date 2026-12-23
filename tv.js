@@ -377,6 +377,146 @@ export function createTV(profile, ui, initialLang = "es") {
     drawScanlinesAndVignette();
   }
 
+  function drawFakeMiniDiorama(bx, by, bw, bh) {
+    g.save();
+    g.beginPath();
+    g.rect(bx, by, bw, bh);
+    g.clip();
+
+    // Mini synthwave sky + sun
+    const sky = g.createLinearGradient(bx, by, bx, by + bh);
+    sky.addColorStop(0, "#12062e");
+    sky.addColorStop(0.55, "#260b47");
+    sky.addColorStop(1, "#080316");
+    g.fillStyle = sky;
+    g.fillRect(bx, by, bw, bh);
+
+    // Mini retro sun
+    const cx = bx + bw * 0.5, horizonY = by + bh * 0.48;
+    const sunGrad = g.createLinearGradient(cx, horizonY - 46, cx, horizonY + 4);
+    sunGrad.addColorStop(0, "#ffe66d");
+    sunGrad.addColorStop(0.55, "#ff7b54");
+    sunGrad.addColorStop(1, "#ff2a85");
+    g.fillStyle = sunGrad;
+    g.beginPath();
+    g.arc(cx, horizonY - 6, 36, Math.PI, 0);
+    g.fill();
+
+    // Low-poly wireframe mountains (left + right)
+    g.strokeStyle = "#00e5ff";
+    g.fillStyle = "#0a0720";
+    g.lineWidth = 1.4;
+    const peaks = [
+      [[bx, horizonY], [bx + 36, horizonY - 46], [bx + 76, horizonY]],
+      [[bx + 44, horizonY], [bx + 82, horizonY - 28], [bx + 114, horizonY]],
+      [[bx + bw - 114, horizonY], [bx + bw - 78, horizonY - 30], [bx + bw - 42, horizonY]],
+      [[bx + bw - 74, horizonY], [bx + bw - 34, horizonY - 48], [bx + bw, horizonY]],
+    ];
+    for (const tri of peaks) {
+      g.beginPath();
+      g.moveTo(tri[0][0], tri[0][1]);
+      g.lineTo(tri[1][0], tri[1][1]);
+      g.lineTo(tri[2][0], tri[2][1]);
+      g.closePath();
+      g.fill();
+      g.stroke();
+    }
+
+    // Mini perspective playmat trapezoid
+    const topL = bx + 42, topR = bx + bw - 42, botL = bx + 12, botR = bx + bw - 12;
+    const matTop = horizonY + 6, matBot = by + bh - 26;
+    g.fillStyle = "#0e0624";
+    g.beginPath();
+    g.moveTo(topL, matTop); g.lineTo(topR, matTop);
+    g.lineTo(botR, matBot); g.lineTo(botL, matBot);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = "#ff3fd8";
+    g.lineWidth = 1.8;
+    g.stroke();
+
+    // Perspective cyan grid lines on mini mat
+    g.strokeStyle = "rgba(0,229,255,0.55)";
+    g.lineWidth = 1;
+    for (let i = 1; i <= 4; i++) {
+      const f = i / 5;
+      const y = matTop + (matBot - matTop) * f;
+      const xl = topL + (botL - topL) * f;
+      const xr = topR + (botR - topR) * f;
+      g.beginPath(); g.moveTo(xl, y); g.lineTo(xr, y); g.stroke();
+    }
+    for (let i = 1; i <= 5; i++) {
+      const f = i / 6;
+      const xt = topL + (topR - topL) * f;
+      const xb = botL + (botR - botL) * f;
+      g.beginPath(); g.moveTo(xt, matTop); g.lineTo(xb, matBot); g.stroke();
+    }
+
+    // Mini low-poly CRT TV in center-back with fake recursive mini-screen
+    const tvW = 64, tvH = 44, tvX = cx - tvW / 2, tvY = horizonY - 22;
+    g.fillStyle = "#1d222c";
+    g.strokeStyle = "#76d5e6";
+    g.lineWidth = 1.5;
+    g.fillRect(tvX, tvY, tvW, tvH);
+    g.strokeRect(tvX, tvY, tvW, tvH);
+    // Tiny speaker ears
+    g.fillStyle = "#151923";
+    g.fillRect(tvX - 10, tvY + 4, 9, tvH - 8);
+    g.fillRect(tvX + tvW + 1, tvY + 4, 9, tvH - 8);
+    // Tiny CRT glass + fake nested recursion frame inside!
+    g.fillStyle = "#081b24";
+    g.fillRect(tvX + 6, tvY + 5, tvW - 12, tvH - 12);
+    g.strokeStyle = "#ff55dc";
+    g.lineWidth = 1;
+    g.strokeRect(tvX + 18, tvY + 11, tvW - 36, tvH - 24);
+    g.fillStyle = "#00e5ff";
+    g.fillRect(cx - 5, tvY + 16, 10, 6);
+    // Tiny antennas
+    g.strokeStyle = "#76d5e6";
+    g.beginPath(); g.moveTo(cx, tvY); g.lineTo(cx - 14, tvY - 16); g.moveTo(cx, tvY); g.lineTo(cx + 14, tvY - 16); g.stroke();
+
+    // Mini cream hardcover book on left
+    g.fillStyle = "#f4ead5";
+    g.fillRect(bx + 26, horizonY + 18, 34, 20);
+    g.strokeStyle = "#7c2d42";
+    g.strokeRect(bx + 26, horizonY + 18, 34, 20);
+    g.beginPath(); g.moveTo(bx + 43, horizonY + 18); g.lineTo(bx + 43, horizonY + 38); g.stroke();
+
+    // Mini gallery pedestal + tiny emerald crystal on right
+    g.strokeStyle = "#ff3fd8";
+    g.beginPath(); g.ellipse(bx + bw - 42, horizonY + 34, 14, 5, 0, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = "#05ffa1";
+    g.fillRect(bx + bw - 46, horizonY + 14, 8, 18);
+
+    // 4 tiny fanned matte data chips at the front
+    const chipColors = ["#00e5ff", "#ffe680", "#ff9e64", "#ff55dc"];
+    for (let i = 0; i < 4; i++) {
+      const chX = cx - 54 + i * 30;
+      const chY = matBot - 26;
+      g.fillStyle = "#11141c";
+      g.fillRect(chX, chY, 20, 26);
+      g.strokeStyle = chipColors[i];
+      g.lineWidth = 1.2;
+      g.strokeRect(chX, chY, 20, 26);
+    }
+
+    g.restore();
+
+    // Frame + meta label
+    g.strokeStyle = "#00e5ff";
+    g.lineWidth = 2;
+    g.strokeRect(bx, by, bw, bh);
+    g.fillStyle = "rgba(8, 16, 26, 0.88)";
+    g.fillRect(bx + 2, by + bh - 24, bw - 4, 22);
+    g.font = "bold 13px Menlo, Consolas, monospace";
+    g.fillStyle = "#8ef6ff";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText("LOW-POLY META PREVIEW · 0× RECURSION", bx + bw / 2, by + bh - 13);
+    g.textAlign = "left";
+    g.textBaseline = "top";
+  }
+
   function drawOn(c, index) {
     const strings = ui[lang] || ui.es;
     const loc = c[lang] || c.es;
@@ -396,13 +536,17 @@ export function createTV(profile, ui, initialLang = "es") {
     do { g.font = `italic ${ss}px Georgia`; ss -= 1; } while (g.measureText(loc.sub).width > W - 72 && ss > 20);
     g.fillStyle = "#ebd890"; g.fillText(loc.sub, 36, 174);
 
-    let size = 32, ls;
+    const textMaxW = c.metaDiorama ? W - 356 : W - 72;
+    let size = c.metaDiorama ? 26 : 32, ls;
     for (;;) {
-      g.font = `${size}px Georgia`; ls = lines(g, loc.detail || loc.body, W - 72);
-      if (ls.length * size * 1.32 <= 255 || size <= 18) break;
+      g.font = `${size}px Georgia`; ls = lines(g, loc.detail || loc.body, textMaxW);
+      if (ls.length * size * 1.32 <= 255 || size <= 16) break;
       size -= 2;
     }
     g.fillStyle = "#f4ecff"; ls.forEach((l, k) => g.fillText(l, 36, 228 + k * size * 1.32));
+    if (c.metaDiorama) {
+      drawFakeMiniDiorama(W - 304, 216, 270, 252);
+    }
     drawScanlinesAndVignette();
   }
 

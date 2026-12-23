@@ -2,6 +2,12 @@
 // Organized left-to-right in the hand by theme:
 // Intro -> Engineering (programming) -> Academia & Credentials (academic) -> 3D Gallery & Contact (creative)
 
+// Obfuscated GitHub contact email assembled only on user click (keeps raw address out of static HTML/repo scrapers)
+const _CONTACT_CODES = [115, 97, 110, 104, 117, 101, 122, 97, 102, 99, 101, 64, 103, 109, 97, 105, 108, 46, 99, 111, 109];
+export function getContactEmail() {
+  return String.fromCharCode(..._CONTACT_CODES);
+}
+
 export const UI = {
   es: {
     pageTitle: "Felipe Sanhueza Celis · CV",
@@ -209,6 +215,7 @@ export const GALLERY_ITEMS = [
   { es: "Parsons 3D · Bloques de código indentados + distractor (ACM ITiCSE 2024)", en: "3D Parsons Stack · Indented code blocks + distractor (ACM ITiCSE 2024)" },
   { es: "Superficie FinOps · Curva de optimización de costos Cloud / AWS", en: "FinOps Surface · Cloud & AWS cost-optimization curve" },
   { es: "Sello Dimir {U/B} · Moneda flotante de maná Azul/Negro (Magic: The Gathering)", en: "Dimir Signet {U/B} · Floating Blue/Black mana coin (Magic: The Gathering)" },
+  { es: "Mini Diorama 3D · Réplica low-poly de este mismo portafolio (meta)", en: "Mini 3D Diorama · Low-poly replica of this very portfolio (meta)" },
 ];
 
 export const DIORAMA_MATH_STOPS = [
@@ -301,7 +308,23 @@ export const TV_SLIDES = [
     },
   },
   {
-    style: "programming", rank: "04", suit: "ENG",
+    style: "programming", rank: "04", suit: "ENG", metaDiorama: true,
+    es: {
+      title: "Portfolio Diorama 3D", sub: "Proyecto WebGL · Three.js · WebRTC · Web Audio",
+      body: "Este mismo sitio: escritorio synthwave 3D, TV CRT programable, control remoto por QR y benchmark determinista.",
+      detail: "Portfolio Diorama 3D — sanhuezafce.github.io.\n\n• Escena 3D interactiva sin build step (Three.js, shaders GLSL de montañas/grilla y post-procesado bloom).\n• TV CRT con terminal programable (>_ CLI), demo jugable de Parsons y hologramas 3D (PlantSat, SUCHAI, Dimir).\n• Control remoto WebRTC para celular con touchpad, giroscopio y sintetizador DJ en vivo.",
+    },
+    en: {
+      title: "Portfolio Diorama 3D", sub: "WebGL Project · Three.js · WebRTC · Web Audio",
+      body: "This site itself: 3D synthwave desk, programmable CRT TV, QR phone remote & deterministic perf benchmark.",
+      detail: "Portfolio Diorama 3D — sanhuezafce.github.io.\n\n• Zero-build interactive 3D scene (Three.js, live GLSL terrain/grid shaders & custom Gaussian bloom).\n• Programmable CRT TV (>_ CLI), playable Parsons demo, and procedural 3D holograms (PlantSat, SUCHAI, Dimir).\n• Zero-backend WebRTC phone remote with touchpad, gyro tilt & live DJ synthesizer.",
+    },
+    links: [
+      { url: "https://github.com/Sanhuezafce/sanhuezafce.github.io", label: { es: "Ver repo en GitHub ↗", en: "View Repo on GitHub ↗" } },
+    ],
+  },
+  {
+    style: "programming", rank: "05", suit: "ENG",
     es: {
       title: "Habilidades", sub: "Full-Stack · Cloud · ML · Datos",
       body: "Python, TS/JS, Java, C#, AWS, FastAPI, Django, React, Vue.",
@@ -372,17 +395,17 @@ export const BOOK_CHAPTERS = [
   {
     style: "creative", rank: "05", suit: "MSG",
     es: {
-      title: "Contacto", sub: "Chile · Disponible",
-      body: "Email, teléfono, GitHub y LinkedIn.",
-      detail: "fesanhue@dcc.uchile.cl\n+56 9 5670 5786\ngithub.com/sanhuezafce\nlinkedin.com/in/sanhuezafce",
+      title: "Contacto", sub: "Santiago, Chile · Disponible",
+      body: "Correo (clic para copiar), GitHub y LinkedIn.",
+      detail: "Usa el botón inferior para copiar el correo.\ngithub.com/sanhuezafce\nlinkedin.com/in/sanhuezafce",
     },
     en: {
-      title: "Contact", sub: "Chile · Available",
-      body: "Email, phone, GitHub & LinkedIn.",
-      detail: "fesanhue@dcc.uchile.cl\n+56 9 5670 5786\ngithub.com/sanhuezafce\nlinkedin.com/in/sanhuezafce",
+      title: "Contact", sub: "Santiago, Chile · Available",
+      body: "Email (click to copy), GitHub & LinkedIn.",
+      detail: "Use the button below to copy the email address.\ngithub.com/sanhuezafce\nlinkedin.com/in/sanhuezafce",
     },
     links: [
-      { url: "mailto:fesanhue@dcc.uchile.cl", label: { es: "Enviar correo", en: "Send Email" } },
+      { action: "copy-email", label: { es: "Copiar correo", en: "Copy Email" } },
       { url: "https://github.com/sanhuezafce", label: { es: "GitHub ↗", en: "GitHub ↗" } },
       { url: "https://www.linkedin.com/in/sanhuezafce", label: { es: "LinkedIn ↗", en: "LinkedIn ↗" } },
     ],
@@ -409,14 +432,14 @@ export const CARDS = [
   {
     style: "programming", rank: "01", suit: "ENG", target: "tv",
     es: {
-      title: "Programación", sub: "Frust · Datos · SPEL · Skills",
-      body: "4 slides en la TV: software cloud, investigación, nanosatélites y stack.",
-      detail: "Explora en la TV mi experiencia en ingeniería de software, cloud FinOps, ciencia de datos, nanosatélites SUCHAI/PlantSat y stack técnico.",
+      title: "Programación", sub: "Frust · Datos · SPEL · Diorama · Skills",
+      body: "5 slides en la TV: cloud, datos, nanosatélites, este diorama 3D y stack.",
+      detail: "Explora en la TV mi experiencia en ingeniería de software, cloud FinOps, ciencia de datos, nanosatélites SUCHAI/PlantSat, este Portfolio Diorama 3D y stack técnico.",
     },
     en: {
-      title: "Programming", sub: "Frust · Data · SPEL · Skills",
-      body: "4 TV slides: cloud software, research, nanosatellites & tech stack.",
-      detail: "Browse my software engineering, cloud FinOps, data research, SUCHAI/PlantSat nanosatellite work, and technical skills on the TV.",
+      title: "Programming", sub: "Frust · Data · SPEL · Diorama · Skills",
+      body: "5 TV slides: cloud software, research, nanosatellites, this 3D diorama & stack.",
+      detail: "Browse my software engineering, cloud FinOps, data research, SUCHAI/PlantSat nanosatellites, this Portfolio Diorama 3D, and technical skills on the TV.",
     },
   },
   {
