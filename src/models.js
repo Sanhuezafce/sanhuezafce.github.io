@@ -744,6 +744,171 @@ function makeMiniDiorama() {
   return g;
 }
 
+// ---------- Hobby 3D Figures (Under-the-Playmat Workbench) ----------
+function makeTabletopD20() {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: 0x261d28,
+    emissive: 0x6b3a12,
+    emissiveIntensity: 0.28,
+    roughness: 0.32,
+    metalness: 0.55,
+    flatShading: true,
+  });
+  const d20 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.66, 0), bodyMat);
+  addNeonEdges(d20, 0xf5b962, 0.95);
+  g.add(d20);
+
+  // Subtle orbiting hex-tile brass ring around the die
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.92, 0.018, 8, 6),
+    new THREE.MeshBasicMaterial({ color: 0xffd48a })
+  );
+  ring.rotation.x = Math.PI * 0.42;
+  g.add(ring);
+
+  g.userData.animate = (t) => {
+    d20.rotation.y = t * 0.55;
+    d20.rotation.x = Math.sin(t * 0.7) * 0.32;
+    ring.rotation.z = -t * 0.35;
+  };
+  return g;
+}
+
+function makeMusicGuitar() {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: 0x241328,
+    emissive: 0x5c104a,
+    emissiveIntensity: 0.3,
+    roughness: 0.28,
+    metalness: 0.58,
+  });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xdbe6f5, roughness: 0.22, metalness: 0.88 });
+  const neckMat = new THREE.MeshStandardMaterial({ color: 0x3b261e, roughness: 0.55, metalness: 0.15 });
+
+  // Angular synth-rock electric guitar body
+  const lower = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.52, 0.11), bodyMat);
+  lower.position.set(0, -0.34, 0);
+  addNeonEdges(lower, 0xff55dc, 0.9);
+  g.add(lower);
+
+  const upperHorn = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.26, 0.1), bodyMat);
+  upperHorn.position.set(-0.04, -0.02, 0);
+  upperHorn.rotation.z = 0.16;
+  addNeonEdges(upperHorn, 0xff55dc, 0.8);
+  g.add(upperHorn);
+
+  // Pickups + bridge
+  [-0.2, -0.36].forEach((py) => {
+    const pickup = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.13), chromeMat);
+    pickup.position.set(0, py, 0.01);
+    g.add(pickup);
+  });
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 0.13), chromeMat);
+  bridge.position.set(0, -0.49, 0.01);
+  g.add(bridge);
+
+  // Neck + glowing frets + headstock
+  const neck = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.88, 0.07), neckMat);
+  neck.position.set(0, 0.44, 0.01);
+  g.add(neck);
+  for (let f = 0; f < 6; f++) {
+    const fret = new THREE.Mesh(
+      new THREE.BoxGeometry(0.135, 0.014, 0.078),
+      new THREE.MeshBasicMaterial({ color: 0xff9ee8 })
+    );
+    fret.position.set(0, 0.1 + f * 0.13, 0.01);
+    g.add(fret);
+  }
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.24, 0.07), bodyMat);
+  head.position.set(0.03, 0.96, 0.01);
+  head.rotation.z = -0.18;
+  addNeonEdges(head, 0x5be4fa, 0.9);
+  g.add(head);
+
+  // Pulsing soundwave halo ring behind the guitar
+  const waveRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.76, 0.016, 8, 40),
+    new THREE.MeshBasicMaterial({ color: 0xff55dc, transparent: true, opacity: 0.7 })
+  );
+  waveRing.position.z = -0.18;
+  g.add(waveRing);
+
+  g.rotation.z = -0.22;
+  g.userData.animate = (t) => {
+    g.rotation.y = Math.sin(t * 0.75) * 0.55 + t * 0.25;
+    const s = 0.94 + Math.sin(t * 3.2) * 0.08;
+    waveRing.scale.set(s, s, 1);
+  };
+  return g;
+}
+
+function makeHorrorVHS() {
+  const g = new THREE.Group();
+  const shellMat = new THREE.MeshStandardMaterial({
+    color: 0x18131a,
+    roughness: 0.52,
+    metalness: 0.28,
+  });
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.74, 0.18), shellMat);
+  addNeonEdges(shell, 0xe06278, 0.92);
+  g.add(shell);
+
+  // Top dust flap ridge
+  const flap = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.1, 0.19), shellMat);
+  flap.position.set(0, 0.34, 0);
+  g.add(flap);
+
+  // Center crimson/cream VHS label plate
+  const label = new THREE.Mesh(
+    new THREE.BoxGeometry(0.36, 0.44, 0.19),
+    new THREE.MeshStandardMaterial({ color: 0xf4ece0, emissive: 0x45121c, emissiveIntensity: 0.25, roughness: 0.6 })
+  );
+  label.position.set(0, -0.02, 0.005);
+  g.add(label);
+  const stripe = new THREE.Mesh(
+    new THREE.BoxGeometry(0.36, 0.1, 0.195),
+    new THREE.MeshBasicMaterial({ color: 0xe04862 })
+  );
+  stripe.position.set(0, 0.12, 0.006);
+  g.add(stripe);
+
+  // Dual animated tape reels
+  const reels = [-0.36, 0.36].map((rx) => {
+    const reel = new THREE.Group();
+    const hub = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.15, 0.15, 0.195, 16),
+      new THREE.MeshStandardMaterial({ color: 0xdfd8cf, roughness: 0.4, metalness: 0.15 })
+    );
+    hub.rotation.x = Math.PI / 2;
+    const spoke = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 0.04, 0.2),
+      new THREE.MeshBasicMaterial({ color: 0xe06278 })
+    );
+    reel.add(hub, spoke);
+    reel.position.set(rx, -0.02, 0);
+    g.add(reel);
+    return reel;
+  });
+
+  // Glowing red REC indicator dot
+  const recDot = new THREE.Mesh(
+    new THREE.SphereGeometry(0.045, 10, 10),
+    new THREE.MeshBasicMaterial({ color: 0xff2b4f })
+  );
+  recDot.position.set(0.5, 0.25, 0.1);
+  g.add(recDot);
+
+  g.userData.animate = (t) => {
+    g.rotation.y = Math.sin(t * 0.65) * 0.42 + t * 0.22;
+    g.rotation.x = Math.sin(t * 0.5) * 0.1;
+    reels.forEach((r) => { r.rotation.z = -t * 2.2; });
+    recDot.visible = Math.sin(t * 4.5) > -0.25;
+  };
+  return g;
+}
+
 export { makePlantSat3U, makeSuchai1U, makeParsonsStack, makeFinOpsSurface, makeDimirCoin, makeMiniDiorama };
 
 export const GALLERY_MODEL_FACTORIES = [
@@ -753,4 +918,7 @@ export const GALLERY_MODEL_FACTORIES = [
   makeParsonsStack,
   makeFinOpsSurface,
   makeDimirCoin,
+  makeTabletopD20,
+  makeMusicGuitar,
+  makeHorrorVHS,
 ];

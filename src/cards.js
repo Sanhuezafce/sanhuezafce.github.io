@@ -77,6 +77,21 @@ const PALETTES = {
     tagES: "IO // PERFIL",
     tagEN: "IO // PROFILE",
   },
+  backstage: {
+    accent: "#7a3b18",
+    accent2: "#b86426",
+    accentLine: "#f5b962",
+    rim: "rgba(245, 185, 98, 0.58)",
+    glow: "rgba(245, 185, 98, 0.22)",
+    led: "#f5b962",
+    ink: "#f6eee2",
+    subInk: "#ffd48a",
+    windowBg: "#1a1216",
+    shellTop: "#2b1d20",
+    shellBot: "#140d11",
+    tagES: "4ª PARED // 180°",
+    tagEN: "4TH WALL // 180°",
+  },
 };
 
 function drawArt(g, c, pal, x, y, w, h) {
@@ -316,6 +331,31 @@ function drawArt(g, c, pal, x, y, w, h) {
     [[top, left], [top, right], [bot, left], [bot, right], [left, right], [top, mid], [bot, mid], [left, mid], [right, mid]].forEach(([a, b]) => {
       g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke();
     });
+  } else if (id === "Detrás del Telón") {
+    // 4th-wall stage curtain + 180° camera flip arc emblem
+    g.strokeStyle = pal.accentLine;
+    g.fillStyle = "rgba(245, 185, 98, 0.12)";
+    g.lineWidth = 3;
+    // Left & right parted stage curtains
+    g.beginPath();
+    g.moveTo(cx - 78, cy - 52); g.lineTo(cx - 18, cy - 52);
+    g.quadraticCurveTo(cx - 46, cy, cx - 70, cy + 48);
+    g.lineTo(cx - 78, cy + 48); g.closePath();
+    g.fill(); g.stroke();
+    g.beginPath();
+    g.moveTo(cx + 78, cy - 52); g.lineTo(cx + 18, cy - 52);
+    g.quadraticCurveTo(cx + 46, cy, cx + 70, cy + 48);
+    g.lineTo(cx + 78, cy + 48); g.closePath();
+    g.fill(); g.stroke();
+    // 180° flip arrow in the center opening
+    g.strokeStyle = "#ffe7b8"; g.lineWidth = 3.2;
+    g.beginPath(); g.arc(cx, cy + 4, 24, Math.PI * 1.12, Math.PI * 0.12, false); g.stroke();
+    g.beginPath();
+    g.moveTo(cx + 18, cy - 4); g.lineTo(cx + 24, cy + 12); g.lineTo(cx + 9, cy + 10);
+    g.stroke();
+    g.fillStyle = pal.accentLine; g.font = "bold 13px monospace"; g.textAlign = "center";
+    g.fillText("180°", cx, cy + 44);
+    g.textAlign = "left";
   } else {
     g.strokeStyle = pal.accentLine; g.lineWidth = 2.6;
     [22, 40, 58].forEach((r) => {
