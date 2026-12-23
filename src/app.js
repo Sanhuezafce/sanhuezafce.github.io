@@ -244,8 +244,8 @@ scene.add(backstageWall);
 decor.push(backstageWall);
 decorById.backstage = backstageWall;
 const VIEW_BACKSTAGE = {
-  pos: new THREE.Vector3(0, -4.95, 7.8),
-  look: new THREE.Vector3(0, -5.05, -0.6),
+  pos: new THREE.Vector3(0, -5.25, 8.4),
+  look: new THREE.Vector3(0, -5.55, -0.6),
 };
 function syncResponsiveCamera() {
   const aspect = innerWidth / innerHeight;
@@ -266,8 +266,8 @@ function syncResponsiveCamera() {
   const bookDist = Math.max(leftD.bookDist, 2.35 / safeHalfTanX);
   const bookElev = 0.92 * (bookDist / leftD.bookDist);
   VIEW_BOOK.pos.copy(VIEW_BOOK.look).addScaledVector(n, bookDist).add(new THREE.Vector3(0, bookElev, 0));
-  const backDist = Math.max(8.4, 5.6 / safeHalfTanX);
-  VIEW_BACKSTAGE.pos.set(0, -4.95, -0.6 + backDist);
+  const backDist = Math.max(9.0, 5.8 / safeHalfTanX);
+  VIEW_BACKSTAGE.pos.set(0, -5.25, -0.6 + backDist);
 }
 syncResponsiveCamera();
 const OVERVIEW_LOOK = new THREE.Vector3(0, 4.5, -14);
