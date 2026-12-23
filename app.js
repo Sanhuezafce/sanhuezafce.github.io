@@ -637,76 +637,52 @@ function renderLinks(links) {
 
 let qrViewActive = false;
 
-function renderQRPairingActions(screenData) {
-  actionBar.hidden = false;
-  cycleUI.hidden = true;
-  captionEl.hidden = true;
-  linksEl.textContent = "";
-  const copyBtn = document.createElement("button");
-  copyBtn.type = "button";
-  copyBtn.className = "neon-btn";
-  copyBtn.textContent = screenData.copyLabel || "Copy link";
-  copyBtn.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(screenData.url);
-      copyBtn.textContent = screenData.copiedLabel || "Copied!";
-      setTimeout(() => { copyBtn.textContent = screenData.copyLabel || "Copy link"; }, 1600);
-    } catch { /* ignore */ }
-  });
-  linksEl.appendChild(copyBtn);
-  linksEl.hidden = false;
-  backBtn.textContent = tr().backLabel;
+function makeActionBtn(label, onClick) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "neon-btn";
+  btn.textContent = label;
+  btn.addEventListener("click", onClick);
+  return btn;
 }
 
-function syncActionBar() {
-  if (qrViewActive) {
-    const data = remoteHost?.getScreenData();
-    if (data) renderQRPairingActions(data);
-    syncFormulaPlaque();
-    return;
+// Unified bottom action dock renderer so QR, TV, Book, Certificates, and Gallery
+// share identical layout, spacing, caption handling, and back-button behavior.
+function renderActionDock({ showCycle = false, counter = "", caption = "", links = [], actions = [] } = {}) {
+  cycleUI.hidden = !showCycle;
+  if (showCycle) cycleCount.textContent = counter;
+  captionEl.textContent = caption || "";
+  captionEl.hidden = !caption;
+  renderLinks(links);
+  if (actions.length) {
+    for (const act of actions) linksEl.appendChild(makeActionBtn(act.label, act.onClick));
+    linksEl.hidden = false;
   }
-  if (!played) {
-    actionBar.hidden = true;
-    cycleUI.hidden = true;
-    captionEl.hidden = true;
-    linksEl.hidden = true;
-    syncFormulaPlaque();
-    return;
-  }
-  if (target === "book") {
-    const b = decorById.left.userData.book;
-    cycleCount.textContent = `${b.index + 1} / ${b.count}`;
-    cycleUI.hidden = false;
-    const meta = b.getMeta ? b.getMeta(lang) : { caption: "", links: [] };
-    captionEl.textContent = meta.caption || "";
-    captionEl.hidden = !meta.caption;
-    renderLinks(meta.links);
-    // Offer playable 2-column Parsons Problem TV demo on Thesis & Teaching chapters
-    if (BOOK_CHAPTERS[b.index]?.parsonsChapter) {
-      const pBtn = document.createElement("button");
-      pBtn.type = "button";
-      pBtn.className = "neon-btn";
-      pBtn.textContent = lang === "es" ? "🧩 Demo Parsons (TV)" : "🧩 Parsons Demo (TV)";
-      pBtn.addEventListener("click", () => tvApps.openParsons());
-      linksEl.appendChild(pBtn);
-      linksEl.hidden = false;
-    }
-    actionBar.hidden = false;
-    syncFormulaPlaque();
-    return;
-  }
-  if (target === "left") {
-    const d = decorById.left.userData;
-    cycleCount.textContent = `${d.index + 1} / ${d.count}`;
-    cycleUI.hidden = false;
-    const meta = d.getMeta ? d.getMeta(lang) : { caption: "", links: [] };
-    captionEl.textContent = meta.caption || "";
-    captionEl.hidden = !meta.caption;
-    renderLinks(meta.links);
-    actionBar.hidden = false;
-    syncFormulaPlaque();
-    return;
-  }
+  backBtn.textContent = tr().backLabel;
+  actionBar.hidden = false;
+  syncFormulaPlaque();
+}
+
+function renderQRPairingActions(screenData) {
+  const copyLabel = screenData.copyLabel || "Copy link";
+  const copiedLabel = screenData.copiedLabel || "Copied!";
+  renderActionDock({
+    showCycle: false,
+    caption: screenData.title || (lang === "es" ? "Control Remoto (QR)" : "Phone Remote (QR)"),
+    actions: [{
+      label: copyLabel,
+      onClick: async (e) => {
+        const btn = e.currentTarget;
+        try {
+          await navigator.clipboard.writeText(screenData.url);
+          btn.textContent = copiedLabel;
+          setTimeout(() => { btn.textContent = copyLabel; }, 1600);
+        } catch { /* ignore */ }
+      },
+    }],
+  });
+}
+
 function jumpToTVSlide(slideIdx) {
   const tvCard = cards.find((c) => CARDS[c.userData.i].target === "tv");
   if (!tvCard) return;
@@ -750,77 +726,88 @@ function jumpToBookChapter(chapterIdx) {
   remoteHost?.broadcast();
 }
 
-function makeActionBtn(label, onClick) {
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "neon-btn";
-  btn.textContent = label;
-  btn.addEventListener("click", onClick);
-  return btn;
-}
-
-  // Contextual cross-links for right-gallery 3D models & math stops
+function syncActionBar() {
+  if (qrViewActive) {
+    const data = remoteHost?.getScreenData();
+    if (data) renderQRPairingActions(data);
+    return;
+  }
+  if (!played) {
+    actionBar.hidden = true;
+    cycleUI.hidden = true;
+    captionEl.hidden = true;
+    linksEl.hidden = true;
+    syncFormulaPlaque();
+    return;
+  }
+  if (target === "book") {
+    const b = decorById.left.userData.book;
+    const meta = b.getMeta ? b.getMeta(lang) : { caption: "", links: [] };
+    const actions = BOOK_CHAPTERS[b.index]?.parsonsChapter
+      ? [{ label: lang === "es" ? "🧩 Demo Parsons (TV)" : "🧩 Parsons Demo (TV)", onClick: () => tvApps.openParsons() }]
+      : [];
+    renderActionDock({ showCycle: true, counter: `${b.index + 1} / ${b.count}`, caption: meta.caption, links: meta.links, actions });
+    return;
+  }
+  if (target === "left") {
+    const d = decorById.left.userData;
+    const meta = d.getMeta ? d.getMeta(lang) : { caption: "", links: [] };
+    renderActionDock({ showCycle: true, counter: `${d.index + 1} / ${d.count}`, caption: meta.caption, links: meta.links });
+    return;
+  }
   if (target === "right") {
     const d = decorById.right.userData;
     const total = d.count + DIORAMA_MATH_STOPS.length;
-    cycleCount.textContent = `${rightTourIndex + 1} / ${total}`;
-    cycleUI.hidden = false;
     if (rightTourIndex < d.count) {
       const meta = d.getMeta ? d.getMeta(lang) : { caption: "", links: [] };
-      captionEl.textContent = meta.caption || "";
-      captionEl.hidden = !meta.caption;
-      renderLinks(meta.links);
-      if (rightTourIndex === 0) {
-        linksEl.append(
-          makeActionBtn(lang === "es" ? "📺 Ver en TV (Diorama)" : "📺 View on TV (Diorama)", () => jumpToTVSlide(3)),
-          makeActionBtn(">_ CLI (TV)", () => tvApps.openCli())
-        );
-        linksEl.hidden = false;
-      } else if (rightTourIndex === 1 || rightTourIndex === 2) {
-        linksEl.append(makeActionBtn(lang === "es" ? "📺 Ver en TV (SPEL)" : "📺 View on TV (SPEL)", () => jumpToTVSlide(2)));
-        linksEl.hidden = false;
-      } else if (rightTourIndex === 3) {
-        linksEl.append(
-          makeActionBtn("🧩 Parsons (TV)", () => tvApps.openParsons()),
-          makeActionBtn(lang === "es" ? "📖 Ver tesis (Libro)" : "📖 View Thesis (Book)", () => jumpToBookChapter(2))
-        );
-        linksEl.hidden = false;
-      } else if (rightTourIndex === 4) {
-        linksEl.append(makeActionBtn(lang === "es" ? "📺 Ver en TV (FinOps)" : "📺 View on TV (FinOps)", () => jumpToTVSlide(0)));
-        linksEl.hidden = false;
-      } else if (rightTourIndex === 5) {
-        linksEl.append(makeActionBtn(lang === "es" ? "📖 Ver en Libro (Dimir)" : "📖 View in Book (Dimir)", () => jumpToBookChapter(5)));
-        linksEl.hidden = false;
-      }
+      const actionsByModel = {
+        0: [
+          { label: lang === "es" ? "📺 Ver en TV (Diorama)" : "📺 View on TV (Diorama)", onClick: () => jumpToTVSlide(3) },
+          { label: ">_ CLI (TV)", onClick: () => tvApps.openCli() },
+        ],
+        1: [{ label: lang === "es" ? "📺 Ver en TV (SPEL)" : "📺 View on TV (SPEL)", onClick: () => jumpToTVSlide(2) }],
+        2: [{ label: lang === "es" ? "📺 Ver en TV (SPEL)" : "📺 View on TV (SPEL)", onClick: () => jumpToTVSlide(2) }],
+        3: [
+          { label: "🧩 Parsons (TV)", onClick: () => tvApps.openParsons() },
+          { label: lang === "es" ? "📖 Ver tesis (Libro)" : "📖 View Thesis (Book)", onClick: () => jumpToBookChapter(2) },
+        ],
+        4: [{ label: lang === "es" ? "📺 Ver en TV (FinOps)" : "📺 View on TV (FinOps)", onClick: () => jumpToTVSlide(0) }],
+        5: [{ label: lang === "es" ? "📖 Ver en Libro (Dimir)" : "📖 View in Book (Dimir)", onClick: () => jumpToBookChapter(5) }],
+      };
+      renderActionDock({
+        showCycle: true,
+        counter: `${rightTourIndex + 1} / ${total}`,
+        caption: meta.caption,
+        links: meta.links,
+        actions: actionsByModel[rightTourIndex] || [],
+      });
     } else {
       const stop = DIORAMA_MATH_STOPS[rightTourIndex - d.count];
       const loc = stop[lang] || stop.es;
-      captionEl.textContent = loc.caption;
-      captionEl.hidden = false;
-      renderLinks([]);
-      linksEl.append(makeActionBtn(">_ CLI (TV)", () => tvApps.openCli()));
-      linksEl.hidden = false;
+      renderActionDock({
+        showCycle: true,
+        counter: `${rightTourIndex + 1} / ${total}`,
+        caption: loc.caption,
+        actions: [{ label: ">_ CLI (TV)", onClick: () => tvApps.openCli() }],
+      });
     }
-    actionBar.hidden = false;
-    syncFormulaPlaque();
     return;
   }
   if (target === "tv" && view === VIEW_TV) {
     const slide = TV_SLIDES[tvSlideIndex] || TV_SLIDES[0];
-    cycleCount.textContent = `${tvSlideIndex + 1} / ${TV_SLIDES.length}`;
-    cycleUI.hidden = false;
     const loc = slide[lang] || slide.es;
-    captionEl.textContent = `${loc.title} · ${loc.sub}`;
-    captionEl.hidden = false;
     const links = (slide.links || []).map((l) => ({ url: l.url, label: l.label[lang] || l.label.es }));
-    renderLinks(links);
     const modelForSlide = { 0: 4, 2: 1, 3: 0 }[tvSlideIndex];
-    if (modelForSlide !== undefined) {
-      linksEl.append(makeActionBtn(lang === "es" ? "🧊 Ver modelo 3D" : "🧊 View 3D Model", () => jumpToGalleryModel(modelForSlide)));
-      linksEl.hidden = false;
-    }
-    actionBar.hidden = false;
-    syncFormulaPlaque();
+    const actions = modelForSlide !== undefined
+      ? [{ label: lang === "es" ? "🧊 Ver modelo 3D" : "🧊 View 3D Model", onClick: () => jumpToGalleryModel(modelForSlide) }]
+      : [];
+    renderActionDock({
+      showCycle: true,
+      counter: `${tvSlideIndex + 1} / ${TV_SLIDES.length}`,
+      caption: `${loc.title} · ${loc.sub}`,
+      links,
+      actions,
+    });
   }
 }
 

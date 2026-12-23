@@ -209,10 +209,48 @@ function bookSpreadTexture(chapter, curLang, pageIdx, total) {
     );
     g.textAlign = "left"; g.textBaseline = "top";
   } else {
-    g.fillStyle = "#221c18";
-    g.font = "36px Georgia, serif";
-    const summaryLines = wrapLines(g, loc.body, lw);
-    summaryLines.forEach((l, i) => g.fillText(l, lx, 310 + i * 52));
+    // Support crisp scannable bullet points & multi-line paragraphs on the left page with auto-fit sizing
+    const leftParas = String(loc.body || "").split("\n").filter((p, idx, arr) => p.trim() || (idx > 0 && arr[idx - 1].trim()));
+    let lSize = 31;
+    let lBlocks = [];
+    for (; lSize >= 22; lSize -= 1) {
+      g.font = `${lSize}px Georgia, serif`;
+      const lh = Math.round(lSize * 1.38);
+      lBlocks = [];
+      let totalH = 0;
+      for (const p of leftParas) {
+        if (!p.trim()) {
+          const gap = Math.round(lSize * 0.45);
+          lBlocks.push({ gap });
+          totalH += gap;
+          continue;
+        }
+        const isBullet = p.trim().startsWith("•");
+        const padX = isBullet ? 18 : 0;
+        const wrapped = wrapLines(g, p.trim(), lw - padX - 4);
+        const bh = wrapped.length * lh + (isBullet ? 14 : 4);
+        lBlocks.push({ isBullet, lines: wrapped, lh, bh });
+        totalH += bh + 10;
+      }
+      if (totalH <= H - 454) break;
+    }
+    let ly = 294;
+    g.font = `${lSize}px Georgia, serif`;
+    for (const blk of lBlocks) {
+      if (blk.gap) { ly += blk.gap; continue; }
+      if (blk.isBullet) {
+        g.fillStyle = "rgba(124, 45, 66, 0.065)";
+        g.fillRect(lx, ly - 4, lw, blk.bh);
+        g.fillStyle = "#7c2d42";
+        g.fillRect(lx, ly - 4, 5, blk.bh);
+        g.fillStyle = "#1d1714";
+        blk.lines.forEach((line, idx) => g.fillText(line, lx + 18, ly + 4 + idx * blk.lh));
+      } else {
+        g.fillStyle = "#221c18";
+        blk.lines.forEach((line, idx) => g.fillText(line, lx, ly + idx * blk.lh));
+      }
+      ly += blk.bh + 10;
+    }
 
     // Compact chapter navigation hint at bottom of left page
     g.fillStyle = "rgba(108, 42, 60, 0.72)";
@@ -232,11 +270,14 @@ function bookSpreadTexture(chapter, curLang, pageIdx, total) {
   // ---- RIGHT PAGE: Large, scannable dark-ink editorial body text (or calling cards for Contact) ----
   const rx = W / 2 + 64, rw = W / 2 - 132;
   const isContact = chapter.es.title === "Contacto";
+  const isTeaching = chapter.es.title === "Docencia";
   g.fillStyle = "#7c2d42"; g.font = "bold 23px Menlo, Consolas, monospace";
   g.fillText(
     isContact
       ? (curLang === "en" ? "DIRECT CHANNELS" : "CANALES DIRECTOS")
-      : (curLang === "en" ? "KEY DETAILS" : "DETALLE Y TRAYECTORIA"),
+      : isTeaching
+        ? (curLang === "en" ? "CHALLENGES & SKILLS" : "DESAFÍOS Y HABILIDADES")
+        : (curLang === "en" ? "KEY DETAILS" : "DETALLE Y TRAYECTORIA"),
     rx,
     74
   );

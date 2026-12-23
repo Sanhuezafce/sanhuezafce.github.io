@@ -383,25 +383,25 @@ export const BOOK_CHAPTERS = [
     style: "academic", rank: "04", suit: "EDU", parsonsChapter: true,
     es: {
       title: "Docencia", sub: "Universidad de Chile · 2022 – hoy",
-      body: "Ed. Continua DCC, cátedra EDV (5 versiones) y auxiliar.",
-      detail: "• Docente de Educación Continua FCFM U. de Chile (DCC), Mar 2025 – presente.\n• Prof. de Cátedra Intro. a la Programación (EDV): Verano 2023/24/25 e Invierno 2024/25.\n• Prof. Auxiliar Intro. a la Programación (5 semestres, 2022–2024) y TypeScript/JS en Ed. Continua DCC.",
+      body: "• Docente Ed. Continua FCFM (DCC), Mar 2025 – hoy.\n• Prof. Cátedra Intro. a la Programación (EDV): Verano 2023/24/25 e Invierno 2024/25.\n• Prof. Auxiliar CS1 (5 semestres, 2022–2024) y TypeScript/JS en Ed. Continua DCC.",
+      detail: "• Desafío pedagógico: traducir conceptos abstractos (recursión, estructuras de datos, tipado) en modelos mentales claros para cohortes diversas.\n• Liderazgo en aula: diseñar clases, evaluaciones y depuración en vivo manteniendo el ritmo con distintos niveles.\n• Gestión y mentoría: coordinar ayudantes, entregar feedback accionable y fomentar autonomía técnica.",
     },
     en: {
       title: "Teaching", sub: "University of Chile · 2022 – Present",
-      body: "DCC Continuing Ed lecturer, EDV (5 terms) & CS1 TA.",
-      detail: "• Lecturer, Continuing Education FCFM U. of Chile (DCC), Mar 2025 – Present.\n• Course Lecturer, Intro to Programming (EDV): Summer 2023/24/25 & Winter 2024/25.\n• Teaching Assistant, Intro to Programming (5 semesters, 2022–2024) & TypeScript/JS Continuing Ed.",
+      body: "• Lecturer, Continuing Education FCFM (DCC), Mar 2025 – Present.\n• Course Lecturer, Intro to Programming (EDV): Summer 2023/24/25 & Winter 2024/25.\n• Teaching Assistant, CS1 (5 semesters, 2022–2024) & TypeScript/JS Continuing Ed.",
+      detail: "• Pedagogical challenge: distilling abstract CS concepts (recursion, data structures, typing) into clear mental models for diverse cohorts.\n• Classroom leadership: designing curricula, labs, and live debugging sessions for mixed-experience groups.\n• Mentorship & clarity: coordinating teaching teams, giving actionable code feedback, and building student autonomy.",
     },
   },
   {
     style: "creative", rank: "05", suit: "MSG",
     es: {
       title: "Contacto", sub: "Santiago, Chile · Disponible",
-      body: "Correo (clic para copiar), GitHub y LinkedIn.",
+      body: "• Qué busco: Ingeniería de Software Full-Stack/Senior, Arquitectura Cloud & FinOps, o equipos que lideren flujos agénticos de IA.\n• Cómo aporto: autonomía técnica, rigor académico, diseño interactivo y comunicación clara.\n• Modalidad: Remoto o híbrido desde Santiago, Chile.",
       detail: "Usa el botón inferior para copiar el correo.\ngithub.com/sanhuezafce\nlinkedin.com/in/sanhuezafce",
     },
     en: {
       title: "Contact", sub: "Santiago, Chile · Available",
-      body: "Email (click to copy), GitHub & LinkedIn.",
+      body: "• Looking for: Full-Stack / Software Engineering, Cloud & FinOps Architecture, or teams pioneering agentic AI workflows.\n• What I bring: technical autonomy, research rigor, interactive product craft, and clear communication.\n• Location: Remote or hybrid from Santiago, Chile.",
       detail: "Use the button below to copy the email address.\ngithub.com/sanhuezafce\nlinkedin.com/in/sanhuezafce",
     },
     links: [

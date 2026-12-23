@@ -577,15 +577,17 @@ function makeMiniDiorama() {
   const g = new THREE.Group();
   const R = 0.48;
 
-  // Faceted midnight-indigo planetoid core + subtle cyan wireframe facets
+  // Faceted deep royal-violet Synthwave planetoid core + luminous cyan wireframe facets
   const planetMat = new THREE.MeshStandardMaterial({
-    color: 0x100826,
-    roughness: 0.65,
-    metalness: 0.25,
+    color: 0x241452,
+    emissive: 0x160936,
+    emissiveIntensity: 0.55,
+    roughness: 0.52,
+    metalness: 0.28,
     flatShading: true,
   });
   const planet = new THREE.Mesh(new THREE.IcosahedronGeometry(R, 1), planetMat);
-  addNeonEdges(planet, 0x3be8ff, 0.42);
+  addNeonEdges(planet, 0x3be8ff, 0.58);
   g.add(planet);
 
   // Tilted magenta-cyan orbital grid ring framing the planetoid
@@ -632,13 +634,13 @@ function makeMiniDiorama() {
   }
   const tvGlass = new THREE.Mesh(
     new THREE.PlaneGeometry(0.28, 0.18),
-    new THREE.MeshBasicMaterial({ color: 0x0b3240 })
+    new THREE.MeshBasicMaterial({ color: 0x12667c })
   );
   tvGlass.position.set(0, 0.13, 0.112);
   tvUnit.add(tvGlass);
   const tvInner = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.11, 0.07),
-    new THREE.MeshBasicMaterial({ color: 0xff55dc })
+    new THREE.PlaneGeometry(0.14, 0.08),
+    new THREE.MeshBasicMaterial({ color: 0xff66e0 })
   );
   tvInner.position.set(0, 0.13, 0.115);
   tvUnit.add(tvInner);
@@ -653,7 +655,13 @@ function makeMiniDiorama() {
   placeOnGlobe(tvUnit, 64, 0, -0.02, 0);
 
   // Twin 3-peak wireframe mountain ranges curving symmetrically along the east & west flanks
-  const mtnMat = new THREE.MeshStandardMaterial({ color: 0x0b0722, roughness: 0.78, flatShading: true });
+  const mtnMat = new THREE.MeshStandardMaterial({
+    color: 0x2e1766,
+    emissive: 0x1a0b42,
+    emissiveIntensity: 0.5,
+    roughness: 0.62,
+    flatShading: true,
+  });
   [
     // Western range (3 clustered jagged peaks)
     [28, -96, 0.14, 0.24],
@@ -705,14 +713,14 @@ function makeMiniDiorama() {
   gemUnit.add(miniPed, miniGem);
   placeOnGlobe(gemUnit, 10, 48, -0.01);
 
-  // 4 color-coded matte data chips fanned cleanly along the front equator
+  // 4 color-coded data chips fanned cleanly along the front equator
   const chipCols = [0x00e5ff, 0xffe680, 0xff9e64, 0xff55dc];
   chipCols.forEach((col, i) => {
     const chip = new THREE.Mesh(
       new THREE.BoxGeometry(0.105, 0.155, 0.022),
-      new THREE.MeshStandardMaterial({ color: 0x111520, roughness: 0.5 })
+      new THREE.MeshStandardMaterial({ color: 0x1c2138, emissive: col, emissiveIntensity: 0.22, roughness: 0.45 })
     );
-    addNeonEdges(chip, col, 0.92);
+    addNeonEdges(chip, col, 0.95);
     placeOnGlobe(chip, 12, -24 + i * 16, 0.075, 0);
   });
 
