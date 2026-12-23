@@ -401,7 +401,8 @@
 
     /* CLI sits flush inside the 3D CRT glass so the live CRT canvas shines through above the prompt */
     #cli-overlay {
-      background: linear-gradient(180deg, rgba(6, 14, 22, 0.0) 0%, rgba(6, 14, 22, 0.0) 64%, rgba(6, 14, 22, 0.90) 78%, rgba(5, 11, 17, 0.98) 100%);
+      box-sizing: border-box;
+      background: linear-gradient(180deg, rgba(6, 14, 22, 0.0) 0%, rgba(6, 14, 22, 0.0) 74%, rgba(6, 14, 22, 0.92) 84%, rgba(5, 11, 17, 0.98) 100%);
       border-color: rgba(91, 228, 250, 0.2);
       box-shadow: none;
       justify-content: flex-end;
@@ -411,18 +412,30 @@
     #cli-overlay .tvapp-head { position: absolute; top: 6px; right: 8px; margin: 0; padding: 0; background: none; border: 0; }
     #cli-overlay .tvapp-title { display: none; }
     #cli-overlay .cli-log { display: none; }
-    .cli-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; padding-right: 56px; }
+    .cli-suggest {
+      display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 5px;
+      padding: 5px 6px; border-radius: 6px;
+      background: rgba(6, 16, 28, 0.96); border: 1px solid rgba(91, 228, 250, 0.45);
+    }
+    .cli-suggest[hidden] { display: none; }
+    .cli-suggest button {
+      background: rgba(16, 36, 52, 0.95); color: #ffe680; border: 1px solid rgba(255, 230, 128, 0.35);
+      border-radius: 4px; padding: 2px 7px; font: 600 .66rem/1.2 Menlo, monospace; cursor: pointer;
+    }
+    .cli-suggest button:hover { background: rgba(40, 74, 102, 0.98); color: #fff; border-color: #56e6ae; }
+    .cli-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 5px; }
     .cli-chip {
       background: rgba(14, 26, 38, 0.88); color: #8ef6ff; border: 1px solid rgba(91, 228, 250, 0.34);
       border-radius: 999px; padding: 3px 8px; font: 600 .66rem/1 Menlo, monospace; cursor: pointer;
     }
     .cli-chip:hover { border-color: #56e6ae; color: #56e6ae; }
-    .cli-form { display: flex; align-items: center; gap: 6px; background: rgba(5, 11, 17, 0.94); border: 1px solid rgba(86, 230, 174, 0.5); border-radius: 6px; padding: 5px 8px; }
-    .cli-prompt { font: 700 .78rem/1 Menlo, monospace; color: #56e6ae; }
+    .cli-form { display: flex; align-items: center; gap: 6px; width: 100%; box-sizing: border-box; background: rgba(5, 11, 17, 0.95); border: 1px solid rgba(86, 230, 174, 0.5); border-radius: 6px; padding: 5px 8px; }
+    .cli-prompt { font: 700 .78rem/1 Menlo, monospace; color: #56e6ae; flex-shrink: 0; }
     .cli-form input {
-      flex: 1; background: transparent; border: 0; outline: 0; color: #e8f6ff;
-      font: 600 .76rem/1.2 Menlo, Consolas, monospace;
+      flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: #e8f6ff;
+      font: 600 .74rem/1.2 Menlo, Consolas, monospace;
     }
+    .cli-form .p-btn { flex-shrink: 0; }
 
     /* Music Track Switcher + Optional Spotify Playlist Drawer (#12) */
     #tracks-toggle {
@@ -678,10 +691,11 @@
       <button type="button" class="cli-chip" data-cmd="cat thesis.bib">cat thesis.bib</button>
       <button type="button" class="cli-chip" data-cmd="help">help</button>
     </div>
+    <div class="cli-suggest" hidden></div>
     <div class="cli-log"></div>
     <form class="cli-form" autocomplete="off">
       <span class="cli-prompt">$</span>
-      <input type="text" placeholder="Type help, neofetch, plot sin(x*2-t), shader matrix, play frust..." aria-label="CRT terminal command" />
+      <input type="text" placeholder="Type / for commands, or help, neofetch, plot sin(x*2-t)..." aria-label="CRT terminal command" />
       <button type="submit" class="p-btn">Run</button>
     </form>
   </div>

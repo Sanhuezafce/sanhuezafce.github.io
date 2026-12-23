@@ -40,12 +40,12 @@ function certTexture({ heading, title, line }) {
   for (let x = 48; x < W; x += 48) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
   for (let y = 48; y < H; y += 48) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
 
-  // Double gold + magenta filigree frame
-  g.strokeStyle = "#ffe680"; g.lineWidth = 6; g.strokeRect(18, 18, W - 36, H - 36);
-  g.strokeStyle = "#ff3fd8"; g.lineWidth = 2.5; g.strokeRect(32, 32, W - 64, H - 64);
+  // Refined metallic gold + satin orchid filigree frame (avoids bloom shimmer on thin lines)
+  g.strokeStyle = "#d8bd72"; g.lineWidth = 6; g.strokeRect(18, 18, W - 36, H - 36);
+  g.strokeStyle = "#b84aa8"; g.lineWidth = 2.5; g.strokeRect(32, 32, W - 64, H - 64);
 
   // Corner ornaments
-  g.fillStyle = "#ffe680";
+  g.fillStyle = "#d8bd72";
   [[32, 32], [W - 32, 32], [32, H - 32], [W - 32, H - 32]].forEach(([cx, cy]) => {
     g.beginPath(); g.arc(cx, cy, 7, 0, Math.PI * 2); g.fill();
   });
@@ -82,19 +82,28 @@ function certTexture({ heading, title, line }) {
   g.fillStyle = "#8ef6ff";
   g.fillText(line, W / 2, 352);
 
-  // Glowing neon seal
+  // Soft gold seal
   g.beginPath(); g.arc(W / 2, 434, 40, 0, Math.PI * 2);
-  g.fillStyle = "rgba(255, 63, 216, 0.2)"; g.fill();
-  g.strokeStyle = "#ffe680"; g.lineWidth = 4; g.stroke();
+  g.fillStyle = "rgba(184, 74, 168, 0.18)"; g.fill();
+  g.strokeStyle = "#d8bd72"; g.lineWidth = 4; g.stroke();
   g.beginPath(); g.arc(W / 2, 434, 31, 0, Math.PI * 2);
-  g.strokeStyle = "#ff3fd8"; g.lineWidth = 2; g.stroke();
-  g.fillStyle = "#ffe680"; g.font = "bold 36px Georgia, serif";
+  g.strokeStyle = "#b84aa8"; g.lineWidth = 2; g.stroke();
+  g.fillStyle = "#e6cd86"; g.font = "bold 36px Georgia, serif";
   g.fillText("★", W / 2, 447);
 
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   return tex;
 }
+
+const BOOK_PORTRAIT_IMG = new Image();
+let bookPortraitReady = false;
+const bookPortraitListeners = [];
+BOOK_PORTRAIT_IMG.onload = () => {
+  bookPortraitReady = true;
+  bookPortraitListeners.forEach((fn) => fn());
+};
+BOOK_PORTRAIT_IMG.src = "assets/portrait-bw.jpg";
 
 // ---------- Open 3D Synthwave Book two-page spread texture ----------
 function bookSpreadTexture(chapter, curLang, pageIdx, total) {
@@ -150,18 +159,54 @@ function bookSpreadTexture(chapter, curLang, pageIdx, total) {
   g.beginPath(); g.moveTo(lx, 266); g.lineTo(lx + lw, 266); g.stroke();
 
   if (chapter.es.title === "Perfil") {
-    // Crisp dark-ink ASCII etching on warm cream book page
-    const rows = FELIPE_ASCII.length;
-    const cols = FELIPE_ASCII[0].length;
-    const fontPx = Math.floor(Math.min(lw / (cols * 0.6), 540 / rows));
-    const lineH = fontPx;
-    const startY = 290 + (540 - rows * lineH) / 2 + fontPx * 0.7;
-    g.font = `bold ${fontPx}px Menlo, Consolas, monospace`;
-    g.textAlign = "center"; g.textBaseline = "alphabetic";
-    for (let r = 0; r < rows; r++) {
-      g.fillStyle = "#1c1714";
-      g.fillText(FELIPE_ASCII[r], lx + lw / 2, startY + r * lineH);
+    // Framed editorial monograph frontispiece plate with B&W archival portrait photo
+    const px = lx + 52, py = 286, pw = lw - 104, ph = 474;
+    g.fillStyle = "#efe6d3";
+    g.fillRect(px, py, pw, ph);
+    g.strokeStyle = "rgba(124, 45, 66, 0.58)"; g.lineWidth = 2.5;
+    g.strokeRect(px, py, pw, ph);
+    g.strokeStyle = "rgba(70, 56, 44, 0.32)"; g.lineWidth = 1.5;
+    g.strokeRect(px + 8, py + 8, pw - 16, ph - 16);
+
+    const ix = px + 14, iy = py + 14, iw = pw - 28, ih = ph - 28;
+    if (bookPortraitReady && BOOK_PORTRAIT_IMG.naturalWidth > 0) {
+      g.save();
+      g.beginPath();
+      g.rect(ix, iy, iw, ih);
+      g.clip();
+      const s = Math.max(iw / BOOK_PORTRAIT_IMG.naturalWidth, ih / BOOK_PORTRAIT_IMG.naturalHeight);
+      const dw = BOOK_PORTRAIT_IMG.naturalWidth * s;
+      const dh = BOOK_PORTRAIT_IMG.naturalHeight * s;
+      g.drawImage(BOOK_PORTRAIT_IMG, ix + (iw - dw) / 2, iy + (ih - dh) * 0.25, dw, dh);
+      // Subtle editorial print inner border shadow
+      g.strokeStyle = "rgba(28, 22, 18, 0.28)";
+      g.lineWidth = 3;
+      g.strokeRect(ix + 1.5, iy + 1.5, iw - 3, ih - 3);
+      g.restore();
+    } else {
+      const rows = FELIPE_ASCII.length;
+      const cols = FELIPE_ASCII[0].length;
+      const fontPx = Math.floor(Math.min((iw - 20) / (cols * 0.6), (ih - 20) / rows));
+      const lineH = fontPx;
+      const startY = iy + (ih - rows * lineH) / 2 + fontPx * 0.72;
+      g.font = `bold ${fontPx}px Menlo, Consolas, monospace`;
+      g.textAlign = "center"; g.textBaseline = "alphabetic";
+      for (let r = 0; r < rows; r++) {
+        g.fillStyle = "#16110e";
+        g.fillText(FELIPE_ASCII[r], px + pw / 2, startY + r * lineH);
+      }
     }
+
+    // Editorial figure caption & credential line below the plate
+    g.textAlign = "center"; g.textBaseline = "top";
+    g.fillStyle = "#7c2d42"; g.font = "bold 19px Menlo, Consolas, monospace";
+    g.fillText("FIG. 01 · FELIPE SANHUEZA CELIS — SANTIAGO, CL", lx + lw / 2, py + ph + 16);
+    g.fillStyle = "#3a2f28"; g.font = "italic 23px Georgia, serif";
+    g.fillText(
+      curLang === "en" ? "Master's in Computer Science · AWS Solutions Architect" : "Magíster en Computación · AWS Solutions Architect",
+      lx + lw / 2,
+      py + ph + 44
+    );
     g.textAlign = "left"; g.textBaseline = "top";
   } else {
     g.fillStyle = "#221c18";
@@ -280,6 +325,7 @@ function bookSpreadTexture(chapter, curLang, pageIdx, total) {
 export function academicStation(certItems, bookChapters, initialLang = "es") {
   let lang = initialLang;
   let certTextures = certItems.map((item) => certTexture(item[lang] || item.es));
+  const bookPortraitIdx = bookChapters.findIndex((ch) => ch.es.title === "Perfil");
   let bookTextures = bookChapters.map((ch, idx) => bookSpreadTexture(ch, lang, idx, bookChapters.length));
 
   const group = new THREE.Group();
@@ -317,23 +363,44 @@ export function academicStation(certItems, bookChapters, initialLang = "es") {
   ribbon.position.set(0.10, -1.94, 0.17);
   ribbon.rotation.z = 0.08;
 
-  const spreadMat = new THREE.MeshBasicMaterial({ map: bookTextures[0] });
-  const spreadPlane = new THREE.Mesh(new THREE.PlaneGeometry(5.22, 3.26), spreadMat);
-  spreadPlane.position.z = 0.225;
+  // Split book spread into left & right half-page planes (UVs 0..0.5 and 0.5..1)
+  // so turning a page reveals the incoming half underneath with zero white flash.
+  function makeHalfPageGeo(half, w, h) {
+    const geo = new THREE.PlaneGeometry(w, h);
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) {
+      const u = uv.getX(i);
+      uv.setX(i, half === "left" ? u * 0.5 : 0.5 + u * 0.5);
+    }
+    return geo;
+  }
 
-  // Animated 3D turning cream paper leaf hinged along the spine
+  const leftPageMat = new THREE.MeshBasicMaterial({ map: bookTextures[0] });
+  const rightPageMat = new THREE.MeshBasicMaterial({ map: bookTextures[0] });
+  const leftPageMesh = new THREE.Mesh(makeHalfPageGeo("left", 2.61, 3.26), leftPageMat);
+  leftPageMesh.position.set(-1.305, 0, 0.225);
+  const rightPageMesh = new THREE.Mesh(makeHalfPageGeo("right", 2.61, 3.26), rightPageMat);
+  rightPageMesh.position.set(1.305, 0, 0.225);
+
+  // Two-sided textured turning leaf hinged along the spine (real printed front & back)
   const turnPivot = new THREE.Group();
-  turnPivot.position.set(0, 0, 0.24);
+  turnPivot.position.set(0, 0, 0.236);
   turnPivot.visible = false;
-  const leafGeo = new THREE.PlaneGeometry(2.58, 3.24);
-  leafGeo.translate(1.29, 0, 0);
-  const leafMesh = new THREE.Mesh(
-    leafGeo,
-    new THREE.MeshBasicMaterial({ color: 0xf7f1e3, side: THREE.DoubleSide })
-  );
-  turnPivot.add(leafMesh);
 
-  bookGroup.add(cover, spine, pageBlock, ribbon, spreadPlane, turnPivot);
+  const leafFrontGeo = makeHalfPageGeo("right", 2.61, 3.26);
+  leafFrontGeo.translate(1.305, 0, 0.003);
+  const leafFrontMat = new THREE.MeshBasicMaterial({ map: bookTextures[0], side: THREE.FrontSide });
+  const leafFrontMesh = new THREE.Mesh(leafFrontGeo, leafFrontMat);
+
+  const leafBackGeo = makeHalfPageGeo("left", 2.61, 3.26);
+  leafBackGeo.rotateY(Math.PI);
+  leafBackGeo.translate(1.305, 0, -0.003);
+  const leafBackMat = new THREE.MeshBasicMaterial({ map: bookTextures[0], side: THREE.FrontSide });
+  const leafBackMesh = new THREE.Mesh(leafBackGeo, leafBackMat);
+
+  turnPivot.add(leafFrontMesh, leafBackMesh);
+
+  bookGroup.add(cover, spine, pageBlock, ribbon, leftPageMesh, rightPageMesh, turnPivot);
   group.add(bookGroup);
 
   // Calmer Floating Diplomas hovering gracefully above the enlarged book (matte brass frame)
@@ -369,16 +436,56 @@ export function academicStation(certItems, bookChapters, initialLang = "es") {
   };
   group.userData.cycle = (dir) => group.userData.goto((group.userData.index + dir + group.userData.count) % group.userData.count, dir);
 
+  function setStaticSpread(idx) {
+    leftPageMat.map = bookTextures[idx];
+    rightPageMat.map = bookTextures[idx];
+    leftPageMat.needsUpdate = true;
+    rightPageMat.needsUpdate = true;
+  }
+
+  bookPortraitListeners.push(() => {
+    if (bookPortraitIdx < 0) return;
+    const oldTex = bookTextures[bookPortraitIdx];
+    bookTextures[bookPortraitIdx] = bookSpreadTexture(bookChapters[bookPortraitIdx], lang, bookPortraitIdx, bookChapters.length);
+    if (bookApi.index === bookPortraitIdx && !pageTurn) setStaticSpread(bookPortraitIdx);
+    oldTex?.dispose();
+  });
+
   // Book chapter cycling state (book sub-API)
   let pageTurn = null;
   const bookApi = {
     count: bookChapters.length,
     index: 0,
+    setIndex(i) {
+      const next = ((i % bookChapters.length) + bookChapters.length) % bookChapters.length;
+      this.index = next;
+      pageTurn = null;
+      turnPivot.visible = false;
+      setStaticSpread(next);
+    },
     goto(i, dir = 1) {
       const next = ((i % bookChapters.length) + bookChapters.length) % bookChapters.length;
       if (next === this.index) return;
+      const prev = this.index;
       this.index = next;
-      pageTurn = { t0: performance.now() / 1000, dir, swapped: false };
+      if (dir >= 0) {
+        // Flip right page over to left: left stays prev, right reveals next, leaf carries prev-right / next-left
+        leftPageMat.map = bookTextures[prev];
+        rightPageMat.map = bookTextures[next];
+        leafFrontMat.map = bookTextures[prev];
+        leafBackMat.map = bookTextures[next];
+        turnPivot.rotation.y = 0;
+      } else {
+        // Flip left page back to right: left reveals next, right stays prev, leaf carries next-right / prev-left
+        leftPageMat.map = bookTextures[next];
+        rightPageMat.map = bookTextures[prev];
+        leafFrontMat.map = bookTextures[next];
+        leafBackMat.map = bookTextures[prev];
+        turnPivot.rotation.y = -Math.PI;
+      }
+      leftPageMat.needsUpdate = rightPageMat.needsUpdate = true;
+      leafFrontMat.needsUpdate = leafBackMat.needsUpdate = true;
+      pageTurn = { t0: performance.now() / 1000, dir, next };
       turnPivot.visible = true;
     },
     cycle(dir) {
@@ -408,8 +515,9 @@ export function academicStation(certItems, bookChapters, initialLang = "es") {
 
     const oldBooks = bookTextures;
     bookTextures = bookChapters.map((ch, idx) => bookSpreadTexture(ch, lang, idx, bookChapters.length));
-    spreadMat.map = bookTextures[bookApi.index];
-    spreadMat.needsUpdate = true;
+    pageTurn = null;
+    turnPivot.visible = false;
+    setStaticSpread(bookApi.index);
     oldBooks.forEach((t) => t.dispose());
   };
 
@@ -423,8 +531,8 @@ export function academicStation(certItems, bookChapters, initialLang = "es") {
   };
 
   group.userData.update = (t) => {
-    // Gentle floating bob for diplomas above the book
-    board.position.y = BASE_Y + Math.sin(t * 0.9) * 0.2;
+    // Calm, low-amplitude hover so thin diploma borders never shimmer under bloom
+    board.position.y = BASE_Y + Math.sin(t * 0.55) * 0.06;
     if (certFlip) {
       const f = (t - certFlip.t0) / 0.5;
       if (f > 0.5 && !certFlip.swapped) {
@@ -436,17 +544,21 @@ export function academicStation(certItems, bookChapters, initialLang = "es") {
       if (f >= 1) certFlip = null;
     }
 
-    // Smooth 3D page turn animation across the book spine
+    // Smooth physical 3D two-sided page turn across the book spine
     if (pageTurn) {
-      const f = Math.min((t - pageTurn.t0) / 0.45, 1);
-      if (f > 0.5 && !pageTurn.swapped) {
-        spreadMat.map = bookTextures[bookApi.index];
-        spreadMat.needsUpdate = true;
-        pageTurn.swapped = true;
-      }
+      const raw = Math.min((t - pageTurn.t0) / 0.48, 1);
+      // Cubic ease-in-out for natural paper momentum
+      const f = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
       const angle = pageTurn.dir >= 0 ? -f * Math.PI : -(1 - f) * Math.PI;
       turnPivot.rotation.y = angle;
-      if (f >= 1) {
+      // Subtle paper fold shading as the leaf passes vertical
+      const shade = 1 - 0.16 * Math.sin(f * Math.PI);
+      leafFrontMat.color.setScalar(shade);
+      leafBackMat.color.setScalar(shade);
+      if (raw >= 1) {
+        leafFrontMat.color.setScalar(1);
+        leafBackMat.color.setScalar(1);
+        setStaticSpread(pageTurn.next);
         turnPivot.visible = false;
         pageTurn = null;
       }

@@ -135,7 +135,7 @@ export const PROFILE = {
     ],
     en: [
       "Computer Science Engineer",
-      "M.Sc. in Computer Science",
+      "Master's Degree in Computer Science",
       "AWS Solutions Architect Associate",
       "Published Author · ACM ITiCSE 2024",
     ],
@@ -187,10 +187,10 @@ export const CERTIFICATES = [
       caption: "Magíster en Ciencias de la Computación — Universidad de Chile (2022–2024)",
     },
     en: {
-      heading: "Master of Science",
-      title: "Computer Science",
+      heading: "Master's Degree in Computer Science",
+      title: "Education in Computer Science",
       line: "University of Chile · Mar 2022 – Dec 2024",
-      caption: "M.Sc. in Computer Science — University of Chile (2022–2024)",
+      caption: "Master's Degree in Computer Science (Education in CS) — University of Chile (2022–2024)",
     },
   },
   {
@@ -210,12 +210,12 @@ export const CERTIFICATES = [
 ];
 
 export const GALLERY_ITEMS = [
+  { es: "Planeta Diorama 3D · Mundo low-poly del portafolio Synthwave", en: "Diorama Planetoid · Low-poly Synthwave portfolio world" },
   { es: "PlantSat 3U · Nanosatélite con cámara vegetal (Lab. SPEL · U. de Chile)", en: "PlantSat 3U · CubeSat with orbital plant chamber (SPEL Lab · U. of Chile)" },
   { es: "SUCHAI 1U · Nanosatélite de chasis modular y PCBs (Lab. SPEL)", en: "SUCHAI 1U · Modular aluminum X-frame CubeSat & PCB stack (SPEL Lab)" },
-  { es: "Parsons 3D · Bloques de código indentados + distractor (ACM ITiCSE 2024)", en: "3D Parsons Stack · Indented code blocks + distractor (ACM ITiCSE 2024)" },
+  { es: "Parsons 3D · Bloques de código indentados + distractor", en: "3D Parsons Stack · Indented code blocks + distractor" },
   { es: "Superficie FinOps · Curva de optimización de costos Cloud / AWS", en: "FinOps Surface · Cloud & AWS cost-optimization curve" },
   { es: "Sello Dimir {U/B} · Moneda flotante de maná Azul/Negro (Magic: The Gathering)", en: "Dimir Signet {U/B} · Floating Blue/Black mana coin (Magic: The Gathering)" },
-  { es: "Planeta Diorama 3D · Mundo low-poly del portafolio Synthwave", en: "Diorama Planetoid · Low-poly Synthwave portfolio world" },
 ];
 
 export const DIORAMA_MATH_STOPS = [
@@ -345,12 +345,12 @@ export const BOOK_CHAPTERS = [
     es: {
       title: "Perfil", sub: "Ing. Civil · Mg. Cs. Computación",
       body: "Comunicación efectiva, docencia clara y autonomía académica.",
-      detail: "Poseo habilidades de comunicación efectiva en trabajos colaborativos. Mi experiencia en docencia me ha enseñado a transmitir ideas de manera clara, precisa y didáctica, mientras que mi trayectoria académica ha fortalecido mi autogestión y autonomía.\n\nIdiomas: Español (nativo) · Inglés (avanzado).",
+      detail: "Poseo habilidades de comunicación efectiva en trabajos colaborativos. Mi experiencia en docencia me ha enseñado a transmitir ideas de manera clara y didáctica, mientras que mi trayectoria académica fortaleció mi autogestión y autonomía.\n\nActualmente: exploro flujos de ingeniería agéntica y usos avanzados de IA para orquestar arquitectura, diseño interactivo y entrega continua de software.\n\nIdiomas: Español (nativo) · Inglés (avanzado).",
     },
     en: {
-      title: "Profile", sub: "CS Engineer · M.Sc. Computer Science",
+      title: "Profile", sub: "CS Engineer · Master's in Computer Science",
       body: "Clear communicator, educator, and autonomous researcher.",
-      detail: "Strong collaborator with effective communication skills. Teaching has trained me to convey technical ideas clearly and didactically, while my academic background strengthened self-management and autonomy.\n\nLanguages: Spanish (native) · English (advanced).",
+      detail: "Strong collaborator with effective communication skills. Teaching has trained me to convey technical ideas clearly and didactically, while my academic background strengthened self-management and autonomy.\n\nNowadays: focused on agentic engineering and groundbreaking uses of AI workflows to orchestrate architecture, interactive UX, and end-to-end software delivery.\n\nLanguages: Spanish (native) · English (advanced).",
     },
   },
   {
@@ -362,8 +362,8 @@ export const BOOK_CHAPTERS = [
     },
     en: {
       title: "Education", sub: "University of Chile · 2015 – 2024",
-      body: "M.Sc. (2022–2024) & B.Sc. in Computer Science Engineering.",
-      detail: "• M.Sc. in Computer Science (Mar 2022 – Dec 2024), University of Chile.\n• Computer Science Engineering (Mar 2015 – Dec 2021), University of Chile.\n\nReferences:\n• Prof. Francisco J. Gutiérrez (frgutier@dcc.uchile.cl, U. of Chile)\n• Prof. Andrea Vásquez Guerra (afvasque@inf.utfsm.cl, UTFSM)",
+      body: "Master's Degree (2022–2024) & Computer Science Engineering.",
+      detail: "• Master's Degree in Computer Science — Education in CS (Mar 2022 – Dec 2024), University of Chile.\n• Computer Science Engineering (Mar 2015 – Dec 2021), University of Chile.\n\nReferences:\n• Prof. Francisco J. Gutiérrez (frgutier@dcc.uchile.cl, U. of Chile)\n• Prof. Andrea Vásquez Guerra (afvasque@inf.utfsm.cl, UTFSM)",
     },
   },
   {
@@ -374,7 +374,7 @@ export const BOOK_CHAPTERS = [
       detail: "Metodologías alternativas para novatos en programación (Proyecto FIDOP 2023-41_FCFM).\n\n• Integración de Problemas de Parsons como andamiaje en CS1.\n• Estudio de caso múltiple (3 semestres) en aspectos cognitivos y no cognitivos.\n• Coordinación de 16 personas en 4 cursos simultáneos y publicación en ITiCSE 2024.",
     },
     en: {
-      title: "M.Sc. Thesis", sub: "FIDOP 2023-41 · 2022 – 2024",
+      title: "Master's Thesis", sub: "FIDOP 2023-41 · 2022 – 2024",
       body: "Parsons Problems in CS1; led 16-person team across 4 courses.",
       detail: "Alternative methodologies for novice programmers (FIDOP 2023-41_FCFM).\n\n• Integrated Parsons Problems as scaffolding in introductory CS.\n• 3-semester multiple-case study on cognitive and non-cognitive learning.\n• Coordinated a 16-person team across 4 simultaneous courses; published at ITiCSE 2024.",
     },
@@ -452,7 +452,7 @@ export const CARDS = [
     en: {
       title: "Education", sub: "VOLUME // CH. 01–06",
       body: "Ch. 01 · Profile & Bio\nCh. 02 · U. of Chile Degrees\nCh. 03 · Thesis ACM ITiCSE 2024\nCh. 04 · Teaching & Mentoring\nCh. 05 · Contact & Links\nCh. 06 · Hobbies · Dimir",
-      detail: "Open the book to browse my profile, University of Chile degrees, M.Sc. thesis, teaching, contact details, and hobbies.",
+      detail: "Open the book to browse my profile, University of Chile degrees, Master's thesis, teaching, contact details, and hobbies.",
     },
   },
   {
@@ -464,7 +464,7 @@ export const CARDS = [
     },
     en: {
       title: "Certificates", sub: "VERIFIED CREDENTIALS",
-      body: "★ AWS Solutions Architect\n★ ACM ITiCSE 2024 Paper\n★ M.Sc. Computer Science\n★ Computer Science Engineer",
+      body: "★ AWS Solutions Architect\n★ ACM ITiCSE 2024 Paper\n★ Master's in Computer Science\n★ Computer Science Engineer",
       detail: "Browse my AWS Solutions Architect Associate certification, ACM ITiCSE 2024 publication, and University of Chile degrees.",
     },
   },

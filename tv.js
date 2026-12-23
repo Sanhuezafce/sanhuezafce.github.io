@@ -89,10 +89,35 @@ export function createTV(profile, ui, initialLang = "es") {
   for (const [sx, sy] of [[-2.34, 4.26], [2.34, 4.26], [-2.34, 1.14], [2.34, 1.14]]) {
     add(new THREE.CylinderGeometry(0.035, 0.035, 0.04, 12), screwMat, sx, sy, 1.85, Math.PI / 2);
   }
-  // Tapered classic CRT rear housing
+  // Tapered classic CRT rear housing + industrial rear broadcast spec sticker (Easter egg)
   add(new THREE.CylinderGeometry(1.9, 3.25, 1.55, 4), shell, 0, 2.6, -0.72, Math.PI / 2, Math.PI / 4, 0, rimSteel, 0.35);
   for (const sy of [1.9, 2.6, 3.3]) {
     add(new THREE.BoxGeometry(2.6, 0.12, 0.2), dark, 0, sy, -1.48, 0, 0, 0, rimSteel, 0.3);
+  }
+  {
+    const bkCv = document.createElement("canvas"); bkCv.width = 512; bkCv.height = 300;
+    const bkG = bkCv.getContext("2d");
+    bkG.fillStyle = "#10151e"; bkG.fillRect(0, 0, 512, 300);
+    bkG.strokeStyle = "#5fe0f5"; bkG.lineWidth = 5; bkG.strokeRect(10, 10, 492, 280);
+    bkG.fillStyle = "#1c2838"; bkG.fillRect(18, 18, 476, 52);
+    bkG.fillStyle = "#9ef6ff"; bkG.font = "bold 22px Menlo, Consolas, monospace";
+    bkG.fillText("MODEL PVM-24 // FELIPE SANHUEZA", 30, 52);
+    bkG.fillStyle = "#ffe680"; bkG.font = "bold 18px Menlo, Consolas, monospace";
+    bkG.fillText("YOU FOUND THE BACK OF THE CRT!", 30, 112);
+    bkG.fillStyle = "#8ef6ff"; bkG.font = "bold 20px Menlo, Consolas, monospace";
+    bkG.fillText("LinkedIn : linkedin.com/in/sanhuezafce", 30, 166);
+    bkG.fillStyle = "#ff7ad9"; bkG.font = "bold 16px Menlo, Consolas, monospace";
+    bkG.fillText("Source   : github.com/Sanhuezafce/sanhuezafce.github.io", 30, 210);
+    bkG.fillStyle = "#56e6ae"; bkG.font = "bold 15px Menlo, Consolas, monospace";
+    bkG.fillText("CLI >_ copy linkedin | copy source | copy email", 30, 266);
+    const bkTex = new THREE.CanvasTexture(bkCv); bkTex.colorSpace = THREE.SRGBColorSpace;
+    const bkPlate = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.45, 1.44),
+      new THREE.MeshBasicMaterial({ map: bkTex })
+    );
+    bkPlate.position.set(0, 2.6, -1.60);
+    bkPlate.rotation.y = Math.PI;
+    group.add(bkPlate);
   }
 
   // Deep recessed matte bezel frame around the CRT glass + subtle cool-teal inner glass catchlight

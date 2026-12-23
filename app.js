@@ -707,6 +707,59 @@ function syncActionBar() {
     syncFormulaPlaque();
     return;
   }
+function jumpToTVSlide(slideIdx) {
+  const tvCard = cards.find((c) => CARDS[c.userData.i].target === "tv");
+  if (!tvCard) return;
+  qrViewActive = false;
+  tv.clearQR();
+  tvApps?.closeAll(true);
+  played = tvCard; target = "tv"; seqT0 = -1; fxArmed = false; tvIsOn = true;
+  tvSlideIndex = ((slideIdx % TV_SLIDES.length) + TV_SLIDES.length) % TV_SLIDES.length;
+  tv.turnOn(performance.now() / 1000, TV_SLIDES[tvSlideIndex], tvSlideIndex);
+  view = VIEW_TV;
+  syncActionBar();
+  syncHint();
+  remoteHost?.broadcast();
+}
+
+function jumpToGalleryModel(modelIdx) {
+  const galCard = cards.find((c) => CARDS[c.userData.i].target === "right");
+  if (!galCard) return;
+  qrViewActive = false;
+  tv.clearQR();
+  tvApps?.closeAll(true);
+  played = galCard; target = "right"; seqT0 = -1; fxArmed = false; tvIsOn = false; tv.turnOff();
+  rightTourIndex = modelIdx;
+  applyRightTourView();
+  syncActionBar();
+  syncHint();
+  remoteHost?.broadcast();
+}
+
+function jumpToBookChapter(chapterIdx) {
+  const bookCard = cards.find((c) => CARDS[c.userData.i].target === "book");
+  if (!bookCard) return;
+  qrViewActive = false;
+  tv.clearQR();
+  tvApps?.closeAll(true);
+  played = bookCard; target = "book"; seqT0 = -1; fxArmed = false; tvIsOn = false; tv.turnOff();
+  decorById.left.userData.book.setIndex(chapterIdx);
+  view = VIEW_BOOK;
+  syncActionBar();
+  syncHint();
+  remoteHost?.broadcast();
+}
+
+function makeActionBtn(label, onClick) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "neon-btn";
+  btn.textContent = label;
+  btn.addEventListener("click", onClick);
+  return btn;
+}
+
+  // Contextual cross-links for right-gallery 3D models & math stops
   if (target === "right") {
     const d = decorById.right.userData;
     const total = d.count + DIORAMA_MATH_STOPS.length;
@@ -717,26 +770,37 @@ function syncActionBar() {
       captionEl.textContent = meta.caption || "";
       captionEl.hidden = !meta.caption;
       renderLinks(meta.links);
+      if (rightTourIndex === 0) {
+        linksEl.append(
+          makeActionBtn(lang === "es" ? "📺 Ver en TV (Diorama)" : "📺 View on TV (Diorama)", () => jumpToTVSlide(3)),
+          makeActionBtn(">_ CLI (TV)", () => tvApps.openCli())
+        );
+        linksEl.hidden = false;
+      } else if (rightTourIndex === 1 || rightTourIndex === 2) {
+        linksEl.append(makeActionBtn(lang === "es" ? "📺 Ver en TV (SPEL)" : "📺 View on TV (SPEL)", () => jumpToTVSlide(2)));
+        linksEl.hidden = false;
+      } else if (rightTourIndex === 3) {
+        linksEl.append(
+          makeActionBtn("🧩 Parsons (TV)", () => tvApps.openParsons()),
+          makeActionBtn(lang === "es" ? "📖 Ver tesis (Libro)" : "📖 View Thesis (Book)", () => jumpToBookChapter(2))
+        );
+        linksEl.hidden = false;
+      } else if (rightTourIndex === 4) {
+        linksEl.append(makeActionBtn(lang === "es" ? "📺 Ver en TV (FinOps)" : "📺 View on TV (FinOps)", () => jumpToTVSlide(0)));
+        linksEl.hidden = false;
+      } else if (rightTourIndex === 5) {
+        linksEl.append(makeActionBtn(lang === "es" ? "📖 Ver en Libro (Dimir)" : "📖 View in Book (Dimir)", () => jumpToBookChapter(5)));
+        linksEl.hidden = false;
+      }
     } else {
       const stop = DIORAMA_MATH_STOPS[rightTourIndex - d.count];
       const loc = stop[lang] || stop.es;
       captionEl.textContent = loc.caption;
       captionEl.hidden = false;
       renderLinks([]);
+      linksEl.append(makeActionBtn(">_ CLI (TV)", () => tvApps.openCli()));
+      linksEl.hidden = false;
     }
-    // Quick-launch buttons for playable TV demos inside the DEMO section
-    const pBtn = document.createElement("button");
-    pBtn.type = "button";
-    pBtn.className = "neon-btn";
-    pBtn.textContent = lang === "es" ? "🧩 Parsons (TV)" : "🧩 Parsons (TV)";
-    pBtn.addEventListener("click", () => tvApps.openParsons());
-    const cBtn = document.createElement("button");
-    cBtn.type = "button";
-    cBtn.className = "neon-btn";
-    cBtn.textContent = ">_ CLI (TV)";
-    cBtn.addEventListener("click", () => tvApps.openCli());
-    linksEl.append(pBtn, cBtn);
-    linksEl.hidden = false;
     actionBar.hidden = false;
     syncFormulaPlaque();
     return;
@@ -750,6 +814,11 @@ function syncActionBar() {
     captionEl.hidden = false;
     const links = (slide.links || []).map((l) => ({ url: l.url, label: l.label[lang] || l.label.es }));
     renderLinks(links);
+    const modelForSlide = { 0: 4, 2: 1, 3: 0 }[tvSlideIndex];
+    if (modelForSlide !== undefined) {
+      linksEl.append(makeActionBtn(lang === "es" ? "🧊 Ver modelo 3D" : "🧊 View 3D Model", () => jumpToGalleryModel(modelForSlide)));
+      linksEl.hidden = false;
+    }
     actionBar.hidden = false;
     syncFormulaPlaque();
   }
@@ -1007,8 +1076,8 @@ function activateTVControl(ctrl) {
   } else if (ctrl.action === "figure") {
     tv.setHolo(ctrl.index);
   } else if (ctrl.action === "reset") {
-    back();
     tv.triggerCRTReset(performance.now() / 1000);
+    back();
   }
   remoteHost?.broadcast();
 }

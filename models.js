@@ -652,27 +652,42 @@ function makeMiniDiorama() {
   }
   placeOnGlobe(tvUnit, 64, 0, -0.02, 0);
 
-  // Faceted wireframe mountain peaks jutting radially out around the upper hemisphere
-  const mtnMat = new THREE.MeshStandardMaterial({ color: 0x0b0722, roughness: 0.8, flatShading: true });
+  // Twin 3-peak wireframe mountain ranges curving symmetrically along the east & west flanks
+  const mtnMat = new THREE.MeshStandardMaterial({ color: 0x0b0722, roughness: 0.78, flatShading: true });
   [
-    [34, -46, 0.16, 0.26],
-    [32, 46, 0.16, 0.26],
-    [22, -126, 0.15, 0.24],
-    [24, 128, 0.15, 0.24],
-    [42, 178, 0.18, 0.28],
+    // Western range (3 clustered jagged peaks)
+    [28, -96, 0.14, 0.24],
+    [36, -80, 0.18, 0.34],
+    [24, -66, 0.13, 0.21],
+    // Eastern range (3 clustered jagged peaks)
+    [24, 66, 0.13, 0.21],
+    [36, 80, 0.18, 0.34],
+    [28, 96, 0.14, 0.24],
+    // Rear horizon range
+    [34, 165, 0.16, 0.28],
+    [32, -162, 0.15, 0.25],
   ].forEach(([lat, lon, rad, h]) => {
     const peak = new THREE.Mesh(new THREE.ConeGeometry(rad, h, 4), mtnMat);
-    addNeonEdges(peak, 0x00e5ff, 0.85);
-    placeOnGlobe(peak, lat, lon, h * 0.38);
+    addNeonEdges(peak, 0x00e5ff, 0.9);
+    placeOnGlobe(peak, lat, lon, h * 0.34);
   });
 
-  // Mini cream-paper hardcover book angled along the western curve
-  const miniBook = new THREE.Mesh(
-    new THREE.BoxGeometry(0.24, 0.045, 0.17),
-    new THREE.MeshStandardMaterial({ color: 0xf4ead5, roughness: 0.78 })
+  // Mini open V-shaped hardcover book (burgundy cover + two angled cream pages) on the western curve
+  const bookUnit = new THREE.Group();
+  const bookCover = new THREE.Mesh(
+    new THREE.BoxGeometry(0.28, 0.025, 0.18),
+    new THREE.MeshStandardMaterial({ color: 0x5c1d30, roughness: 0.72 })
   );
-  addNeonEdges(miniBook, 0x7c2d42, 0.8);
-  placeOnGlobe(miniBook, 12, -56, 0.02, 0.35);
+  bookCover.position.y = 0.015;
+  bookUnit.add(bookCover);
+  const pageMat = new THREE.MeshStandardMaterial({ color: 0xf6ecd8, roughness: 0.82 });
+  for (const sx of [-1, 1]) {
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.022, 0.16), pageMat);
+    leaf.position.set(sx * 0.062, 0.042, 0);
+    leaf.rotation.z = sx * 0.22;
+    bookUnit.add(leaf);
+  }
+  placeOnGlobe(bookUnit, 10, -48, 0.01, 0.25);
 
   // Mini gallery pedestal + glowing emerald crystal on the eastern curve
   const gemUnit = new THREE.Group();
@@ -688,38 +703,46 @@ function makeMiniDiorama() {
   );
   miniGem.position.y = 0.14;
   gemUnit.add(miniPed, miniGem);
-  placeOnGlobe(gemUnit, 12, 56, -0.01);
+  placeOnGlobe(gemUnit, 10, 48, -0.01);
 
-  // 4 color-coded matte data chips fanned along the front equator
+  // 4 color-coded matte data chips fanned cleanly along the front equator
   const chipCols = [0x00e5ff, 0xffe680, 0xff9e64, 0xff55dc];
   chipCols.forEach((col, i) => {
     const chip = new THREE.Mesh(
-      new THREE.BoxGeometry(0.11, 0.16, 0.022),
+      new THREE.BoxGeometry(0.105, 0.155, 0.022),
       new THREE.MeshStandardMaterial({ color: 0x111520, roughness: 0.5 })
     );
     addNeonEdges(chip, col, 0.92);
-    placeOnGlobe(chip, 14, -27 + i * 18, 0.07, 0);
+    placeOnGlobe(chip, 12, -24 + i * 16, 0.075, 0);
   });
 
-  // Orbiting coral-amber synthwave sun floating behind the planetoid crown
-  const miniSun = new THREE.Mesh(
-    new THREE.CircleGeometry(0.24, 24),
-    new THREE.MeshBasicMaterial({ color: 0xff8b5e, side: THREE.DoubleSide })
+  // Orbiting Synthwave sun-moon floating freely outside the planetoid with its own tilted halo ring
+  const sunMoon = new THREE.Group();
+  const sunCore = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(0.17, 1),
+    new THREE.MeshBasicMaterial({ color: 0xff9458 })
   );
-  miniSun.position.set(0, 0.54, -0.52);
-  g.add(miniSun);
+  const sunHalo = new THREE.Mesh(
+    new THREE.TorusGeometry(0.24, 0.011, 8, 32),
+    new THREE.MeshBasicMaterial({ color: 0xff3fd8 })
+  );
+  sunHalo.rotation.x = Math.PI * 0.36;
+  sunHalo.rotation.y = 0.3;
+  sunMoon.add(sunCore, sunHalo);
+  sunMoon.position.set(-0.62, 0.62, -0.46);
+  g.add(sunMoon);
 
-  g.rotation.x = 0.18;
+  g.rotation.x = 0.16;
   return g;
 }
 
 export { makePlantSat3U, makeSuchai1U, makeParsonsStack, makeFinOpsSurface, makeDimirCoin, makeMiniDiorama };
 
 export const GALLERY_MODEL_FACTORIES = [
+  makeMiniDiorama,
   makePlantSat3U,
   makeSuchai1U,
   makeParsonsStack,
   makeFinOpsSurface,
   makeDimirCoin,
-  makeMiniDiorama,
 ];

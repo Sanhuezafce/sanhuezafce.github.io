@@ -429,11 +429,11 @@ export function cardTexture(c, curLang, index = 0, total = 12) {
   } while (g.measureText(d.sub).width > lw - 54 && subSize > 13);
   g.fillText(d.sub, lx + 28, ly + 305);
 
-  // 6. Clean in-universe index / manifest on matte black
+  // 6. Crisp in-universe index / manifest on matte black
   g.fillStyle = pal.ink;
   const isList = String(d.body).includes("\n");
-  g.font = isList ? "600 18px Menlo, Consolas, monospace" : "500 22px system-ui, -apple-system, sans-serif";
-  wrap(g, d.body, lx + 20, ly + (isList ? 344 : 350), lw - 40, isList ? 27 : 30, 6);
+  g.font = isList ? "600 21px system-ui, -apple-system, sans-serif" : "500 22px system-ui, -apple-system, sans-serif";
+  wrap(g, d.body, lx + 20, ly + (isList ? 346 : 350), lw - 40, isList ? 29 : 30, 6);
 
   // Footer metadata line
   g.fillStyle = "rgba(220, 230, 240, 0.45)";
