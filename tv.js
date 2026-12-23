@@ -104,12 +104,12 @@ export function createTV(profile, ui, initialLang = "es") {
     bkG.fillText("MODEL PVM-24 // FELIPE SANHUEZA", 30, 52);
     bkG.fillStyle = "#ffe680"; bkG.font = "bold 18px Menlo, Consolas, monospace";
     bkG.fillText("YOU FOUND THE BACK OF THE CRT!", 30, 112);
-    bkG.fillStyle = "#8ef6ff"; bkG.font = "bold 20px Menlo, Consolas, monospace";
-    bkG.fillText("LinkedIn : linkedin.com/in/sanhuezafce", 30, 166);
-    bkG.fillStyle = "#ff7ad9"; bkG.font = "bold 16px Menlo, Consolas, monospace";
-    bkG.fillText("Source   : github.com/Sanhuezafce/sanhuezafce.github.io", 30, 210);
-    bkG.fillStyle = "#56e6ae"; bkG.font = "bold 15px Menlo, Consolas, monospace";
-    bkG.fillText("CLI >_ copy linkedin | copy source | copy email", 30, 266);
+    bkG.fillStyle = "#8ef6ff"; bkG.font = "bold 18px Menlo, Consolas, monospace";
+    bkG.fillText("LinkedIn : linkedin.com/in/sanhuezafce", 28, 164, 456);
+    bkG.fillStyle = "#ff7ad9"; bkG.font = "bold 13.5px Menlo, Consolas, monospace";
+    bkG.fillText("Source   : github.com/Sanhuezafce/sanhuezafce.github.io", 28, 208, 456);
+    bkG.fillStyle = "#56e6ae"; bkG.font = "bold 14px Menlo, Consolas, monospace";
+    bkG.fillText(">_ CLI: copy linkedin | copy source | copy email", 28, 264, 456);
     const bkTex = new THREE.CanvasTexture(bkCv); bkTex.colorSpace = THREE.SRGBColorSpace;
     const bkPlate = new THREE.Mesh(
       new THREE.PlaneGeometry(2.45, 1.44),
@@ -687,7 +687,7 @@ export function createTV(profile, ui, initialLang = "es") {
       qr.addData(q.url);
       qr.make();
       const count = qr.getModuleCount();
-      const quietModules = 4;
+      const quietModules = 2;
       const cell = Math.floor(boxSize / (count + quietModules * 2));
       const qrPx = cell * count;
       const pad = Math.floor((boxSize - qrPx) / 2);
@@ -709,17 +709,25 @@ export function createTV(profile, ui, initialLang = "es") {
     const tx = boxX + boxSize + 34;
     const maxW = W - tx - 30;
     g.font = "bold 36px Georgia";
-    g.fillStyle = "#00e5ff"; g.fillText(q.title || "PHONE REMOTE", tx + 2, boxY + 10);
-    g.fillStyle = "#ff55dc"; g.fillText(q.title || "PHONE REMOTE", tx, boxY + 8);
+    g.fillStyle = "#00e5ff"; g.fillText(q.title || "PHONE REMOTE", tx + 2, boxY + 6);
+    g.fillStyle = "#ff55dc"; g.fillText(q.title || "PHONE REMOTE", tx, boxY + 4);
 
-    g.font = "23px Georgia"; g.fillStyle = "#f4ecff";
+    g.font = "22px Georgia"; g.fillStyle = "#f4ecff";
     const descLines = lines(g, q.desc || "", maxW);
-    descLines.forEach((l, k) => g.fillText(l, tx, boxY + 68 + k * 32));
+    descLines.forEach((l, k) => g.fillText(l, tx, boxY + 60 + k * 30));
+
+    // Explicit 2-line connection security & zero-permissions note on the CRT QR screen
+    const secLines = lang === "es"
+      ? ["🔒 Cifrado HTTPS + WebRTC (DTLS)", "Sin permisos del teléfono · Sin datos guardados"]
+      : ["🔒 Encrypted HTTPS + WebRTC (DTLS)", "No phone permissions · No personal data stored"];
+    g.font = "bold 17px Menlo, Consolas, monospace";
+    g.fillStyle = "#56e6ae";
+    secLines.forEach((l, k) => g.fillText(l, tx, boxY + boxSize - 134 + k * 24, maxW));
 
     g.font = "bold 21px monospace";
     g.fillStyle = q.online ? "#05ffa1" : "#ffe680";
     const statusLines = lines(g, q.status || "", maxW);
-    statusLines.forEach((l, k) => g.fillText(l, tx, boxY + boxSize - 72 + k * 28));
+    statusLines.forEach((l, k) => g.fillText(l, tx, boxY + boxSize - 68 + k * 28));
 
     tex.needsUpdate = true;
   }
