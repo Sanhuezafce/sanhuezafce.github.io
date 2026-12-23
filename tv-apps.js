@@ -326,7 +326,7 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
       row.addEventListener("dragstart", (e) => {
         row.classList.add("dragging");
         e.dataTransfer.effectAllowed = "move";
-        e.dataTransfer.setData("text/plain", JSON.stringify({ from: "sol", idx }));
+        e.dataTransfer.setData("text/plain", JSON.stringify({ from: "sol", idx, startX: e.clientX }));
       });
       row.addEventListener("dragend", () => row.classList.remove("dragging"));
       row.querySelectorAll("button").forEach((btn) => {
@@ -389,7 +389,9 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
         } else if (data.from === "sol" && Number.isInteger(data.idx) && solution[data.idx]) {
           const [moved] = solution.splice(data.idx, 1);
           const adjustedIdx = data.idx < targetIdx ? targetIdx - 1 : targetIdx;
-          moved.indent = indent;
+          const dx = Number.isFinite(data.startX) ? e.clientX - data.startX : 0;
+          const deltaIndent = Math.abs(dx) >= 18 ? Math.round(dx / 26) : 0;
+          moved.indent = Math.max(0, Math.min(3, moved.indent + deltaIndent));
           solution.splice(adjustedIdx, 0, moved);
           parsonsStatus.ok = null;
           renderParsonsUI();
