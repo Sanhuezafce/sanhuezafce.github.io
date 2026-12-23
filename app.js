@@ -987,7 +987,7 @@ let orbitDrag = null;
 
 function aboveLine(e) { return e.clientY < innerHeight * PLAY_LINE; }
 function isUIEvent(e) {
-  return Boolean(e.target && e.target.closest && e.target.closest("#action-bar, #top-controls, #math-chip, #formula-plaque, #remote-modal, #parsons-overlay, #cli-overlay, #music-drawer"));
+  return Boolean(e.target && e.target.closest && e.target.closest("#action-bar, #top-controls, #math-chip, #formula-plaque, #remote-modal, #parsons-overlay, #cli-overlay, #music-drawer, #tour-overlay"));
 }
 
 addEventListener("pointerdown", (e) => {
@@ -1058,7 +1058,7 @@ let lastWheelT = 0;
 let lastWheelEvtT = 0;
 let wheelLocked = false;
 addEventListener("wheel", (e) => {
-  if (e.ctrlKey || e.metaKey) return;
+  if (tourOpen || e.ctrlKey || e.metaKey) return;
   const scale = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? 300 : 1;
   const dy = e.deltaY * scale;
   const dx = e.deltaX * scale;
