@@ -1,8 +1,8 @@
 # Felipe Sanhueza Celis — 3D Synthwave Portfolio Diorama
 
-Live site: **[https://sanhuezafce.github.io/](https://sanhuezafce.github.io/)**
+**Live interactive portfolio:** [sanhuezafce.github.io](https://sanhuezafce.github.io/) · **CV:** [View CV on LinkedIn](https://www.linkedin.com/in/sanhuezafce/overlay/1765813246083/single-media-viewer/?profileId=ACoAADPZlkIBINBoOvBw4DKBLPOCtX1yd6vPhPU) · **Profile:** [LinkedIn](https://www.linkedin.com/in/sanhuezafce)
 
-An interactive 3D Synthwave/Outrun portfolio built as a zero-build static web application using plain ES modules, Three.js, custom GLSL shaders, Web Audio, and peer-to-peer WebRTC. Visitors play matte-black data chips onto a 3D reader bay to explore Programming (inside a playable CRT TV), Education (inside a 3D hardcover book), verified Certificates, and a 3D Artifact & Math Gallery.
+This repository is the source code for my interactive one-page portfolio—designed as an explorable 3D Synthwave desk instead of a static resume. Visitors play matte-black data chips onto a reader bay to browse my engineering work (inside a playable CRT TV), academic background (inside a 3D hardcover book), verified credentials, and a 3D artifact & mathematical shader gallery. Everything runs as a zero-build static web app using plain ES modules, Three.js, custom GLSL shaders, Web Audio, and peer-to-peer WebRTC.
 
 ## Evolution: From First Prototype to v2.1
 
@@ -85,4 +85,13 @@ npm run perf
 | `synth-audio.js` | Playback-buffered BGM player, live Web Audio DJ synthesizer, and bass FFT analyser for speaker woofer glow |
 | `remote-host.js`, `remote.html`, `remote.js` | Zero-backend QR-paired WebRTC phone remote (touchpad, gyroscope, teletext holo keys, DJ synth) |
 | `tests/smoke.mjs`, `tests/perf.mjs` | Automated end-to-end smoke tests and seeded deterministic performance benchmark |
-| `PLAN.md`, `cv.md` | Active product roadmap and plain-text Markdown CV |
+| `PLAN.md`, `cv.md` | Active product roadmap and Markdown reference notes |
+
+## Contact & Links
+
+- **CV (LinkedIn):** [View CV](https://www.linkedin.com/in/sanhuezafce/overlay/1765813246083/single-media-viewer/?profileId=ACoAADPZlkIBINBoOvBw4DKBLPOCtX1yd6vPhPU)
+- **LinkedIn:** [linkedin.com/in/sanhuezafce](https://www.linkedin.com/in/sanhuezafce)
+- **GitHub:** [github.com/sanhuezafce](https://github.com/sanhuezafce)
+- **AWS Certification (Credly):** [AWS Solutions Architect – Associate](https://www.credly.com/badges/25c1858d-81ee-4d40-a3f1-2b8d7f3e47f8/linked_in?t=syosmu)
+- **Publication:** [ACM ITiCSE 2024 — Parsons Problems](https://dl.acm.org/doi/10.1145/3649217.3653590)
+- **Email:** Available via click-to-copy inside the **Education → Contact** chapter on [sanhuezafce.github.io](https://sanhuezafce.github.io/)
