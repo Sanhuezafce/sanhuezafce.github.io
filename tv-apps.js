@@ -554,13 +554,23 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
       const val = map[targetKey];
       if (val) {
         pushCli(`${targetKey}: ${val}`, "#8ef6ff");
+        const fallbackSelect = () => {
+          if (cliInput) {
+            cliInput.value = val;
+            cliDraft = val;
+            cliInput.focus();
+            cliInput.select();
+          }
+          pushCli("Selected in input bar below — press Ctrl/Cmd+C to copy.", "#ffe680");
+          syncCliOutputDOM();
+        };
         if (navigator.clipboard?.writeText) {
           navigator.clipboard.writeText(val).then(
             () => { pushCli("✓ Copied to clipboard.", "#56e6ae"); syncCliOutputDOM(); },
-            () => { pushCli("Copy manually from the line above.", "#ffe680"); syncCliOutputDOM(); }
+            fallbackSelect
           );
         } else {
-          pushCli("Copy manually from the line above.", "#ffe680");
+          fallbackSelect();
         }
       } else {
         pushCli("Usage: copy linkedin | copy source | copy email", "#ffe680");
