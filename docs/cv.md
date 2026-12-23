@@ -6,7 +6,6 @@ Ingeniero Civil en Computación · Magíster en Ciencias de la Computación
 
 - GitHub: [sanhuezafce](https://www.github.com/sanhuezafce)
 - LinkedIn: [sanhuezafce](https://www.linkedin.com/in/sanhuezafce)
-- Email: disponible mediante clic en [sanhuezafce.github.io](https://sanhuezafce.github.io/)
 
 ## Perfil
 
