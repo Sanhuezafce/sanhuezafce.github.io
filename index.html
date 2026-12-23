@@ -273,13 +273,14 @@
       #ui { top: 52px; }
     }
     @media (max-width: 600px) {
-      #formula-plaque { top: 94px; left: 12px; right: 12px; padding: 10px 14px; }
+      #formula-plaque { top: 122px; left: 12px; right: 12px; padding: 10px 14px; }
       #formula-plaque .plaque-math { font-size: 1.2rem; }
-      #ui { justify-content: center; top: 52px; left: 10px; right: 10px; }
+      #top-controls { top: 10px; right: 10px; left: 10px; justify-content: flex-end; gap: 4px; }
+      #math-chip { top: 48px; left: 10px; max-width: calc(100vw - 20px); }
+      #ui { justify-content: center; top: 86px; left: 10px; right: 10px; }
       #hint { font-size: .74rem; padding: 5px 12px; max-width: calc(100vw - 24px); text-align: center; }
-      #top-controls { top: 10px; right: 10px; }
-      #remote-toggle { display: none; }
-      #lang-toggle button, #bgm-toggle { padding: 6px 9px; font-size: .72rem; }
+      #remote-toggle, #tracks-toggle { display: none; }
+      #lang-toggle button, #bgm-toggle, #guide-toggle, #repo-link { padding: 5px 8px; font-size: .7rem; }
       #action-bar { bottom: 14px; gap: 8px; }
       .neon-btn { padding: 7px 12px; font-size: .78rem; min-height: 36px; }
       .neon-btn.icon { width: 40px; }
