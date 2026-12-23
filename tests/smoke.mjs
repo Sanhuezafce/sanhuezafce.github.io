@@ -9,7 +9,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
-import { CARDS, CERTIFICATES, DIORAMA_MATH_STOPS, GALLERY_ITEMS } from "../cv-data.js";
+import { CARDS, CERTIFICATES, DIORAMA_MATH_STOPS, GALLERY_ITEMS } from "../src/cv-data.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MIME = {
