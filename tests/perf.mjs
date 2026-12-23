@@ -191,6 +191,7 @@ async function run() {
       try {
         localStorage.setItem("cv-lang", "en");
         localStorage.setItem("cv-bgm-muted", "0");
+        localStorage.setItem("cv-tour-done", "1");
       } catch { /* ignore */ }
     });
 

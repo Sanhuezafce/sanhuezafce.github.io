@@ -1,43 +1,30 @@
-# Plan
+# Roadmap — Felipe Sanhueza Celis 3D Interactive CV
 
-Status date: 21 December. The work so far is in `README.md`.
+Live site: https://sanhuezafce.github.io/
 
-## Done
+## Shipped (v1.0 – v2.0)
 
-- Card hand with three card styles: academic, creative, programming, with auto-fitting text on card faces.
-- 3D playmat with a 7 by 7 grid, an empty middle lane, and a raised table above a ground.
-- Drag a card up, or click it, to play it into the middle cell of your side, with frame-rate-independent animations.
-- Landing effect: a ring and sparks.
-- Old TV as the main background. Shows the name on standby and card details when played.
-- Lines with 90 degree turns from the card to the TV.
-- Left certificate stand (4 items, including real ITiCSE 2024 paper title and clickable Credly / ACM DL links) and right 3D gallery (4 placeholder pieces with captions), both cyclable with arrows or buttons.
-- Full Spanish / English (`ES` / `EN`) toggle for UI, cards, TV, certificates, and gallery captions, persisted in `localStorage`.
-- Clickable links on the Contact TV view (Email, GitHub, LinkedIn) and a `Back` / `Volver` button for touch devices.
-- TV edge hidden on left and right views.
-- Responsive camera/hand framing for mobile (`375 px`) and desktop (`1440 px`), plus WebGL fallback UI and texture disposal on language switch.
-- Vendored Three.js in `vendor/three/` so the site works on GitHub Pages with no build step.
-- Automated Playwright smoke test (`npm test` / `tests/smoke.mjs`).
+- **Core 3D Synthwave Desk & Navigation:** 4 streamlined matte-black data chips (`Programming`, `Education`, `Certificates`, `Demo`), center reader bay with randomized branching circuit traces, wheel/trackpad + `← →` + `◀ ▶` section browsing, bilingual `ES`/`EN` toggle, WebGL fallback, and GitHub Pages auto-deploy.
+- **Interactive CRT TV:** Molded matte-charcoal CRT with ice-cyan phosphor, pulsing feathered speaker woofers, 4 engraved model buttons projecting 3D holograms (**PlantSat 3U**, **SUCHAI 1U**, **3D Parsons Stack**, **Dimir `{U/B}` Coin**), playable 2-column **Parsons Problem** demo (ACM ITiCSE 2024), and programmable `>_ CLI` terminal (`neofetch`, `plot`, `shader`, `play`, `holo`).
+- **Academic Book & Floating Diplomas:** Enlarged `1536×960` cream-paper 3D hardcover book with ASCII portrait, 6 chapters, and structured Contact spread; floating diplomas with direct Credly and ACM DL links.
+- **Live GPU Math Diorama:** Interactive GPU mountain surfaces (`fBm`, `Gabor`, `Bessel`, `Chebyshev`), antenna wave equations, and perspective/gravity/hyperbolic grid shaders — clickable directly on the top-left equation chip and gallery plaques.
+- **QR-Paired Phone Remote & Live DJ Synth (`remote.html`):** Zero-backend WebRTC phone controller (`RM-B1`) with touchpad, gyro tilt, CH/D-pad, Teletext hologram keys, and playable **DJ Synth** streaming over BGM.
+- **Performance & Reliability:** Stutter-free `latencyHint: "playback"` audio engine, static CRT texture caching, zero steady-state DOM style thrash, automated Playwright smoke suite (`npm test`), and deterministic 6-scenario performance benchmark (`npm run perf`).
 
-## Next
+## Now (v2.1 — Onboarding & Discoverability)
 
-### 1. 3D gallery (when ready)
-- Receive the first 3D creations (`.glb` recommended).
-- Add `GLTFLoader` and replace the placeholder pieces in `decorations.js`.
-- Auto-scale and center each model on the pedestal.
+- **Clear clickable math formula affordances:** Visible `↻ Click to switch` badge on the top-left equation chip and callout CTA on gallery math plaques with click flash feedback.
+- **Skippable Intro Tourist Guide:** First-visit 5-step bilingual walkthrough with spotlight highlights, `Skip` on every step, `localStorage` persistence, and `? Guide` replay button in the top bar.
 
-### 2. Optional polish
-- Optional: lines from the card to the left and right decorations, as for the TV.
-- Optional: sound effects, with a mute button.
-- Optional: a downloadable PDF of the CV.
-- Optional: a photo on the Perfil card or on the TV.
+## Next (v2.2 — Personal Content & Polish)
 
-### 3. Publish to GitHub Pages
-- Enable GitHub Pages on the repository (deploy from `main` branch root `/`).
-- Run `URL=https://<user>.github.io/onepage-cv/ npm test` against the live URL.
-- Optional: custom domain.
+- **Hobbies section with personal photos (#7):** Replace the MTG / Dimir `{U/B}` placeholder chapter in the 3D book with Felipe's personal photos and stories.
+- **Additional BGM MP3 tracks:** Drop curated `.mp3` tracks into `assets/` and register them in `BGM_TRACKS` (`synth-audio.js`) for the audio deck switcher.
+- **One-click Recruiter / Print PDF view:** Subtle `CV.pdf` / `TL;DR` button in the top bar for hiring managers who want a clean scannable 1-page resume to download or print.
+- **Tactile synthesized UI SFX:** Optional Web Audio mechanical clicks (chip lock, TV knob tick, page turn, CRT degauss thump) tied to the mute toggle.
 
-## Open questions
+## Later (v3.0 — Deeper Engineering Showcases)
 
-1. Should the contact details (email, phone) stay public on the site? They are on the Contacto card now.
-2. Do you want a photo of yourself on the site?
-3. Which format will the 3D creations have when ready (`.glb` recommended)?
+- **Custom `.glb` 3D showcase models:** Optional `GLTFLoader` pipeline for high-detail satellite or personal 3D assets on the gallery pedestal.
+- **More Parsons Problems & CLI programs:** Multi-level CS1/CS2 Parsons challenges and shareable CRT CLI URL scripts (`?cmd=...`).
+- **Performance budget CI gate:** Run `npm run perf` in GitHub Actions against a saved baseline to catch frame-time regressions automatically.

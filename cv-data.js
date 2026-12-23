@@ -17,6 +17,14 @@ export const UI = {
     prevLabel: "Anterior",
     nextLabel: "Siguiente",
     themeLabels: { academic: "ACADÉMICO", creative: "CREATIVO", programming: "INGENIERÍA" },
+    mathCta: "↻ Clic para cambiar",
+    plaqueCta: "↻ Clic en la fórmula para cambiar ecuación",
+    guideBtn: "? Guía",
+    tourSkip: "Omitir",
+    tourPrev: "Atrás",
+    tourNext: "Siguiente",
+    tourDone: "Explorar",
+    tourBadge: "GUÍA RÁPIDA",
     webglTitle: "No se pudo iniciar WebGL en este navegador",
     webglBody: "Tu dispositivo o navegador no soporta WebGL. Aquí tienes un resumen del CV y enlaces directos:",
   },
@@ -34,10 +42,81 @@ export const UI = {
     prevLabel: "Previous",
     nextLabel: "Next",
     themeLabels: { academic: "ACADEMIC", creative: "CREATIVE", programming: "ENGINEERING" },
+    mathCta: "↻ Click to switch",
+    plaqueCta: "↻ Click formula to cycle equation",
+    guideBtn: "? Guide",
+    tourSkip: "Skip",
+    tourPrev: "Back",
+    tourNext: "Next",
+    tourDone: "Start Exploring",
+    tourBadge: "QUICK TOUR",
     webglTitle: "WebGL could not be initialized",
     webglBody: "Your browser or device does not support WebGL. Here is a summary and direct links:",
   },
 };
+
+export const TOUR_STEPS = [
+  {
+    id: "welcome",
+    spotlight: null,
+    es: {
+      title: "Bienvenido al Portafolio 3D de Felipe",
+      body: "Este CV interactivo es un escritorio synthwave explorable. Puedes omitir esta guía en cualquier momento o reabrirla con «? Guía» arriba a la derecha.",
+    },
+    en: {
+      title: "Welcome to Felipe's 3D Portfolio",
+      body: "This interactive CV is an explorable synthwave desk. You can skip this tour at any time or reopen it later via \"? Guide\" in the top-right bar.",
+    },
+  },
+  {
+    id: "chips",
+    spotlight: null,
+    es: {
+      title: "1. Juega uno de los 4 chips",
+      body: "Haz clic o arrastra Programación, Educación, Certificados o Demo hacia el lector central. Dentro de cada sección, usa el scroll, las flechas ← → o ◀ ▶ para recorrer todo el contenido.",
+    },
+    en: {
+      title: "1. Play Any of the 4 Data Chips",
+      body: "Click or drag Programming, Education, Certificates, or Demo into the center bay. Inside each section, scroll with your wheel/trackpad, use ← → keys, or click ◀ ▶ to browse.",
+    },
+  },
+  {
+    id: "tv",
+    spotlight: null,
+    es: {
+      title: "2. TV CRT Interactiva & Demos",
+      body: "Abre el problema de Parsons jugable o la terminal programable >_ CLI (tecla /) directamente en la pantalla CRT, o presiona los 4 botones de colores bajo el televisor para proyectar hologramas 3D.",
+    },
+    en: {
+      title: "2. Interactive CRT TV & Live Demos",
+      body: "Launch the playable Parsons Problem or programmable >_ CLI terminal (press /) right inside the CRT glass, or click the 4 engraved colored buttons below the screen for 3D holograms.",
+    },
+  },
+  {
+    id: "formulas",
+    spotlight: "#math-chip",
+    es: {
+      title: "3. Haz clic en las fórmulas matemáticas",
+      body: "El chip superior izquierdo (y las placas matemáticas en Demo) es interactivo: haz clic sobre la ecuación para cambiar en vivo las montañas GPU, la onda de antena y la grilla perspectiva.",
+    },
+    en: {
+      title: "3. Click the Live Math Formulas",
+      body: "The top-left equation chip (and the white plaques in Demo) is clickable: click any formula to switch the live GPU mountain surface, antenna wave, or perspective grid.",
+    },
+  },
+  {
+    id: "controls",
+    spotlight: "#top-controls",
+    es: {
+      title: "4. Control Remoto, Audio e Idioma",
+      body: "Usa «📱 Remote» para emparejar tu celular como touchpad, giroscopio y sintetizador DJ en vivo, cambia el idioma ES / EN o controla la música de fondo desde la barra superior.",
+    },
+    en: {
+      title: "4. Phone Remote, Audio & Language",
+      body: "Tap \"📱 Remote\" to pair your phone as a touchpad, gyro controller, and live DJ synth, toggle background music, or switch between ES / EN anytime from the top bar.",
+    },
+  },
+];
 
 export const PROFILE = {
   name: "Felipe Sanhueza Celis",

@@ -101,6 +101,34 @@ async function main() {
     await page.waitForFunction(() => Boolean(window.__CV__));
     await page.waitForTimeout(500);
 
+    // 0. Intro Tourist Guide auto-opens on first visit, highlights formulas, is skippable, and reopens via ? Guide
+    const tourInit = await page.evaluate(() => window.__CV__.getTourState());
+    assert.equal(tourInit.open, true, "Tourist guide should open automatically on first visit");
+    assert.equal(tourInit.step, 0);
+    await snap(page, "00-intro-tour-es");
+    await page.click("#tour-next");
+    await page.click("#tour-next");
+    await page.click("#tour-next");
+    const tourStep3 = await page.evaluate(() => ({
+      state: window.__CV__.getTourState(),
+      spotlight: document.getElementById("math-chip")?.classList.contains("tour-spotlight"),
+    }));
+    assert.equal(tourStep3.state.step, 3, "Tour should advance to formula spotlight step");
+    assert.equal(tourStep3.spotlight, true, "Step 4 should spotlight #math-chip");
+    await page.click("#tour-skip");
+    const afterSkip = await page.evaluate(() => ({
+      state: window.__CV__.getTourState(),
+      seen: localStorage.getItem("cv-tour-done"),
+      mathCta: document.getElementById("math-cta")?.textContent?.trim(),
+    }));
+    assert.equal(afterSkip.state.open, false, "Skip button should close the tourist guide");
+    assert.equal(afterSkip.seen, "1", "Skipping should persist cv-tour-done");
+    assert.ok(afterSkip.mathCta && afterSkip.mathCta.length > 0, "#math-chip should show clickable CTA badge");
+    await page.click("#guide-toggle");
+    assert.equal((await page.evaluate(() => window.__CV__.getTourState())).open, true, "? Guide should reopen tour");
+    await page.keyboard.press("Escape");
+    assert.equal((await page.evaluate(() => window.__CV__.getTourState())).open, false, "Escape should close tour");
+
     // 1. Card count matches CARDS & no horizontal overflow at 1440px
     const initial = await page.evaluate(() => window.__CV__.getState());
     assert.equal(initial.cardsCount, CARDS.length, "card mesh count should match CARDS.length");
