@@ -813,6 +813,8 @@ function syncActionBar() {
 
 function syncHint() {
   const s = tr();
+  const uiEl = document.getElementById("ui");
+  uiEl?.classList.toggle("in-focus", qrViewActive || Boolean(played));
   if (qrViewActive) {
     hint.textContent = s.hintTV;
   } else if (!played) {
