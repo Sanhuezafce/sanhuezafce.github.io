@@ -280,6 +280,9 @@ export const TV_SLIDES = [
       body: "Cloud Optimization Copilot. Cloud software, R&D & FinOps.",
       detail: "Frust: Cloud Optimization Copilot (Feb 2025 – Present).\n\n• Building software for cloud infrastructures.\n• Researching and implementing state-of-the-art cloud technologies.\n• Advising clients on optimizing cloud infrastructure spending.",
     },
+    links: [
+      { url: "https://www.frust.co", label: { es: "Frust ↗", en: "Frust ↗" } },
+    ],
   },
   {
     style: "programming", rank: "02", suit: "ENG",
@@ -459,13 +462,13 @@ export const CARDS = [
     style: "academic", rank: "03", suit: "CERT", target: "left", slot: 0,
     es: {
       title: "Certificados", sub: "CREDENCIALES VERIFICADAS",
-      body: "★ AWS Solutions Architect\n★ Paper ACM ITiCSE 2024\n★ Magíster Cs. Computación\n★ Ing. Civil en Computación",
-      detail: "Recorre la certificación AWS Solutions Architect Associate, el paper publicado en ACM ITiCSE 2024 y los grados de la Universidad de Chile.",
+      body: "★ Magíster Cs. Computación\n★ Ing. Civil en Computación\n────────────────────\n★ AWS Solutions Architect\n★ Paper ACM ITiCSE 2024",
+      detail: "Recorre los grados de la Universidad de Chile, la certificación AWS Solutions Architect Associate y el paper publicado en ACM ITiCSE 2024.",
     },
     en: {
       title: "Certificates", sub: "VERIFIED CREDENTIALS",
-      body: "★ AWS Solutions Architect\n★ ACM ITiCSE 2024 Paper\n★ Master's in Computer Science\n★ Computer Science Engineer",
-      detail: "Browse my AWS Solutions Architect Associate certification, ACM ITiCSE 2024 publication, and University of Chile degrees.",
+      body: "★ Master's in Computer Science\n★ Computer Science Engineer\n────────────────────\n★ AWS Solutions Architect\n★ ACM ITiCSE 2024 Paper",
+      detail: "Browse my University of Chile degrees, AWS Solutions Architect Associate certification, and ACM ITiCSE 2024 publication.",
     },
   },
   {

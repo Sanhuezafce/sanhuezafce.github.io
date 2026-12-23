@@ -445,7 +445,7 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
     "help", "neofetch", "whoami", "ls", "cat thesis.bib", "parsons",
     "plot sin(x*3 - t*2) * cos(x*0.7)", "shader lissajous", "shader matrix", "shader plasma",
     "play frust", "holo 0", "holo off", "mountains left",
-    "copy linkedin", "copy source", "copy email", "open github", "open linkedin", "clear", "exit",
+    "copy linkedin", "copy source", "copy frust", "copy email", "open frust", "open github", "open linkedin", "clear", "exit",
   ];
 
   function runCliCommand(raw) {
@@ -549,6 +549,7 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
         linkedin: "https://www.linkedin.com/in/sanhuezafce",
         source: "https://github.com/Sanhuezafce/sanhuezafce.github.io",
         github: "https://github.com/Sanhuezafce/sanhuezafce.github.io",
+        frust: "https://www.frust.co",
         email,
       };
       const val = map[targetKey];
@@ -573,10 +574,11 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
           fallbackSelect();
         }
       } else {
-        pushCli("Usage: copy linkedin | copy source | copy email", "#ffe680");
+        pushCli("Usage: copy linkedin | copy source | copy frust | copy email", "#ffe680");
       }
     } else if (head === "open") {
       const map = {
+        frust: "https://www.frust.co",
         github: "https://github.com/sanhuezafce",
         linkedin: "https://www.linkedin.com/in/sanhuezafce",
         credly: "https://www.credly.com/badges/25c1858d-81ee-4d40-a3f1-2b8d7f3e47f8/linked_in?t=syosmu",
