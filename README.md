@@ -88,7 +88,7 @@ npm run perf
 | `src/remote-host.js`, `src/remote.js` | Zero-backend QR-paired WebRTC phone remote (touchpad, gyroscope, teletext holo keys, DJ synth) |
 | `src/cards.js`, `src/traces.js`, `src/ascii-portrait.js` | Matte data-chip cartridges, randomized circuit traces, and ASCII portrait data |
 | `tests/smoke.mjs`, `tests/perf.mjs` | Automated Playwright smoke suite and seeded deterministic performance benchmark |
-| `docs/` | Roadmap (`PLAN.md`), development notes (`HISTORY.md`), and Markdown CV reference (`cv.md`) |
+| `docs/` | Fork-to-template agent guide (`AGENTIC_TEMPLATE.md`), roadmap (`PLAN.md`), dev notes (`HISTORY.md`), and CV reference (`cv.md`) |
 
 ## Contact & Links
 
