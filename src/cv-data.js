@@ -216,6 +216,9 @@ export const GALLERY_ITEMS = [
   { es: "Parsons 3D · Bloques de código indentados + distractor", en: "3D Parsons Stack · Indented code blocks + distractor" },
   { es: "Superficie FinOps · Curva de optimización de costos Cloud / AWS", en: "FinOps Surface · Cloud & AWS cost-optimization curve" },
   { es: "Sello Dimir {U/B} · Moneda flotante de maná Azul/Negro (Magic: The Gathering)", en: "Dimir Signet {U/B} · Floating Blue/Black mana coin (Magic: The Gathering)" },
+  { es: "Dado d20 · Icosaedro low-poly de juegos de mesa y estrategia", en: "Tabletop d20 · Low-poly icosahedron die for tabletop strategy" },
+  { es: "Guitarra Synth · Silueta eléctrica low-poly y onda sonora", en: "Synth Guitar · Low-poly electric guitar & soundwave halo" },
+  { es: "Casete VHS · Cinta retro de cine de terror con carretes animados", en: "Horror VHS · Retro 80s horror cassette with spinning reels" },
 ];
 
 export const DIORAMA_MATH_STOPS = [

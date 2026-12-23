@@ -244,8 +244,8 @@ scene.add(backstageWall);
 decor.push(backstageWall);
 decorById.backstage = backstageWall;
 const VIEW_BACKSTAGE = {
-  pos: new THREE.Vector3(0.05, -4.65, 9.2),
-  look: new THREE.Vector3(0.05, -5.0, -0.8),
+  pos: new THREE.Vector3(0, -4.95, 7.8),
+  look: new THREE.Vector3(0, -5.05, -0.6),
 };
 function syncResponsiveCamera() {
   const aspect = innerWidth / innerHeight;
@@ -266,8 +266,8 @@ function syncResponsiveCamera() {
   const bookDist = Math.max(leftD.bookDist, 2.35 / safeHalfTanX);
   const bookElev = 0.92 * (bookDist / leftD.bookDist);
   VIEW_BOOK.pos.copy(VIEW_BOOK.look).addScaledVector(n, bookDist).add(new THREE.Vector3(0, bookElev, 0));
-  const backDist = Math.max(9.9, 6.2 / safeHalfTanX);
-  VIEW_BACKSTAGE.pos.set(0.05, -4.65, -0.8 + backDist);
+  const backDist = Math.max(8.4, 5.6 / safeHalfTanX);
+  VIEW_BACKSTAGE.pos.set(0, -4.95, -0.6 + backDist);
 }
 syncResponsiveCamera();
 const OVERVIEW_LOOK = new THREE.Vector3(0, 4.5, -14);
@@ -768,8 +768,15 @@ function syncActionBar() {
   if (target === "backstage") {
     const bs = backstageWall.userData;
     const meta = bs.getMeta ? bs.getMeta(lang) : { caption: "", links: [] };
-    const actions = bs.index === 2
-      ? [{ label: lang === "es" ? "🧊 Ver Sello Dimir 3D" : "🧊 View 3D Dimir Signet", onClick: () => jumpToGalleryModel(5) }]
+    const hobbyGalleryMap = {
+      0: { idx: 6, es: "🧊 Ver d20 en 3D", en: "🧊 View 3D d20" },
+      1: { idx: 7, es: "🧊 Ver Guitarra 3D", en: "🧊 View 3D Guitar" },
+      2: { idx: 5, es: "🧊 Ver Sello Dimir 3D", en: "🧊 View 3D Dimir Signet" },
+      3: { idx: 8, es: "🧊 Ver VHS en 3D", en: "🧊 View 3D VHS" },
+    };
+    const linkSpec = hobbyGalleryMap[bs.index];
+    const actions = linkSpec
+      ? [{ label: lang === "es" ? linkSpec.es : linkSpec.en, onClick: () => jumpToGalleryModel(linkSpec.idx) }]
       : [];
     renderActionDock({ showCycle: true, counter: `${bs.index + 1} / ${bs.count}`, caption: meta.caption, links: meta.links, actions });
     return;
@@ -807,6 +814,9 @@ function syncActionBar() {
         ],
         4: [{ label: lang === "es" ? "📺 Ver en TV (FinOps)" : "📺 View on TV (FinOps)", onClick: () => jumpToTVSlide(0) }],
         5: [{ label: lang === "es" ? "🎭 Detrás del Telón (Dimir)" : "🎭 Behind the Curtain (Dimir)", onClick: () => jumpToBackstage(2) }],
+        6: [{ label: lang === "es" ? "🎭 Detrás del Telón (Juegos de Mesa)" : "🎭 Behind the Curtain (Tabletop)", onClick: () => jumpToBackstage(0) }],
+        7: [{ label: lang === "es" ? "🎭 Detrás del Telón (Música)" : "🎭 Behind the Curtain (Music)", onClick: () => jumpToBackstage(1) }],
+        8: [{ label: lang === "es" ? "🎭 Detrás del Telón (Terror)" : "🎭 Behind the Curtain (Horror)", onClick: () => jumpToBackstage(3) }],
       };
       renderActionDock({
         showCycle: true,
@@ -1567,7 +1577,6 @@ function tick() {
   if (view !== prevView) {
     if (view === VIEW_BACKSTAGE || prevView === VIEW_BACKSTAGE) {
       startBackstageDive(camPos, camLook, view, now);
-      if (view === VIEW_BACKSTAGE) backstageWall.userData.triggerDrop?.();
     } else {
       backstageDive = null;
     }

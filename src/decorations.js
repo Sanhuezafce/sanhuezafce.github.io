@@ -2,7 +2,7 @@
 // Left station: open 3D Synthwave hardcover book (non-programming/academia) + redesigned floating diplomas hovering above it.
 // Right station: rotating neon-wireframe 3D gallery pedestal.
 import * as THREE from "three";
-import { GALLERY_MODEL_FACTORIES, HOBBY_MODEL_FACTORIES } from "./models.js";
+import { GALLERY_MODEL_FACTORIES } from "./models.js";
 import { addNeonEdges } from "./synthwave.js";
 import { FELIPE_ASCII } from "./ascii-portrait.js";
 
@@ -841,9 +841,9 @@ function backstageCardTexture(item, curLang, idx, total, photoEntry) {
 
   // ---- RIGHT: Pinned Cream-Paper Editorial Card (book-grade readability) ----
   g.save();
-  g.translate(1455, 625);
-  g.rotate(0.014);
-  const nw = 960, nh = 840;
+  g.translate(1425, 625);
+  g.rotate(0.012);
+  const nw = 1040, nh = 890;
   g.fillStyle = "rgba(0, 0, 0, 0.48)";
   g.fillRect(-nw / 2 + 14, -nh / 2 + 20, nw, nh);
   g.fillStyle = "#f4ead7";
@@ -860,47 +860,47 @@ function backstageCardTexture(item, curLang, idx, total, photoEntry) {
   g.fillRect(-75, -18, 150, 36);
   g.restore();
 
-  const lx = -nw / 2 + 64, lw = nw - 128;
-  let y = -nh / 2 + 56;
+  const lx = -nw / 2 + 56, lw = nw - 112;
+  let y = -nh / 2 + 52;
   g.fillStyle = "#7c2d42";
-  g.font = "bold 22px Menlo, Consolas, monospace";
+  g.font = "bold 24px Menlo, Consolas, monospace";
   g.fillText(loc.kicker, lx, y);
 
   y += 42;
   g.fillStyle = "#191311";
-  g.font = "bold 56px Georgia, serif";
+  g.font = "bold 64px Georgia, serif";
   g.fillText(loc.title, lx, y, lw);
 
-  y += 72;
+  y += 80;
   g.fillStyle = "#5f493e";
-  g.font = "italic 28px Georgia, serif";
+  g.font = "italic 32px Georgia, serif";
   g.fillText(loc.sub, lx, y, lw);
 
-  y += 50;
+  y += 54;
   g.strokeStyle = "rgba(124, 45, 66, 0.35)";
   g.lineWidth = 2;
   g.beginPath(); g.moveTo(lx, y); g.lineTo(lx + lw, y); g.stroke();
-  y += 34;
+  y += 32;
 
-  // Scannable burgundy-bordered bullet cards
-  g.font = "30px Georgia, serif";
-  const lh = 42;
+  // Scannable burgundy-bordered bullet cards (large, crisp reading scale)
+  g.font = "35px Georgia, serif";
+  const lh = 48;
   for (const b of loc.bullets || []) {
-    const lines = wrapLines(g, b, lw - 38);
-    const bh = lines.length * lh + 26;
+    const lines = wrapLines(g, b, lw - 42);
+    const bh = lines.length * lh + 28;
     g.fillStyle = "rgba(124, 45, 66, 0.07)";
     g.fillRect(lx, y, lw, bh);
     g.fillStyle = "#7c2d42";
-    g.fillRect(lx, y, 7, bh);
+    g.fillRect(lx, y, 8, bh);
     g.fillStyle = "#1f1815";
-    lines.forEach((line, li) => g.fillText(line, lx + 24, y + 14 + li * lh));
+    lines.forEach((line, li) => g.fillText(line, lx + 26, y + 14 + li * lh));
     y += bh + 20;
   }
 
   // Footer tag
   g.fillStyle = "#756054";
-  g.font = "bold 20px Menlo, Consolas, monospace";
-  g.fillText(loc.tag || "OFF THE CLOCK", lx, nh / 2 - 58);
+  g.font = "bold 22px Menlo, Consolas, monospace";
+  g.fillText(loc.tag || "OFF THE CLOCK", lx, nh / 2 - 52);
   g.restore();
 
   const tex = new THREE.CanvasTexture(cv);
@@ -982,70 +982,70 @@ function underMatCodeTexture() {
 export function createBackstageWall(items, initialLang = "es") {
   let lang = initialLang;
   const group = new THREE.Group();
-  const W = 8.9, H = 5.1;
+  const W = 10.6, H = 6.1;
 
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x4b3830, roughness: 0.42, metalness: 0.52 });
   const benchMat = new THREE.MeshStandardMaterial({ color: 0x22181d, roughness: 0.68, metalness: 0.18 });
   const brassMat = new THREE.MeshStandardMaterial({ color: 0xc9964c, roughness: 0.32, metalness: 0.78 });
 
-  // 1. Warm maker's studio pegboard backdrop (eliminates empty dark void)
+  // 1. Warm maker's studio pegboard backdrop
   const wallBg = new THREE.Mesh(
-    new THREE.PlaneGeometry(16.8, 8.6),
+    new THREE.PlaneGeometry(17.2, 9.2),
     new THREE.MeshBasicMaterial({ map: studioPegboardTexture() })
   );
-  wallBg.position.set(0.15, -0.1, -1.55);
+  wallBg.position.set(0, -0.1, -1.55);
   group.add(wallBg);
 
-  // 2. Underside of the neon playmat overhead with etched circuit & code lines (angled slightly so code buses gleam in frame)
+  // 2. Underside of the neon playmat overhead with etched circuit & code lines
   const codeCanopy = new THREE.Mesh(
-    new THREE.PlaneGeometry(16.8, 5.2),
+    new THREE.PlaneGeometry(17.2, 5.2),
     new THREE.MeshBasicMaterial({ map: underMatCodeTexture() })
   );
   codeCanopy.rotation.x = Math.PI * 0.34;
-  codeCanopy.position.set(0.15, 3.85, 0.25);
+  codeCanopy.position.set(0, 4.35, 0.25);
   group.add(codeCanopy);
 
   // Animated glowing data-pulse strips running along the underside code bus
   const pulseMat = new THREE.MeshBasicMaterial({ color: 0x29e5ff });
   const pulseStripA = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.045, 0.09), pulseMat);
-  pulseStripA.position.set(0, 3.25, -0.55);
+  pulseStripA.position.set(0, 3.75, -0.55);
   const pulseStripB = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.045, 0.09), new THREE.MeshBasicMaterial({ color: 0xf5b962 }));
-  pulseStripB.position.set(0, 3.55, -0.15);
+  pulseStripB.position.set(0, 4.05, -0.15);
   group.add(pulseStripA, pulseStripB);
 
   // 3. Solid maker's workbench tabletop + brushed brass edge rail
-  const desk = new THREE.Mesh(new THREE.BoxGeometry(16.4, 0.32, 5.4), benchMat);
-  desk.position.set(0.15, -2.78, 0.8);
+  const desk = new THREE.Mesh(new THREE.BoxGeometry(16.8, 0.32, 5.4), benchMat);
+  desk.position.set(0, -3.28, 0.8);
   group.add(desk);
-  const deskTrim = new THREE.Mesh(new THREE.BoxGeometry(16.44, 0.06, 0.08), brassMat);
-  deskTrim.position.set(0.15, -2.62, 3.5);
+  const deskTrim = new THREE.Mesh(new THREE.BoxGeometry(16.84, 0.06, 0.08), brassMat);
+  deskTrim.position.set(0, -3.12, 3.5);
   group.add(deskTrim);
 
-  // 4. Left 75% Hero: Large framed photo-editorial Hobbies board + tungsten picture lamp
+  // 4. Full-focus centered photo-editorial Hobbies board + tungsten picture lamp
   const boardGroup = new THREE.Group();
-  boardGroup.position.set(-1.35, -0.02, -0.82);
-  const back = new THREE.Mesh(new THREE.BoxGeometry(W + 0.32, H + 0.32, 0.22), frameMat);
+  boardGroup.position.set(0, -0.05, -0.6);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(W + 0.34, H + 0.34, 0.22), frameMat);
   back.position.z = -0.13;
   boardGroup.add(back);
 
-  const lampBar = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.09, 0.15), frameMat);
-  lampBar.position.set(0, H / 2 + 0.28, 0.44);
+  const lampBar = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.1, 0.16), frameMat);
+  lampBar.position.set(0, H / 2 + 0.3, 0.46);
   boardGroup.add(lampBar);
   const lampBulb = new THREE.Mesh(
-    new THREE.BoxGeometry(3.5, 0.04, 0.07),
+    new THREE.BoxGeometry(4.0, 0.045, 0.075),
     new THREE.MeshBasicMaterial({ color: 0xffd796 })
   );
-  lampBulb.position.set(0, H / 2 + 0.22, 0.44);
+  lampBulb.position.set(0, H / 2 + 0.24, 0.46);
   boardGroup.add(lampBulb);
-  [-1.4, 1.4].forEach((sx) => {
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.055, 0.48), frameMat);
-    arm.position.set(sx, H / 2 + 0.28, 0.2);
+  [-1.6, 1.6].forEach((sx) => {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.5), frameMat);
+    arm.position.set(sx, H / 2 + 0.3, 0.2);
     boardGroup.add(arm);
   });
 
   // Soft local tungsten fill light (no shadow map — zero extra shadow pass)
   const warmLight = new THREE.PointLight(0xffc278, 2.2, 18, 1.5);
-  warmLight.position.set(0.6, 2.2, 3.2);
+  warmLight.position.set(0, 2.4, 3.4);
   group.add(warmLight);
 
   let textures = null;
@@ -1068,81 +1068,17 @@ export function createBackstageWall(items, initialLang = "es") {
   boardGroup.add(screen);
   group.add(boardGroup);
 
-  // 5. Right 25% Accent: Ceiling elevator hatch + compact brass pedestal + dropping 3D hobby figures
-  const figStage = new THREE.Group();
-  figStage.position.set(4.65, -2.62, 0.2);
-
-  // Ceiling hatch opening directly above pedestal (figure drops down through this hole from the tabletop)
-  const hatchWell = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.98, 1.06, 0.28, 28),
-    new THREE.MeshStandardMaterial({ color: 0x0b0812, roughness: 0.7, metalness: 0.35 })
-  );
-  hatchWell.position.y = 5.65;
-  figStage.add(hatchWell);
-  const hatchRimMat = new THREE.MeshBasicMaterial({ color: 0xf5b962 });
-  const hatchRim = new THREE.Mesh(new THREE.TorusGeometry(1.02, 0.048, 10, 32), hatchRimMat);
-  hatchRim.rotation.x = Math.PI / 2;
-  hatchRim.position.y = 5.52;
-  figStage.add(hatchRim);
-
-  // Soft downward elevator light beam that pulses bright while the 3D figure descends from the hatch
-  const beamMat = new THREE.MeshBasicMaterial({
-    color: 0xf5b962,
-    transparent: true,
-    opacity: 0.06,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  });
-  const dropBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.78, 5.2, 24, 1, true), beamMat);
-  dropBeam.position.y = 2.9;
-  figStage.add(dropBeam);
-
-  const pedBase = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 1.08, 0.24, 24), frameMat);
-  pedBase.position.y = 0.12;
-  figStage.add(pedBase);
-  const pedRingMat = new THREE.MeshBasicMaterial({ color: 0xf5b962 });
-  const pedRing = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.028, 10, 32), pedRingMat);
-  pedRing.rotation.x = Math.PI / 2;
-  pedRing.position.y = 0.24;
-  figStage.add(pedRing);
-
-  const figHolder = new THREE.Group();
-  figHolder.position.y = 1.48;
-  figStage.add(figHolder);
-  const hobbyMeshes = items.map((it, idx) => {
-    const factory = HOBBY_MODEL_FACTORIES[idx % HOBBY_MODEL_FACTORIES.length];
-    const m = factory();
-    m.scale.setScalar(0.9);
-    m.visible = idx === 0;
-    figHolder.add(m);
-    return m;
-  });
-  group.add(figStage);
-
   let swapT0 = -10;
-  let dropT0 = -10;
   const api = {
     index: 0,
     count: items.length,
-    triggerDrop() {
-      dropT0 = performance.now() / 1000;
-    },
     goto(i) {
       const next = ((i % items.length) + items.length) % items.length;
       if (next === api.index) return;
       api.index = next;
       screenMat.map = textures[next];
       screenMat.needsUpdate = true;
-      hobbyMeshes.forEach((m, idx) => { m.visible = idx === next; });
-      const hex = parseInt((items[next]?.accent || "#f5b962").replace("#", ""), 16);
-      if (!Number.isNaN(hex)) {
-        pedRingMat.color.setHex(hex);
-        hatchRimMat.color.setHex(hex);
-        beamMat.color.setHex(hex);
-      }
       swapT0 = performance.now() / 1000;
-      dropT0 = swapT0;
     },
     cycle(dir) {
       api.goto(api.index + dir);
@@ -1167,19 +1103,6 @@ export function createBackstageWall(items, initialLang = "es") {
       const k = Math.min((t - swapT0) / 0.32, 1);
       const ease = 1 - Math.pow(1 - k, 3);
       screen.scale.set(0.985 + 0.015 * ease, 0.985 + 0.015 * ease, 1);
-
-      // Animate 3D hobby figure descending through the ceiling hatch onto the pedestal
-      const d = Math.min(Math.max((t - dropT0) / 0.95, 0), 1);
-      const dropEase = 1 - Math.pow(1 - d, 3);
-      const hoverY = 1.48 + Math.sin(t * 1.9) * 0.07;
-      figHolder.position.y = d < 1 ? 5.65 + (hoverY - 5.65) * dropEase : hoverY;
-      beamMat.opacity = d < 1 ? 0.06 + Math.sin(d * Math.PI) * 0.22 : 0.05;
-
-      const activeFig = hobbyMeshes[api.index];
-      if (activeFig) {
-        if (activeFig.userData.animate) activeFig.userData.animate(t);
-        else activeFig.rotation.y = t * 0.55;
-      }
       // Slide glowing code data-pulses along underside canopy
       pulseStripA.position.x = -6.5 + ((t * 3.4) % 13.0);
       pulseStripB.position.x = 6.5 - ((t * 2.7) % 13.0);

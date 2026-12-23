@@ -918,11 +918,7 @@ export const GALLERY_MODEL_FACTORIES = [
   makeParsonsStack,
   makeFinOpsSurface,
   makeDimirCoin,
-];
-
-export const HOBBY_MODEL_FACTORIES = [
   makeTabletopD20,
   makeMusicGuitar,
-  makeDimirCoin,
   makeHorrorVHS,
 ];
