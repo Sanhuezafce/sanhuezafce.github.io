@@ -19,9 +19,16 @@
     }
 
     #ui {
-      position: fixed; top: 56px; left: 16px; right: 16px;
-      display: flex; align-items: center; justify-content: center;
+      position: fixed; top: auto; bottom: 18px; left: auto; right: 20px;
+      display: flex; align-items: center; justify-content: flex-end;
       pointer-events: none; z-index: 10;
+    }
+    #ui.in-focus {
+      top: 14px; bottom: auto; left: 16px; right: 16px;
+      justify-content: center;
+    }
+    @media (max-width: 1180px) {
+      #ui.in-focus { top: 66px; }
     }
     #hint {
       margin: 0; padding: 6px 14px; border-radius: 999px;
@@ -320,7 +327,7 @@
       #formula-plaque .plaque-math { font-size: 1.2rem; }
       #top-controls { top: 10px; right: 10px; left: 10px; justify-content: flex-end; gap: 5px; }
       #math-chip { top: 48px; left: 10px; width: calc(100vw - 20px); }
-      #ui { justify-content: center; top: 86px; left: 10px; right: 10px; }
+      #ui, #ui.in-focus { justify-content: center; top: 86px; bottom: auto; left: 10px; right: 10px; }
       #hint { font-size: .74rem; padding: 5px 12px; max-width: calc(100vw - 24px); text-align: center; }
       #remote-toggle { display: none; }
       #bgm-toggle, #menu-toggle { padding: 6px 10px; font-size: .72rem; }
