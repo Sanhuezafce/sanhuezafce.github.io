@@ -46,7 +46,9 @@
       color: #00e5ff; font-family: Menlo, Consolas, monospace;
       font-size: .7rem; line-height: 1.25; text-align: left;
       cursor: pointer; transition: border-color .15s, box-shadow .15s;
-      max-width: 340px;
+      width: min(370px, calc(100vw - 290px));
+      box-sizing: border-box;
+      overflow: hidden;
     }
     #math-chip:hover {
       border-color: #ff3fd8;
@@ -59,13 +61,16 @@
       box-shadow: 0 0 22px rgba(255, 230, 128, 0.55);
     }
     #math-chip .math-head {
-      display: flex; align-items: center; gap: 6px; width: 100%;
+      display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0;
       color: #ff55dc; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
       font-size: .62rem; white-space: nowrap;
     }
+    #math-chip .math-meta {
+      flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
     #math-chip .math-cta {
-      margin-left: auto;
-      padding: 1px 6px; border-radius: 999px;
+      flex-shrink: 0;
+      padding: 1px 7px; border-radius: 999px;
       background: rgba(0, 229, 255, 0.16);
       border: 1px solid rgba(0, 229, 255, 0.52);
       color: #8ef6ff; font-size: .58rem; font-weight: 700;
@@ -82,8 +87,46 @@
     }
 
     #top-controls {
-      position: fixed; top: 14px; right: 14px; z-index: 20;
+      position: fixed; top: 14px; right: 14px; z-index: 25;
       display: inline-flex; align-items: center; gap: 6px;
+    }
+    #menu-toggle {
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: 999px;
+      border: 1px solid rgba(158, 246, 255, 0.55);
+      background: rgba(11, 4, 30, 0.82);
+      backdrop-filter: blur(8px);
+      color: #c8f6ff; padding: 7px 12px;
+      font-family: inherit; font-size: .78rem; font-weight: 700;
+      letter-spacing: .05em; cursor: pointer;
+      transition: background .15s, color .15s, border-color .15s, box-shadow .15s;
+    }
+    #menu-toggle:hover, #menu-toggle[aria-expanded="true"] {
+      color: #ffe680; border-color: #ff3fd8;
+      box-shadow: 0 0 14px rgba(255, 63, 216, 0.35);
+    }
+    #top-menu {
+      position: fixed; top: 56px; right: 14px; z-index: 28;
+      display: flex; flex-direction: column; gap: 7px;
+      min-width: 196px; padding: 10px;
+      border-radius: 14px;
+      background: rgba(10, 8, 26, 0.94);
+      border: 1px solid rgba(91, 228, 250, 0.45);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72), 0 0 20px rgba(0, 229, 255, 0.16);
+      backdrop-filter: blur(12px);
+    }
+    #top-menu[hidden] { display: none; }
+    #top-menu .menu-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding-bottom: 6px; border-bottom: 1px solid rgba(158, 246, 255, 0.14);
+    }
+    #top-menu .menu-label {
+      font: 700 .66rem/1 Menlo, Consolas, monospace;
+      color: #8bbad0; letter-spacing: .08em; text-transform: uppercase;
+    }
+    #top-menu > button, #top-menu > a {
+      width: 100%; justify-content: flex-start; box-sizing: border-box;
+      text-align: left; padding: 8px 12px;
     }
     #bgm-toggle {
       display: inline-flex; align-items: center; gap: 5px;
@@ -269,22 +312,21 @@
 
     @media (max-width: 900px) {
       #math-chip .math-eq { display: none; }
-      #math-chip { top: 10px; left: 10px; bottom: auto; padding: 5px 9px; max-width: calc(100vw - 172px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #math-chip { top: 10px; left: 10px; bottom: auto; padding: 5px 9px; width: min(300px, calc(100vw - 240px)); }
       #ui { top: 52px; }
     }
     @media (max-width: 600px) {
       #formula-plaque { top: 122px; left: 12px; right: 12px; padding: 10px 14px; }
       #formula-plaque .plaque-math { font-size: 1.2rem; }
-      #top-controls { top: 10px; right: 10px; left: 10px; justify-content: flex-end; gap: 4px; }
-      #math-chip { top: 48px; left: 10px; max-width: calc(100vw - 20px); }
+      #top-controls { top: 10px; right: 10px; left: 10px; justify-content: flex-end; gap: 5px; }
+      #math-chip { top: 48px; left: 10px; width: calc(100vw - 20px); }
       #ui { justify-content: center; top: 86px; left: 10px; right: 10px; }
       #hint { font-size: .74rem; padding: 5px 12px; max-width: calc(100vw - 24px); text-align: center; }
-      #remote-toggle, #tracks-toggle { display: none; }
-      #lang-toggle button, #bgm-toggle, #guide-toggle, #repo-link { padding: 5px 8px; font-size: .7rem; }
+      #remote-toggle { display: none; }
+      #bgm-toggle, #menu-toggle { padding: 6px 10px; font-size: .72rem; }
       #action-bar { bottom: 14px; gap: 8px; }
       .neon-btn { padding: 7px 12px; font-size: .78rem; min-height: 36px; }
       .neon-btn.icon { width: 40px; }
-      #cli-toggle { display: none; }
     }
 
     /* Interactive TV Apps: Parsons Problem (#15) & CRT CLI Sandbox (#14) */
@@ -334,7 +376,8 @@
     @media (max-width: 680px) { .parsons-cols { grid-template-columns: 1fr; flex: 0 0 auto; min-height: 160px; overflow-y: visible; } }
     .parsons-col { background: rgba(5, 13, 20, 0.72); border: 1px solid rgba(91, 228, 250, 0.24); border-radius: 3px; padding: 7px; min-height: 110px; overflow-y: auto; }
     .parsons-tray-head, .parsons-sol-head { font: 700 .66rem/1.2 Menlo, Consolas, monospace; color: #ffe680; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 5px; }
-    .parsons-sol.drag-over { outline: 2px dashed #56e6ae; background: rgba(18, 42, 48, 0.5); }
+    .parsons-sol.drag-over, .parsons-tray.drag-over { outline: 2px dashed #56e6ae; background: rgba(18, 42, 48, 0.5); }
+    .p-block.dragging { opacity: 0.45; cursor: grabbing; }
     .p-block {
       display: flex; align-items: center; justify-content: space-between; gap: 5px;
       background: rgba(14, 28, 40, 0.94); border: 1px solid rgba(91, 228, 250, 0.34);
@@ -510,23 +553,30 @@
 
   <button id="math-chip" type="button" title="Click to switch live GPU terrain equation">
     <span class="math-head">
-      <span id="math-name">f(x,z,t)</span> · <span id="math-t">t=0.0s</span>
+      <span class="math-meta"><span id="math-name">f(x,z,t)</span> · <span id="math-t">t=0.0s</span></span>
       <span class="math-cta" id="math-cta">↻ Cambiar</span>
     </span>
     <span class="math-eq" id="math-eq"></span>
   </button>
 
   <div id="top-controls">
-    <a id="repo-link" href="https://github.com/Sanhuezafce/sanhuezafce.github.io" target="_blank" rel="noopener noreferrer" title="See source code, architecture & README on GitHub">GitHub ↗</a>
-    <button id="guide-toggle" type="button" title="Open interactive tourist guide">? Guía</button>
-    <button id="cli-toggle" type="button" title="Open CRT Terminal Sandbox (shortcut: /)">&gt;_ CLI</button>
     <button id="remote-toggle" type="button" title="Zoom to TV and show phone remote QR code">📱 Remote</button>
     <button id="bgm-toggle" type="button" aria-pressed="true" title="Toggle background music">♫ ON</button>
-    <button id="tracks-toggle" type="button" aria-expanded="false" title="Switch background music track">♪ Tracks</button>
-    <div id="lang-toggle" role="group" aria-label="Language">
-      <button type="button" data-lang="es" aria-pressed="true">ES</button>
-      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    <button id="menu-toggle" type="button" aria-expanded="false" aria-controls="top-menu" title="Options, language, tracks, CLI, guide & GitHub">☰ Menu</button>
+  </div>
+
+  <div id="top-menu" hidden>
+    <div class="menu-row">
+      <span class="menu-label">Lang</span>
+      <div id="lang-toggle" role="group" aria-label="Language">
+        <button type="button" data-lang="es" aria-pressed="true">ES</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
     </div>
+    <button id="tracks-toggle" type="button" aria-expanded="false" title="Switch background music track">♪ Tracks</button>
+    <button id="cli-toggle" type="button" title="Open CRT Terminal Sandbox (shortcut: /)">&gt;_ CLI</button>
+    <button id="guide-toggle" type="button" title="Open interactive tourist guide">? Guía</button>
+    <a id="repo-link" href="https://github.com/Sanhuezafce/sanhuezafce.github.io" target="_blank" rel="noopener noreferrer" title="See source code, architecture & README on GitHub">GitHub ↗</a>
   </div>
 
   <div id="music-drawer" hidden>

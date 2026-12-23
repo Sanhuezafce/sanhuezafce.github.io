@@ -750,13 +750,6 @@ function syncActionBar() {
     captionEl.hidden = false;
     const links = (slide.links || []).map((l) => ({ url: l.url, label: l.label[lang] || l.label.es }));
     renderLinks(links);
-    const cBtn = document.createElement("button");
-    cBtn.type = "button";
-    cBtn.className = "neon-btn";
-    cBtn.textContent = ">_ CLI";
-    cBtn.addEventListener("click", () => tvApps.openCli());
-    linksEl.appendChild(cBtn);
-    linksEl.hidden = false;
     actionBar.hidden = false;
     syncFormulaPlaque();
   }
@@ -1014,6 +1007,7 @@ function activateTVControl(ctrl) {
   } else if (ctrl.action === "figure") {
     tv.setHolo(ctrl.index);
   } else if (ctrl.action === "reset") {
+    back();
     tv.triggerCRTReset(performance.now() / 1000);
   }
   remoteHost?.broadcast();
@@ -1027,7 +1021,7 @@ let orbitDrag = null;
 
 function aboveLine(e) { return e.clientY < innerHeight * PLAY_LINE; }
 function isUIEvent(e) {
-  return Boolean(e.target && e.target.closest && e.target.closest("#action-bar, #top-controls, #math-chip, #formula-plaque, #remote-modal, #parsons-overlay, #cli-overlay, #music-drawer, #tour-overlay"));
+  return Boolean(e.target && e.target.closest && e.target.closest("#action-bar, #top-controls, #top-menu, #math-chip, #formula-plaque, #remote-modal, #parsons-overlay, #cli-overlay, #music-drawer, #tour-overlay"));
 }
 
 addEventListener("pointerdown", (e) => {
@@ -1342,6 +1336,29 @@ tvApps = createTVApps({
 });
 
 const cliToggleBtn = document.getElementById("cli-toggle");
+const menuToggleBtn = document.getElementById("menu-toggle");
+const topMenu = document.getElementById("top-menu");
+function setTopMenuOpen(open) {
+  if (!topMenu || !menuToggleBtn) return;
+  topMenu.hidden = !open;
+  menuToggleBtn.setAttribute("aria-expanded", String(open));
+}
+if (menuToggleBtn && topMenu) {
+  menuToggleBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setTopMenuOpen(topMenu.hidden);
+  });
+  topMenu.addEventListener("click", (e) => {
+    if (e.target.closest("#tracks-toggle, #cli-toggle, #guide-toggle, #repo-link")) {
+      setTopMenuOpen(false);
+    }
+  });
+  addEventListener("pointerdown", (e) => {
+    if (!topMenu.hidden && !topMenu.contains(e.target) && !menuToggleBtn.contains(e.target)) {
+      setTopMenuOpen(false);
+    }
+  });
+}
 if (cliToggleBtn) {
   cliToggleBtn.addEventListener("click", () => {
     if (tvApps.getMode() === "cli") tvApps.closeAll();

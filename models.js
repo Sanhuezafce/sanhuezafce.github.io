@@ -572,99 +572,144 @@ function makeDimirCoin() {
   return g;
 }
 
-// 6. Lightweight low-poly Mini Diorama (meta replica of this very portfolio desk, zero recursion)
+// 6. Dynamic low-poly Synthwave Planetoid (faceted globe with portfolio landmarks wrapped around the sphere)
 function makeMiniDiorama() {
   const g = new THREE.Group();
+  const R = 0.48;
 
-  // Mini playmat slab with magenta neon border
-  const matSlab = new THREE.Mesh(
-    new THREE.BoxGeometry(1.5, 0.07, 1.25),
-    new THREE.MeshStandardMaterial({ color: 0x100528, roughness: 0.6, metalness: 0.2 })
+  // Faceted midnight-indigo planetoid core + subtle cyan wireframe facets
+  const planetMat = new THREE.MeshStandardMaterial({
+    color: 0x100826,
+    roughness: 0.65,
+    metalness: 0.25,
+    flatShading: true,
+  });
+  const planet = new THREE.Mesh(new THREE.IcosahedronGeometry(R, 1), planetMat);
+  addNeonEdges(planet, 0x3be8ff, 0.42);
+  g.add(planet);
+
+  // Tilted magenta-cyan orbital grid ring framing the planetoid
+  const orbitRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.82, 0.012, 8, 44),
+    new THREE.MeshBasicMaterial({ color: 0xff3fd8 })
   );
-  addNeonEdges(matSlab, 0xff3fd8, 0.95);
-  matSlab.position.y = -0.34;
-  g.add(matSlab);
+  orbitRing.rotation.set(Math.PI * 0.43, 0.18, -0.22);
+  g.add(orbitRing);
 
-  // Mini CRT TV body at back center + fake nested screen inside
+  const upAxis = new THREE.Vector3(0, 1, 0);
+  const placeOnGlobe = (obj, latDeg, lonDeg, radialOffset = 0, yaw = 0) => {
+    const lat = (latDeg * Math.PI) / 180;
+    const lon = (lonDeg * Math.PI) / 180;
+    const dir = new THREE.Vector3(
+      Math.cos(lat) * Math.sin(lon),
+      Math.sin(lat),
+      Math.cos(lat) * Math.cos(lon)
+    ).normalize();
+    obj.position.copy(dir).multiplyScalar(R + radialOffset);
+    obj.quaternion.setFromUnitVectors(upAxis, dir);
+    if (yaw) obj.rotateY(yaw);
+    g.add(obj);
+    return obj;
+  };
+
+  // Hero mini CRT broadcast monitor perched near the top-front crown
+  const tvUnit = new THREE.Group();
   const tvBody = new THREE.Mesh(
-    new THREE.BoxGeometry(0.56, 0.42, 0.34),
-    new THREE.MeshStandardMaterial({ color: 0x1d222c, roughness: 0.55, metalness: 0.35 })
+    new THREE.BoxGeometry(0.36, 0.26, 0.22),
+    new THREE.MeshStandardMaterial({ color: 0x1d2534, roughness: 0.5, metalness: 0.38 })
   );
-  addNeonEdges(tvBody, 0x00e5ff, 0.8);
-  tvBody.position.set(0, -0.09, -0.34);
-  g.add(tvBody);
-
+  addNeonEdges(tvBody, 0x5fe0f5, 0.85);
+  tvBody.position.y = 0.13;
+  tvUnit.add(tvBody);
+  // Twin tiny speaker ears
+  for (const sx of [-0.21, 0.21]) {
+    const ear = new THREE.Mesh(
+      new THREE.BoxGeometry(0.06, 0.20, 0.16),
+      new THREE.MeshStandardMaterial({ color: 0x141a26, roughness: 0.6 })
+    );
+    ear.position.set(sx, 0.13, 0);
+    tvUnit.add(ear);
+  }
   const tvGlass = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.42, 0.28),
-    new THREE.MeshBasicMaterial({ color: 0x0c3442 })
+    new THREE.PlaneGeometry(0.28, 0.18),
+    new THREE.MeshBasicMaterial({ color: 0x0b3240 })
   );
-  tvGlass.position.set(0, -0.08, -0.168);
-  g.add(tvGlass);
-
-  // Tiny glowing fake-recursion dot inside the mini TV glass
-  const tinyInner = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.16, 0.10),
+  tvGlass.position.set(0, 0.13, 0.112);
+  tvUnit.add(tvGlass);
+  const tvInner = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.11, 0.07),
     new THREE.MeshBasicMaterial({ color: 0xff55dc })
   );
-  tinyInner.position.set(0, -0.08, -0.165);
-  g.add(tinyInner);
-
-  // Mini synthwave sun behind TV
-  const miniSun = new THREE.Mesh(
-    new THREE.CircleGeometry(0.28, 20),
-    new THREE.MeshBasicMaterial({ color: 0xff7b54, side: THREE.DoubleSide })
-  );
-  miniSun.position.set(0, 0.24, -0.58);
-  g.add(miniSun);
-
-  // Two low-poly mountain pyramids flanking the mini TV
-  const mtnMat = new THREE.MeshStandardMaterial({ color: 0x0b0722, roughness: 0.8, flatShading: true });
-  for (const sx of [-0.52, 0.52]) {
-    const peak = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.38, 4), mtnMat);
-    addNeonEdges(peak, 0x00e5ff, 0.85);
-    peak.position.set(sx, -0.11, -0.44);
-    g.add(peak);
+  tvInner.position.set(0, 0.13, 0.115);
+  tvUnit.add(tvInner);
+  // Tiny bunny-ear antenna
+  const antMat = new THREE.MeshBasicMaterial({ color: 0x5fe0f5 });
+  for (const sx of [-1, 1]) {
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.16, 6), antMat);
+    ant.position.set(sx * 0.05, 0.31, 0);
+    ant.rotation.z = sx * -0.45;
+    tvUnit.add(ant);
   }
+  placeOnGlobe(tvUnit, 64, 0, -0.02, 0);
 
-  // Mini cream open hardcover book on the left
+  // Faceted wireframe mountain peaks jutting radially out around the upper hemisphere
+  const mtnMat = new THREE.MeshStandardMaterial({ color: 0x0b0722, roughness: 0.8, flatShading: true });
+  [
+    [34, -46, 0.16, 0.26],
+    [32, 46, 0.16, 0.26],
+    [22, -126, 0.15, 0.24],
+    [24, 128, 0.15, 0.24],
+    [42, 178, 0.18, 0.28],
+  ].forEach(([lat, lon, rad, h]) => {
+    const peak = new THREE.Mesh(new THREE.ConeGeometry(rad, h, 4), mtnMat);
+    addNeonEdges(peak, 0x00e5ff, 0.85);
+    placeOnGlobe(peak, lat, lon, h * 0.38);
+  });
+
+  // Mini cream-paper hardcover book angled along the western curve
   const miniBook = new THREE.Mesh(
-    new THREE.BoxGeometry(0.32, 0.05, 0.22),
-    new THREE.MeshStandardMaterial({ color: 0xf4ead5, roughness: 0.8 })
+    new THREE.BoxGeometry(0.24, 0.045, 0.17),
+    new THREE.MeshStandardMaterial({ color: 0xf4ead5, roughness: 0.78 })
   );
-  miniBook.position.set(-0.46, -0.26, 0.06);
-  miniBook.rotation.set(0.25, 0.35, 0);
-  g.add(miniBook);
+  addNeonEdges(miniBook, 0x7c2d42, 0.8);
+  placeOnGlobe(miniBook, 12, -56, 0.02, 0.35);
 
-  // Mini gallery pedestal + emerald crystal on the right
+  // Mini gallery pedestal + glowing emerald crystal on the eastern curve
+  const gemUnit = new THREE.Group();
   const miniPed = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.11, 0.14, 0.10, 6),
+    new THREE.CylinderGeometry(0.08, 0.10, 0.07, 6),
     new THREE.MeshStandardMaterial({ color: 0x160a30, flatShading: true })
   );
-  addNeonEdges(miniPed, 0xff3fd8, 0.8);
-  miniPed.position.set(0.48, -0.25, 0.06);
-  g.add(miniPed);
-
+  addNeonEdges(miniPed, 0xff3fd8, 0.85);
+  miniPed.position.y = 0.035;
   const miniGem = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.08, 0),
+    new THREE.OctahedronGeometry(0.065, 0),
     new THREE.MeshBasicMaterial({ color: 0x05ffa1 })
   );
-  miniGem.position.set(0.48, -0.10, 0.06);
-  g.add(miniGem);
+  miniGem.position.y = 0.14;
+  gemUnit.add(miniPed, miniGem);
+  placeOnGlobe(gemUnit, 12, 56, -0.01);
 
-  // 4 tiny fanned matte data chips in front
+  // 4 color-coded matte data chips fanned along the front equator
   const chipCols = [0x00e5ff, 0xffe680, 0xff9e64, 0xff55dc];
   chipCols.forEach((col, i) => {
     const chip = new THREE.Mesh(
-      new THREE.BoxGeometry(0.15, 0.20, 0.025),
+      new THREE.BoxGeometry(0.11, 0.16, 0.022),
       new THREE.MeshStandardMaterial({ color: 0x111520, roughness: 0.5 })
     );
-    addNeonEdges(chip, col, 0.9);
-    chip.position.set(-0.33 + i * 0.22, -0.19, 0.42);
-    chip.rotation.set(-0.22, (1.5 - i) * 0.12, 0);
-    g.add(chip);
+    addNeonEdges(chip, col, 0.92);
+    placeOnGlobe(chip, 14, -27 + i * 18, 0.07, 0);
   });
 
-  g.rotation.x = 0.22;
+  // Orbiting coral-amber synthwave sun floating behind the planetoid crown
+  const miniSun = new THREE.Mesh(
+    new THREE.CircleGeometry(0.24, 24),
+    new THREE.MeshBasicMaterial({ color: 0xff8b5e, side: THREE.DoubleSide })
+  );
+  miniSun.position.set(0, 0.54, -0.52);
+  g.add(miniSun);
+
+  g.rotation.x = 0.18;
   return g;
 }
 

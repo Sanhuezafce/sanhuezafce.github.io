@@ -287,8 +287,11 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
       row.dataset.id = id;
       row.innerHTML = `<code>${b.code}</code><button type="button" class="p-btn" title="Add">+</button>`;
       row.addEventListener("dragstart", (e) => {
+        row.classList.add("dragging");
+        e.dataTransfer.effectAllowed = "move";
         e.dataTransfer.setData("text/plain", JSON.stringify({ from: "tray", id }));
       });
+      row.addEventListener("dragend", () => row.classList.remove("dragging"));
       row.querySelector("button").addEventListener("click", () => {
         tray = tray.filter((x) => x !== id);
         solution.push({ id, indent: 0 });
@@ -321,8 +324,11 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
           <button type="button" class="p-btn p-rm" data-op="rm" title="Remove">×</button>
         </span>`;
       row.addEventListener("dragstart", (e) => {
+        row.classList.add("dragging");
+        e.dataTransfer.effectAllowed = "move";
         e.dataTransfer.setData("text/plain", JSON.stringify({ from: "sol", idx }));
       });
+      row.addEventListener("dragend", () => row.classList.remove("dragging"));
       row.querySelectorAll("button").forEach((btn) => {
         btn.addEventListener("click", () => {
           const op = btn.dataset.op;
@@ -343,22 +349,76 @@ export function createTVApps({ tv, cards, getLang, onFocusTV, onExitTV, onPlayCa
   }
 
   if (parsonsPanel) {
+    const trayZone = parsonsPanel.querySelector(".parsons-tray");
     const solZone = parsonsPanel.querySelector(".parsons-sol");
-    solZone.addEventListener("dragover", (e) => { e.preventDefault(); solZone.classList.add("drag-over"); });
-    solZone.addEventListener("dragleave", () => solZone.classList.remove("drag-over"));
+
+    const computeDropSlot = (clientY) => {
+      const blocks = [...solZone.querySelectorAll(".p-sol-block")];
+      let targetIdx = blocks.length;
+      for (let i = 0; i < blocks.length; i++) {
+        const rect = blocks[i].getBoundingClientRect();
+        if (clientY < rect.top + rect.height * 0.5) { targetIdx = i; break; }
+      }
+      return targetIdx;
+    };
+    const computeDropIndent = (clientX) => {
+      const rect = solZone.getBoundingClientRect();
+      return Math.max(0, Math.min(3, Math.floor((clientX - rect.left - 18) / 26)));
+    };
+
+    solZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      solZone.classList.add("drag-over");
+    });
+    solZone.addEventListener("dragleave", (e) => {
+      if (!solZone.contains(e.relatedTarget)) solZone.classList.remove("drag-over");
+    });
     solZone.addEventListener("drop", (e) => {
       e.preventDefault();
       solZone.classList.remove("drag-over");
       try {
         const data = JSON.parse(e.dataTransfer.getData("text/plain"));
+        const targetIdx = computeDropSlot(e.clientY);
+        const indent = computeDropIndent(e.clientX);
         if (data.from === "tray" && tray.includes(data.id)) {
           tray = tray.filter((x) => x !== data.id);
-          solution.push({ id: data.id, indent: 0 });
+          solution.splice(targetIdx, 0, { id: data.id, indent });
+          parsonsStatus.ok = null;
+          renderParsonsUI();
+        } else if (data.from === "sol" && Number.isInteger(data.idx) && solution[data.idx]) {
+          const [moved] = solution.splice(data.idx, 1);
+          const adjustedIdx = data.idx < targetIdx ? targetIdx - 1 : targetIdx;
+          moved.indent = indent;
+          solution.splice(adjustedIdx, 0, moved);
           parsonsStatus.ok = null;
           renderParsonsUI();
         }
       } catch { /* ignore malformed drag payloads */ }
     });
+
+    trayZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      trayZone.classList.add("drag-over");
+    });
+    trayZone.addEventListener("dragleave", (e) => {
+      if (!trayZone.contains(e.relatedTarget)) trayZone.classList.remove("drag-over");
+    });
+    trayZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      trayZone.classList.remove("drag-over");
+      try {
+        const data = JSON.parse(e.dataTransfer.getData("text/plain"));
+        if (data.from === "sol" && Number.isInteger(data.idx) && solution[data.idx]) {
+          const [removed] = solution.splice(data.idx, 1);
+          tray.push(removed.id);
+          parsonsStatus.ok = null;
+          renderParsonsUI();
+        }
+      } catch { /* ignore malformed drag payloads */ }
+    });
+
     parsonsPanel.querySelector("[data-act='check']").addEventListener("click", checkParsons);
     parsonsPanel.querySelector("[data-act='reset']").addEventListener("click", resetParsons);
     parsonsPanel.querySelector("[data-act='close']").addEventListener("click", () => closeAll(false));

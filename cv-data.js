@@ -215,7 +215,7 @@ export const GALLERY_ITEMS = [
   { es: "Parsons 3D · Bloques de código indentados + distractor (ACM ITiCSE 2024)", en: "3D Parsons Stack · Indented code blocks + distractor (ACM ITiCSE 2024)" },
   { es: "Superficie FinOps · Curva de optimización de costos Cloud / AWS", en: "FinOps Surface · Cloud & AWS cost-optimization curve" },
   { es: "Sello Dimir {U/B} · Moneda flotante de maná Azul/Negro (Magic: The Gathering)", en: "Dimir Signet {U/B} · Floating Blue/Black mana coin (Magic: The Gathering)" },
-  { es: "Mini Diorama 3D · Réplica low-poly de este mismo portafolio (meta)", en: "Mini 3D Diorama · Low-poly replica of this very portfolio (meta)" },
+  { es: "Planeta Diorama 3D · Mundo low-poly del portafolio Synthwave", en: "Diorama Planetoid · Low-poly Synthwave portfolio world" },
 ];
 
 export const DIORAMA_MATH_STOPS = [
@@ -432,53 +432,53 @@ export const CARDS = [
   {
     style: "programming", rank: "01", suit: "ENG", target: "tv",
     es: {
-      title: "Programación", sub: "Frust · Datos · SPEL · Diorama · Skills",
-      body: "5 slides en la TV: cloud, datos, nanosatélites, este diorama 3D y stack.",
+      title: "Programación", sub: "BROADCAST TV // CH 01–05",
+      body: "CH 01 · Frust — Cloud & FinOps\nCH 02 · U. de Chile — Datos & BI\nCH 03 · Lab. SPEL — CubeSats\nCH 04 · Portfolio Diorama 3D\nCH 05 · Stack & Arquitectura",
       detail: "Explora en la TV mi experiencia en ingeniería de software, cloud FinOps, ciencia de datos, nanosatélites SUCHAI/PlantSat, este Portfolio Diorama 3D y stack técnico.",
     },
     en: {
-      title: "Programming", sub: "Frust · Data · SPEL · Diorama · Skills",
-      body: "5 TV slides: cloud software, research, nanosatellites, this 3D diorama & stack.",
+      title: "Programming", sub: "BROADCAST TV // CH 01–05",
+      body: "CH 01 · Frust — Cloud & FinOps\nCH 02 · U. of Chile — Data & BI\nCH 03 · SPEL Lab — CubeSats\nCH 04 · Portfolio Diorama 3D\nCH 05 · Stack & Architecture",
       detail: "Browse my software engineering, cloud FinOps, data research, SUCHAI/PlantSat nanosatellites, this Portfolio Diorama 3D, and technical skills on the TV.",
     },
   },
   {
     style: "academic", rank: "02", suit: "EDU", target: "book", slot: 0,
     es: {
-      title: "Educación", sub: "Perfil · U. de Chile · Tesis · Docencia",
-      body: "6 capítulos en el libro: perfil, grados, tesis, docencia, contacto y hobbies.",
+      title: "Educación", sub: "VOLUMEN // CAP. 01–06",
+      body: "Cap. 01 · Perfil y Biografía\nCap. 02 · Grados U. de Chile\nCap. 03 · Tesis ACM ITiCSE 2024\nCap. 04 · Docencia y Cátedra\nCap. 05 · Contacto y Enlaces\nCap. 06 · Hobbies · Dimir",
       detail: "Abre el libro para recorrer perfil, formación en la Universidad de Chile, tesis de Magíster, docencia, contacto y hobbies.",
     },
     en: {
-      title: "Education", sub: "Profile · U. of Chile · Thesis · Teaching",
-      body: "6 book chapters: profile, degrees, thesis, teaching, contact & hobbies.",
+      title: "Education", sub: "VOLUME // CH. 01–06",
+      body: "Ch. 01 · Profile & Bio\nCh. 02 · U. of Chile Degrees\nCh. 03 · Thesis ACM ITiCSE 2024\nCh. 04 · Teaching & Mentoring\nCh. 05 · Contact & Links\nCh. 06 · Hobbies · Dimir",
       detail: "Open the book to browse my profile, University of Chile degrees, M.Sc. thesis, teaching, contact details, and hobbies.",
     },
   },
   {
     style: "academic", rank: "03", suit: "CERT", target: "left", slot: 0,
     es: {
-      title: "Certificados", sub: "AWS SAA · ACM ITiCSE 2024 · Grados",
-      body: "4 diplomas flotantes y credenciales verificadas con enlaces directos.",
+      title: "Certificados", sub: "CREDENCIALES VERIFICADAS",
+      body: "★ AWS Solutions Architect\n★ Paper ACM ITiCSE 2024\n★ Magíster Cs. Computación\n★ Ing. Civil en Computación",
       detail: "Recorre la certificación AWS Solutions Architect Associate, el paper publicado en ACM ITiCSE 2024 y los grados de la Universidad de Chile.",
     },
     en: {
-      title: "Certificates", sub: "AWS SAA · ACM ITiCSE 2024 · Degrees",
-      body: "4 floating diplomas and verified credentials with direct links.",
+      title: "Certificates", sub: "VERIFIED CREDENTIALS",
+      body: "★ AWS Solutions Architect\n★ ACM ITiCSE 2024 Paper\n★ M.Sc. Computer Science\n★ Computer Science Engineer",
       detail: "Browse my AWS Solutions Architect Associate certification, ACM ITiCSE 2024 publication, and University of Chile degrees.",
     },
   },
   {
     style: "creative", rank: "04", suit: "DEMO", target: "right",
     es: {
-      title: "Demos", sub: "Galería 3D · Parsons · CRT CLI",
-      body: "PlantSat 3U, SUCHAI 1U, Sello Dimir, Parsons interactivo y terminal CRT.",
-      detail: "Explora los 5 modelos 3D, las fórmulas del diorama y lanza directamente la demo interactiva de Parsons o la terminal programable CRT.",
+      title: "Demos", sub: "GALERÍA 3D · SHADERS · CRT",
+      body: "▸ Modelos 3D · CubeSats, Dimir\n▸ Shaders · Montañas y Ondas\n▸ Apps CRT · Parsons y >_ CLI",
+      detail: "Explora los 6 modelos 3D, las fórmulas del diorama y lanza directamente la demo interactiva de Parsons o la terminal programable CRT.",
     },
     en: {
-      title: "Demo", sub: "3D Gallery · Parsons · CRT CLI",
-      body: "PlantSat 3U, SUCHAI 1U, Dimir Signet, playable Parsons & CRT terminal.",
-      detail: "Explore all 5 procedural 3D models, live diorama math stops, and launch the interactive Parsons Problem or programmable CRT CLI.",
+      title: "Demo", sub: "3D GALLERY · SHADERS · CRT",
+      body: "▸ 3D Models · CubeSats, Dimir\n▸ Shaders · Mountains & Waves\n▸ CRT Apps · Parsons & >_ CLI",
+      detail: "Explore all 6 procedural 3D models, live diorama math stops, and launch the interactive Parsons Problem or programmable CRT CLI.",
     },
   },
 ];
