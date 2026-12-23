@@ -487,26 +487,44 @@ export function createBloomPipeline(renderer, scene, camera) {
     depthTest: false, depthWrite: false,
   });
 
-  // Refined additive composite (crisp neon glow, zero milky haze)
+  // Filmic ACES composite with subtle cinematic vignette & anti-banding dither (zero extra passes)
   const compMat = new THREE.ShaderMaterial({
     uniforms: {
       tScene: { value: null },
       tBloom: { value: null },
-      uStrength: { value: 0.34 },
+      uStrength: { value: 0.36 },
+      uExposure: { value: 1.06 },
     },
     vertexShader: vtx,
     fragmentShader: `
       uniform sampler2D tScene;
       uniform sampler2D tBloom;
       uniform float uStrength;
+      uniform float uExposure;
       varying vec2 vUv;
+
+      vec3 acesFilm(vec3 x) {
+        const float a = 2.51;
+        const float b = 0.03;
+        const float c = 2.43;
+        const float d = 0.59;
+        const float e = 0.14;
+        return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+      }
+
       void main() {
         vec3 base = texture2D(tScene, vUv).rgb;
         vec3 bloom = texture2D(tBloom, vUv).rgb;
-        vec3 col = base + bloom * uStrength;
-        col = col / (vec3(1.0) + max(col - vec3(0.96), vec3(0.0)) * 0.3);
+        vec3 col = (base + bloom * uStrength) * uExposure;
+        col = acesFilm(col);
+        // Subtle radial vignette framing the diorama desk
+        vec2 p = vUv * 2.0 - 1.0;
+        float vig = 1.0 - dot(p, p) * 0.13;
+        col *= clamp(vig, 0.72, 1.0);
+        // Gamma encode + 1-LSB hash dither to prevent dark-sky 8-bit banding
         col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
-        gl_FragColor = vec4(col, 1.0);
+        float dither = (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
+        gl_FragColor = vec4(clamp(col + dither, 0.0, 1.0), 1.0);
       }
     `,
     depthTest: false, depthWrite: false,

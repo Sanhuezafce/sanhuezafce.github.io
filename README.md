@@ -80,7 +80,9 @@ npm run perf
 | `cv-data.js` | Bilingual ES/EN CV data (`PROFILE`, `CARDS`, `TV_SLIDES`, `BOOK_CHAPTERS`, `CERT_ITEMS`, `GALLERY_ITEMS`, `TOUR_STEPS`) & obfuscated email helper |
 | `tv.js` | Molded CRT TV model, standby ASCII portrait, slide renderer + meta low-poly preview, engraved hologram buttons, animated antenna waves |
 | `tv-apps.js` | Interactive 2-column Parsons Problem (ACM ITiCSE 2024) and programmable `>_ CLI` sandbox projected flush onto the CRT glass |
-| `decorations.js` | Enlarged hardcover 3D book, floating verified diplomas, and procedural 3D gallery factories (PlantSat 3U, SUCHAI 1U, Parsons, FinOps, Dimir, Mini-Diorama) |
+| `decorations.js` | Enlarged hardcover 3D book, floating verified diplomas, and right gallery stage |
+| `models.js` | Pure leaf 3D artifact factories (PlantSat 3U, SUCHAI 1U, Parsons, FinOps, Dimir, Mini-Diorama) |
+| `theme.js` | Shared 3-tier design tokens, procedural PMREM studio IBL, micro-roughness grain, and baked contact shadows |
 | `synthwave.js` | Live switchable GLSL mountain/grid shaders and half-resolution Gaussian bloom post-processing |
 | `synth-audio.js` | Playback-buffered BGM player, live Web Audio DJ synthesizer, and bass FFT analyser for speaker woofer glow |
 | `remote-host.js`, `remote.html`, `remote.js` | Zero-backend QR-paired WebRTC phone remote (touchpad, gyroscope, teletext holo keys, DJ synth) |

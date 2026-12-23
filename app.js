@@ -1,8 +1,9 @@
 // 3D playmat CV. Each CV entry is a card in your hand.
 // Click or drag a card up: it flies onto the mat and the camera focuses on the TV, certificate stand, or 3D gallery.
 import * as THREE from "three";
-import { BOOK_CHAPTERS, CARDS, DIORAMA_MATH_STOPS, PROFILE, TOUR_STEPS, TV_SLIDES, UI, getContactEmail } from "./cv-data.js";
-import { DECORATIONS } from "./decorations.js";
+import { BOOK_CHAPTERS, CARDS, CERTIFICATES, DIORAMA_MATH_STOPS, GALLERY_ITEMS, PROFILE, TOUR_STEPS, TV_SLIDES, UI, getContactEmail } from "./cv-data.js";
+import { createDecorations } from "./decorations.js";
+import { THEME, createContactShadow, createMicroRoughnessMap, createSynthwaveEnvironment } from "./theme.js";
 import { createTV } from "./tv.js";
 import { createTraces } from "./traces.js";
 import { addNeonEdges, createBloomPipeline, createOutrunBackdrop } from "./synthwave.js";
@@ -96,7 +97,9 @@ function matTexture() {
 
 // ---------- Scene ----------
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x070215);
+scene.background = new THREE.Color(THEME.bgHex);
+scene.environment = createSynthwaveEnvironment(renderer);
+if ("environmentIntensity" in scene) scene.environmentIntensity = THEME.envIntensity;
 function responsiveFov(aspect) {
   return aspect < 1 ? Math.min(84, 55 / Math.pow(Math.max(aspect, 0.45), 0.45)) : 55;
 }
@@ -111,33 +114,46 @@ const mat = new THREE.Mesh(
 mat.rotation.x = -Math.PI / 2;
 scene.add(mat);
 
-const tableMat = new THREE.MeshStandardMaterial({ color: 0x0b0520, roughness: 0.45, metalness: 0.35, flatShading: true });
+const tableMat = new THREE.MeshStandardMaterial({
+  color: THEME.deskHex,
+  roughness: 0.78,
+  metalness: 0.16,
+  roughnessMap: createMicroRoughnessMap(6, 6),
+  flatShading: true,
+});
 const table = new THREE.Mesh(new THREE.BoxGeometry(26, 1.5, 30), tableMat);
 table.position.set(0, -0.77, -3);
-addNeonEdges(table, 0xff3fd8, 0.85);
+addNeonEdges(table, THEME.magentaHex, 0.85);
 scene.add(table);
 
-scene.fog = new THREE.FogExp2(0x08021a, 0.0085);
+scene.fog = new THREE.FogExp2(THEME.fogHex, 0.0085);
 
-scene.add(new THREE.AmbientLight(0x9b82ff, 0.85));
-const pinkLight = new THREE.PointLight(0xff3fd8, 130, 44); pinkLight.position.set(-7, 8, 6);
-const cyanLight = new THREE.PointLight(0x00e5ff, 130, 44); cyanLight.position.set(7, 8, 6);
-scene.add(pinkLight, cyanLight);
+// Cohesive 3-point + Hemisphere lighting (replaces flat ambient wash)
+scene.add(new THREE.HemisphereLight(THEME.hemiSkyHex, THEME.hemiGroundHex, 0.72));
+const keyLight = new THREE.DirectionalLight(THEME.warmKeyHex, 1.35);
+keyLight.position.set(-7, 13, 9);
+const rimLight = new THREE.DirectionalLight(THEME.cyanHex, 1.55);
+rimLight.position.set(9, 10, -11);
+const pinkLight = new THREE.PointLight(THEME.magentaHex, 55, 38);
+pinkLight.position.set(-8, 5.5, 5);
+const cyanLight = new THREE.PointLight(THEME.cyanHex, 65, 38);
+cyanLight.position.set(8, 6.5, 5);
+scene.add(keyLight, rimLight, pinkLight, cyanLight);
 
-// Decorations from decorations.js
+// Unidirectional Model -> Controller -> View decoration setup
+const DECORATIONS = createDecorations({
+  bookChapters: BOOK_CHAPTERS,
+  certificates: CERTIFICATES,
+  galleryItems: GALLERY_ITEMS,
+});
 const decorById = {};
 const decor = DECORATIONS.map((d) => {
   const obj = d.make(lang);
   decorById[d.id] = obj;
   obj.scale.setScalar(0.75); obj.position.set(d.x, 0, d.z); obj.rotation.y = -Math.sign(d.x) * (d.turn || 0);
   scene.add(obj);
-  const sc = document.createElement("canvas"); sc.width = sc.height = 128;
-  const sg = sc.getContext("2d"), rg = sg.createRadialGradient(64, 64, 4, 64, 64, 64);
-  rg.addColorStop(0, "rgba(0,0,0,.65)"); rg.addColorStop(1, "rgba(0,0,0,0)");
-  sg.fillStyle = rg; sg.fillRect(0, 0, 128, 128);
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2),
-    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }));
-  shadow.rotation.x = -Math.PI / 2; shadow.position.set(d.x, 0.01, d.z);
+  const shadow = createContactShadow(3.6, 3.6, 0.72);
+  shadow.position.set(d.x, 0.01, d.z);
   scene.add(shadow);
   return obj;
 });
@@ -146,19 +162,17 @@ const tv = createTV(PROFILE, UI, lang);
 tv.group.scale.setScalar(2.25);
 tv.group.position.set(0, 0, -13.1);
 scene.add(tv.group);
-const tvShadowCv = document.createElement("canvas"); tvShadowCv.width = tvShadowCv.height = 128;
-const tsg = tvShadowCv.getContext("2d"), trg = tsg.createRadialGradient(64, 64, 4, 64, 64, 64);
-trg.addColorStop(0, "rgba(0,0,0,.65)"); trg.addColorStop(1, "rgba(0,0,0,0)");
-tsg.fillStyle = trg; tsg.fillRect(0, 0, 128, 128);
-const tvShadow = new THREE.Mesh(new THREE.PlaneGeometry(18, 11),
-  new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(tvShadowCv), transparent: true, depthWrite: false }));
-tvShadow.rotation.x = -Math.PI / 2; tvShadow.position.set(0, 0.01, -12.2);
+const tvShadow = createContactShadow(18.5, 11.5, 0.74);
+tvShadow.position.set(0, 0.01, -12.2);
 scene.add(tvShadow);
 const traces = createTraces(scene);
 
 // Center-table flat parallel chip reader bay (chip lays flat & flush on the table, aligned with circuit traces)
 const chipDock = new THREE.Group();
 chipDock.position.set(0, 0, CELL_Z);
+const dockShadow = createContactShadow(3.1, 3.1, 0.62);
+dockShadow.position.set(0, 0.008, 0);
+chipDock.add(dockShadow);
 const dockBodyMat = new THREE.MeshStandardMaterial({ color: 0x161a22, roughness: 0.68, metalness: 0.28 });
 const dockBedMat  = new THREE.MeshStandardMaterial({ color: 0x0c0f15, roughness: 0.8, metalness: 0.15 });
 const dockTrimMat = new THREE.MeshStandardMaterial({ color: 0xb99446, roughness: 0.42, metalness: 0.65 });

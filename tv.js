@@ -3,7 +3,8 @@
 import * as THREE from "three";
 import { addNeonEdges } from "./synthwave.js";
 import { FELIPE_ASCII } from "./ascii-portrait.js";
-import { makePlantSat3U, makeSuchai1U, makeParsonsStack, makeDimirCoin } from "./decorations.js";
+import { makePlantSat3U, makeSuchai1U, makeParsonsStack, makeDimirCoin } from "./models.js";
+import { createMicroRoughnessMap } from "./theme.js";
 
 export const WAVE_FORMULAS = [
   { id: "standing",  name: { es: "Onda Estacionaria 1D",    en: "1D Standing Wave" } },
@@ -30,10 +31,11 @@ function lines(g, text, maxW) {
 export function createTV(profile, ui, initialLang = "es") {
   const group = new THREE.Group();
 
-  // Matte dark-slate/charcoal molded broadcast CRT body with subtle cool-steel rim highlights
-  const shell     = new THREE.MeshStandardMaterial({ color: 0x1e2532, roughness: 0.56, metalness: 0.24 });
-  const shellMid  = new THREE.MeshStandardMaterial({ color: 0x2a3344, roughness: 0.5, metalness: 0.28 });
-  const dark      = new THREE.MeshStandardMaterial({ color: 0x10151e, roughness: 0.65, metalness: 0.18 });
+  // Matte dark-slate/charcoal molded broadcast CRT body with micro-grain roughness catching studio IBL
+  const shellGrain = createMicroRoughnessMap(3, 3);
+  const shell     = new THREE.MeshStandardMaterial({ color: 0x1e2532, roughness: 0.62, metalness: 0.34, roughnessMap: shellGrain });
+  const shellMid  = new THREE.MeshStandardMaterial({ color: 0x2a3344, roughness: 0.54, metalness: 0.42, roughnessMap: shellGrain });
+  const dark      = new THREE.MeshStandardMaterial({ color: 0x10151e, roughness: 0.68, metalness: 0.24 });
   const rimSteel  = 0x4b6a84;
   const rimGlass  = 0x3b8ca3;
   const neonPink  = new THREE.MeshBasicMaterial({ color: 0xd97ce8 });
@@ -60,9 +62,15 @@ export function createTV(profile, ui, initialLang = "es") {
 
   // Main matte monitor chassis with subtle machined-steel bevel highlight
   add(new THREE.BoxGeometry(5.5, 3.85, 1.6), shell, 0, 2.6, 0.85, 0, 0, 0, rimSteel, 0.45);
-  // Top visor hood + bottom control chin
+  // Top visor hood + Sony PVM-style cooling vent slots + bottom control chin
   add(new THREE.BoxGeometry(5.75, 0.34, 1.85), shellMid, 0, 4.62, 0.92, 0, 0, 0, rimSteel, 0.55);
+  for (let vi = -2; vi <= 2; vi++) {
+    add(new THREE.BoxGeometry(0.72, 0.04, 0.55), dark, vi * 0.92, 4.8, 0.85);
+  }
   add(new THREE.BoxGeometry(5.75, 0.42, 1.9), shellMid, 0, 0.78, 0.95, 0, 0, 0, rimSteel, 0.5);
+  // Recessed hardware trough for the 4 engraved hologram buttons + subtle emerald power LED
+  add(new THREE.BoxGeometry(2.64, 0.32, 0.12), dark, -1.04, 0.78, 1.88, 0, 0, 0, rimSteel, 0.35);
+  add(new THREE.BoxGeometry(0.14, 0.07, 0.06), neonMint, 2.48, 0.78, 1.92);
   // Tapered classic CRT rear housing
   add(new THREE.CylinderGeometry(1.9, 3.25, 1.55, 4), shell, 0, 2.6, -0.72, Math.PI / 2, Math.PI / 4, 0, rimSteel, 0.35);
   for (const sy of [1.9, 2.6, 3.3]) {
@@ -71,10 +79,28 @@ export function createTV(profile, ui, initialLang = "es") {
 
   // Deep recessed matte bezel frame around the CRT glass + subtle cool-teal inner glass catchlight
   add(new THREE.BoxGeometry(4.78, 3.24, 0.14), dark, 0, 2.7, 1.64, 0, 0, 0, rimGlass, 0.45);
-  add(new THREE.BoxGeometry(4.86, 0.1, 0.18), shellMid, 0, 4.32, 1.72, 0, 0, 0, rimSteel, 0.42);
-  add(new THREE.BoxGeometry(4.86, 0.1, 0.18), shellMid, 0, 1.08, 1.72, 0, 0, 0, rimSteel, 0.42);
-  add(new THREE.BoxGeometry(0.1, 3.34, 0.18), shellMid, -2.4, 2.7, 1.72, 0, 0, 0, rimSteel, 0.42);
-  add(new THREE.BoxGeometry(0.1, 3.34, 0.18), shellMid, 2.4, 2.7, 1.72, 0, 0, 0, rimSteel, 0.42);
+  add(new THREE.BoxGeometry(4.86, 0.12, 0.22), shellMid, 0, 4.32, 1.74, 0, 0, 0, rimSteel, 0.48);
+  add(new THREE.BoxGeometry(4.86, 0.12, 0.22), shellMid, 0, 1.08, 1.74, 0, 0, 0, rimSteel, 0.48);
+  add(new THREE.BoxGeometry(0.12, 3.36, 0.22), shellMid, -2.4, 2.7, 1.74, 0, 0, 0, rimSteel, 0.48);
+  add(new THREE.BoxGeometry(0.12, 3.36, 0.22), shellMid, 2.4, 2.7, 1.74, 0, 0, 0, rimSteel, 0.48);
+  // Faint curved-glass specular reflection sheen over the CRT tube
+  {
+    const glCv = document.createElement("canvas"); glCv.width = 256; glCv.height = 170;
+    const glG = glCv.getContext("2d");
+    const glGrad = glG.createLinearGradient(0, 0, 210, 145);
+    glGrad.addColorStop(0.0, "rgba(180, 240, 255, 0.22)");
+    glGrad.addColorStop(0.28, "rgba(180, 240, 255, 0.06)");
+    glGrad.addColorStop(0.55, "rgba(180, 240, 255, 0.0)");
+    glGrad.addColorStop(1.0, "rgba(255, 190, 240, 0.05)");
+    glG.fillStyle = glGrad;
+    glG.fillRect(0, 0, 256, 170);
+    const glMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.46, 2.98),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(glCv), transparent: true, opacity: 0.55, depthWrite: false })
+    );
+    glMesh.position.set(0, 2.7, 1.735);
+    group.add(glMesh);
+  }
 
   // Matte-charcoal side speaker enclosures with subtle steel edge highlights & audio-reactive woofers/bars
   const makeWooferGlowTex = (rgbStr) => {
