@@ -31,7 +31,7 @@ The project is a zero-build static ES-module site (Three.js vendored under `vend
 | `src/models.js` | Domain-specific 3D models (PlantSat 3U, SUCHAI 1U, Parsons Stack, FinOps Surface, Dimir Signet, Synthwave Planetoid) | Keep as starter 3D exhibits or swap individual factory functions for the fork owner's own projects |
 | `index.html` | `<title>`, `#repo-link` href, WebGL fallback `<h1>` and GitHub/LinkedIn links | Update to the fork owner's name, repo URL, and social links |
 | `remote.html` | `<title>` and `.brand-stamp` (`SANHUEZA · RM-B1`) | Update title and hardware stamp to the fork owner's name/handle |
-| `docs/cv.md`, `docs/PLAN.md`, `docs/HISTORY.md` | Original author's CV notes, roadmap, and development history | Delete `docs/cv.md` and `docs/HISTORY.md`, and reset `docs/PLAN.md` for the fork |
+| `docs/cv.md`, `docs/PLAN.md` | Original author's CV notes and roadmap | Delete `docs/cv.md` and reset `docs/PLAN.md` for the fork |
 | `assets/evolution-v1.png`, `assets/evolution-v2.png`, `assets/evolution-v3.png` | Original author's showcase screenshots | Replace with screenshots of the fork or remove from `README.md` |
 | `README.md` | Original author's bio, evolution table, live site URL, and Contact & Links | Rewrite for the forked portfolio |
 
@@ -53,7 +53,7 @@ Requirements:
      with clean, clearly marked template placeholders (or with my own CV attached below).
    - Replace assets/portrait-bw.jpg and src/ascii-portrait.js with a neutral placeholder
      (or my own photo / ASCII portrait).
-   - Remove docs/cv.md and docs/HISTORY.md.
+   - Remove docs/cv.md.
 2. Preserve the zero-build static ES-module architecture (no bundler, Three.js stays in vendor/),
    the 3-tier theme tokens in src/theme.js, the unified renderActionDock() helper in src/app.js,
    and the no-recursive-render-target constraint on the 3D gallery planetoid.
