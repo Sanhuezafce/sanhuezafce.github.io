@@ -237,16 +237,15 @@ const VIEW_BOOK = (() => {
   const look = new THREE.Vector3(d.x, d.bookFocusY, d.z).addScaledVector(n, 0.16);
   return { pos: look.clone().addScaledVector(n, d.bookDist).add(new THREE.Vector3(0, 1.32, 0)), look };
 })();
-// Behind the Curtain: 4th-wall backstage gallery wall placed behind the viewer (180° camera flip)
+// Behind the Curtain: Under-the-playmat maker's workbench (camera dives beneath y=0 playmat)
 const backstageWall = createBackstageWall(BACKSTAGE_ITEMS, lang);
-backstageWall.position.set(0, 5.0, 26.0);
-backstageWall.rotation.y = Math.PI;
+backstageWall.position.set(0, -5.0, -0.5);
 scene.add(backstageWall);
 decor.push(backstageWall);
 decorById.backstage = backstageWall;
 const VIEW_BACKSTAGE = {
-  pos: new THREE.Vector3(0, 5.0, 17.2),
-  look: new THREE.Vector3(0, 4.95, 26.0),
+  pos: new THREE.Vector3(0.4, -4.65, 9.8),
+  look: new THREE.Vector3(0.4, -5.05, -0.8),
 };
 function syncResponsiveCamera() {
   const aspect = innerWidth / innerHeight;
@@ -267,8 +266,8 @@ function syncResponsiveCamera() {
   const bookDist = Math.max(leftD.bookDist, 2.35 / safeHalfTanX);
   const bookElev = 0.92 * (bookDist / leftD.bookDist);
   VIEW_BOOK.pos.copy(VIEW_BOOK.look).addScaledVector(n, bookDist).add(new THREE.Vector3(0, bookElev, 0));
-  const backDist = Math.max(8.8, 5.0 / safeHalfTanX);
-  VIEW_BACKSTAGE.pos.set(0, 5.0, 26.0 - backDist);
+  const backDist = Math.max(10.6, 6.4 / safeHalfTanX);
+  VIEW_BACKSTAGE.pos.set(0.4, -4.65, -0.8 + backDist);
 }
 syncResponsiveCamera();
 const OVERVIEW_LOOK = new THREE.Vector3(0, 4.5, -14);
@@ -1522,29 +1521,14 @@ window.__CV__ = {
 let lastT = performance.now() / 1000;
 let lastMathT = "";
 let prevView = view;
-let backstageSweep = null;
-function startBackstageSweep(fromPos, fromLook, toView, entering, now) {
-  const d0 = fromLook.clone().sub(fromPos);
-  const len0 = Math.max(d0.length(), 0.001);
-  const d1 = toView.look.clone().sub(toView.pos);
-  const len1 = Math.max(d1.length(), 0.001);
-  const startYaw = Math.atan2(d0.x, d0.z);
-  const endYaw = Math.atan2(d1.x, d1.z);
-  let deltaYaw = endYaw - startYaw;
-  while (deltaYaw > Math.PI) deltaYaw -= Math.PI * 2;
-  while (deltaYaw < -Math.PI) deltaYaw += Math.PI * 2;
-  if (Math.abs(Math.abs(deltaYaw) - Math.PI) < 0.2) deltaYaw = entering ? Math.PI : -Math.PI;
-  backstageSweep = {
+let backstageDive = null;
+function startBackstageDive(fromPos, fromLook, toView, now) {
+  backstageDive = {
     t0: now,
-    dur: 0.9,
+    dur: 0.85,
     fromPos: fromPos.clone(),
+    fromLook: fromLook.clone(),
     toView,
-    startYaw,
-    deltaYaw,
-    startPitch: Math.asin(THREE.MathUtils.clamp(d0.y / len0, -0.99, 0.99)),
-    endPitch: Math.asin(THREE.MathUtils.clamp(d1.y / len1, -0.99, 0.99)),
-    startDist: len0,
-    endDist: len1,
   };
 }
 function tick() {
@@ -1582,30 +1566,23 @@ function tick() {
   decor.forEach((o) => o.userData.update?.(t));
   if (view !== prevView) {
     if (view === VIEW_BACKSTAGE || prevView === VIEW_BACKSTAGE) {
-      startBackstageSweep(camPos, camLook, view, view === VIEW_BACKSTAGE, now);
+      startBackstageDive(camPos, camLook, view, now);
     } else {
-      backstageSweep = null;
+      backstageDive = null;
     }
     prevView = view;
   }
-  if (backstageSweep) {
-    const u = Math.min((now - backstageSweep.t0) / backstageSweep.dur, 1);
+  if (backstageDive) {
+    const u = Math.min((now - backstageDive.t0) / backstageDive.dur, 1);
     const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
-    camPos.lerpVectors(backstageSweep.fromPos, backstageSweep.toView.pos, e);
-    camPos.y += Math.sin(u * Math.PI) * 0.9;
-    const yaw = backstageSweep.startYaw + backstageSweep.deltaYaw * e;
-    const pitch = backstageSweep.startPitch + (backstageSweep.endPitch - backstageSweep.startPitch) * e;
-    const dist = backstageSweep.startDist + (backstageSweep.endDist - backstageSweep.startDist) * e;
-    const cp = Math.cos(pitch);
-    camLook.set(
-      camPos.x + Math.sin(yaw) * cp * dist,
-      camPos.y + Math.sin(pitch) * dist,
-      camPos.z + Math.cos(yaw) * cp * dist
-    );
+    camPos.lerpVectors(backstageDive.fromPos, backstageDive.toView.pos, e);
+    // Arc forward past the front rim of the playmat as camera dives beneath y=0 (or rises back up)
+    camPos.z += Math.sin(u * Math.PI) * 3.8;
+    camLook.lerpVectors(backstageDive.fromLook, backstageDive.toView.look, e);
     if (u >= 1) {
-      camPos.copy(backstageSweep.toView.pos);
-      camLook.copy(backstageSweep.toView.look);
-      backstageSweep = null;
+      camPos.copy(backstageDive.toView.pos);
+      camLook.copy(backstageDive.toView.look);
+      backstageDive = null;
     }
   } else {
     camPos.lerp(view.pos, camK);
