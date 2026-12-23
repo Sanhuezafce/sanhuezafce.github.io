@@ -65,12 +65,47 @@ Requirements:
 6. Run `npm test` and confirm `ALL SMOKE CHECKS PASSED` before opening a PR.
 ```
 
-## 4. Guardrails & Verification Checklist
+## 4. Performance Budget & Stress-Testing (`tests/perf.mjs`)
+
+Use `tests/perf.mjs` as the deterministic performance reviewer before and after adding new 3D geometry, shaders, textures, or animations so you know how far you can push the diorama without introducing frame jank or audio stutter.
+
+### Running & Comparing Against a Baseline
+
+```bash
+# 1. Record a baseline JSON before your change
+PERF_OUT=/tmp/perf-base.json npm run perf
+
+# 2. After implementing a feature, compare directly against the baseline
+PERF_BASELINE=/tmp/perf-base.json npm run perf
+
+# 3. Faster local iteration (custom frame window; default is 90 frames/scenario)
+PERF_FRAMES=45 PERF_BASELINE=/tmp/perf-base.json npm run perf
+```
+
+### What the Benchmark Measures (6 Fixed Scenarios @ 1440×900)
+
+`tests/perf.mjs` seeds `Math.random` (`421337`) and steps through `1. idle_hand`, `2. book_education`, `3. tv_programming`, `4. tv_parsons`, `5. tv_cli_plot`, and `6. demo_gallery`, reporting:
+
+| Metric | What It Catches | Target Budget |
+|---|---|---|
+| `p50Ms` / `p95Ms` / `p99Ms` | Median & tail frame time regression | No regression > +10% on `p95Ms` vs. baseline |
+| `jank33` / `jank50` / `longTasks` | Main-thread stalls that cause Web Audio BGM stutter | Keep `longTasks` at `0` on steady-state scenes |
+| `domStyleWrites` | Per-frame DOM layout thrashing inside the rAF loop | `0`–minimal during idle/steady views (cache values before mutating `style`) |
+| `crtUploads` | Redundant `CanvasTexture.needsUpdate = true` uploads | `0` on static TV channels; throttled only for animated CRT apps (`plot`, standby) |
+| `drawCalls` | WebGL draw-call proliferation from new 3D props | Keep steady; merge/instance repeated geometry and avoid per-prop shadow maps |
+
+### Adding Future Features to the Performance Reviewer
+
+Whenever you add a new interactive view, heavy 3D artifact, or shader effect (for example, a new camera mode or animated diorama prop):
+1. Add a corresponding `measureScenario(page, "7. <feature_name>", async () => { ... })` entry in `tests/perf.mjs`.
+2. Capture a `PERF_BASELINE` on `main`, run `PERF_BASELINE=... npm run perf` on your feature branch, and paste the delta table into your PR description.
+3. Never add realtime shadow maps, per-frame PMREM regeneration, or recursive `WebGLRenderTarget` passes — use baked radial contact shadows and shared procedural roughness maps from `src/theme.js`.
+
+## 5. Guardrails & Verification Checklist
 
 - **Zero-build deployment:** GitHub Pages deploys `.` directly via `.github/workflows/pages.yml`. Keep `index.html` and `remote.html` at the repository root and ES modules under `src/`.
 - **Asset paths:** `fetch()`, `Audio()`, and `Image.src` resolve relative to `index.html` (e.g., `assets/portrait-bw.jpg`, `./assets/bgm.mp3`), not relative to `src/`.
 - **UI consistency:** Route all focused-view bottom bar controls through `renderActionDock()` in `src/app.js` instead of mutating `#action-bar` ad hoc.
-- **Performance:** Keep PMREM IBL generated once at startup, contact shadows baked, and 3D gallery models free of recursive render targets.
 - **Automated verification:**
   ```bash
   python3 scripts/serve.py   # local preview on http://localhost:8123
