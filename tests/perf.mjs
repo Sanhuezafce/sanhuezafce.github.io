@@ -203,6 +203,7 @@ async function run() {
     const tvIdx = CARDS.findIndex((c) => c.target === "tv");
     const bookIdx = CARDS.findIndex((c) => c.target === "book");
     const demoIdx = CARDS.findIndex((c) => c.target === "right");
+    const backstageIdx = CARDS.findIndex((c) => c.target === "backstage");
 
     const results = [];
 
@@ -242,6 +243,13 @@ async function run() {
       await waitForView(page, "hand");
       await page.evaluate((i) => window.__CV__.playCard(i), demoIdx);
       await waitForView(page, "right");
+    }));
+
+    results.push(await measureScenario(page, "7. backstage_hobbies", async () => {
+      await page.keyboard.press("Escape");
+      await waitForView(page, "hand");
+      await page.evaluate((i) => window.__CV__.playCard(i), backstageIdx);
+      await waitForView(page, "backstage");
     }));
 
     const report = {

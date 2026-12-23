@@ -663,6 +663,352 @@ export function gallery(pieces, items, initialLang = "es") {
   return group;
 }
 
+// ---- Behind the Curtain: 4th-wall backstage photo-editorial wall ----
+const backstagePhotoCache = new Map();
+
+function loadBackstagePhoto(src, onLoad) {
+  if (!src) return null;
+  let entry = backstagePhotoCache.get(src);
+  if (!entry) {
+    const img = new Image();
+    entry = { img, ready: false, listeners: [] };
+    img.onload = () => {
+      entry.ready = true;
+      entry.listeners.forEach((fn) => fn());
+    };
+    img.onerror = () => { /* graceful fallback to illustrated plate */ };
+    img.src = src;
+    backstagePhotoCache.set(src, entry);
+  }
+  if (onLoad) entry.listeners.push(onLoad);
+  return entry;
+}
+
+function drawBackstageEmblem(g, id, cx, cy, accent) {
+  g.save();
+  g.strokeStyle = accent;
+  g.fillStyle = "rgba(255, 255, 255, 0.06)";
+  g.lineWidth = 5;
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  if (id === "tabletop") {
+    // Isometric d20 / die silhouette
+    const r = 92;
+    g.beginPath();
+    for (let k = 0; k < 6; k++) {
+      const a = -Math.PI / 2 + (k * Math.PI) / 3;
+      const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+      if (k === 0) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.closePath(); g.fill(); g.stroke();
+    g.beginPath();
+    g.moveTo(cx, cy - r); g.lineTo(cx - r * 0.56, cy + r * 0.24); g.lineTo(cx + r * 0.56, cy + r * 0.24); g.closePath();
+    g.stroke();
+    g.fillStyle = "#ffe7b8"; g.font = "bold 46px Georgia, serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText("20", cx, cy + 8);
+  } else if (id === "music") {
+    // Waveform + vinyl disc
+    g.beginPath(); g.arc(cx, cy, 86, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.beginPath(); g.arc(cx, cy, 52, 0, Math.PI * 2); g.lineWidth = 2.5; g.stroke();
+    g.beginPath(); g.arc(cx, cy, 22, 0, Math.PI * 2); g.fillStyle = accent; g.fill();
+    g.beginPath(); g.arc(cx, cy, 6, 0, Math.PI * 2); g.fillStyle = "#160e18"; g.fill();
+  } else if (id === "mtg") {
+    // House Dimir {U/B} split mana sigil
+    g.beginPath(); g.arc(cx - 46, cy, 56, 0, Math.PI * 2); g.fillStyle = "rgba(91, 228, 250, 0.14)"; g.fill();
+    g.strokeStyle = "#5be4fa"; g.lineWidth = 5; g.stroke();
+    g.beginPath(); g.arc(cx + 46, cy, 56, 0, Math.PI * 2); g.fillStyle = "rgba(180, 120, 255, 0.16)"; g.fill();
+    g.strokeStyle = "#c888ff"; g.lineWidth = 5; g.stroke();
+    g.fillStyle = "#e8f6ff"; g.font = "bold 36px Menlo, Consolas, monospace"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText("U", cx - 46, cy + 2);
+    g.fillText("B", cx + 46, cy + 2);
+  } else {
+    // Analog VHS / cinema reel
+    g.strokeRect(cx - 108, cy - 64, 216, 128);
+    g.fillRect(cx - 108, cy - 64, 216, 128);
+    g.beginPath(); g.arc(cx - 48, cy, 34, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(cx + 48, cy, 34, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = "#ffd6dc"; g.font = "bold 20px Menlo, Consolas, monospace"; g.textAlign = "center";
+    g.fillText("REC ● 24FPS", cx, cy - 82);
+  }
+  g.restore();
+}
+
+function backstageCardTexture(item, curLang, idx, total, photoEntry) {
+  const W = 2048, H = 1200;
+  const cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  const g = cv.getContext("2d");
+  const loc = item[curLang] || item.es;
+
+  // Warm dark backstage studio corkboard backdrop + top tungsten lamp wash
+  const bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#241b20");
+  bg.addColorStop(0.55, "#191318");
+  bg.addColorStop(1, "#110c11");
+  g.fillStyle = bg;
+  g.fillRect(0, 0, W, H);
+
+  const lamp = g.createRadialGradient(W * 0.5, 0, 40, W * 0.5, 160, W * 0.62);
+  lamp.addColorStop(0, "rgba(255, 206, 134, 0.24)");
+  lamp.addColorStop(0.5, "rgba(245, 166, 86, 0.08)");
+  lamp.addColorStop(1, "rgba(0, 0, 0, 0)");
+  g.fillStyle = lamp;
+  g.fillRect(0, 0, W, H);
+
+  // Subtle dark cork / fabric grain lines
+  g.strokeStyle = "rgba(255, 232, 198, 0.025)";
+  g.lineWidth = 2;
+  for (let y = 24; y < H; y += 36) {
+    g.beginPath(); g.moveTo(40, y); g.lineTo(W - 40, y); g.stroke();
+  }
+
+  // Top-left backstage brass plate header
+  g.fillStyle = "rgba(245, 185, 98, 0.14)";
+  g.fillRect(68, 48, 560, 46);
+  g.strokeStyle = "rgba(245, 185, 98, 0.55)";
+  g.lineWidth = 2;
+  g.strokeRect(68, 48, 560, 46);
+  g.fillStyle = "#ffd998";
+  g.font = "bold 21px Menlo, Consolas, monospace";
+  g.textBaseline = "middle";
+  g.fillText(curLang === "es" ? "DETRÁS DEL TELÓN // 4ª PARED" : "BEHIND THE CURTAIN // 4TH WALL", 92, 71);
+
+  g.fillStyle = "rgba(235, 215, 190, 0.58)";
+  g.textAlign = "right";
+  g.fillText(`${String(idx + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`, W - 72, 71);
+  g.textAlign = "left";
+  g.textBaseline = "top";
+
+  // ---- LEFT: Pinned Polaroid / Archival Photo Frame ----
+  g.save();
+  g.translate(495, 635);
+  g.rotate(-0.032);
+  const pw = 760, ph = 840;
+  // Soft drop shadow
+  g.fillStyle = "rgba(0, 0, 0, 0.52)";
+  g.fillRect(-pw / 2 + 16, -ph / 2 + 22, pw, ph);
+  // Warm cream Polaroid mount
+  g.fillStyle = "#f4ead7";
+  g.fillRect(-pw / 2, -ph / 2, pw, ph);
+  g.strokeStyle = "rgba(60, 45, 36, 0.25)";
+  g.lineWidth = 3;
+  g.strokeRect(-pw / 2, -ph / 2, pw, ph);
+
+  // Inner photo viewport
+  const fx = -pw / 2 + 36, fy = -ph / 2 + 36, fw = pw - 72, fh = 620;
+  const plateGrad = g.createLinearGradient(fx, fy, fx + fw, fy + fh);
+  plateGrad.addColorStop(0, "#1c1524");
+  plateGrad.addColorStop(1, "#0f0b14");
+  g.fillStyle = plateGrad;
+  g.fillRect(fx, fy, fw, fh);
+
+  if (photoEntry && photoEntry.ready && photoEntry.img.naturalWidth > 0) {
+    g.save();
+    g.beginPath(); g.rect(fx, fy, fw, fh); g.clip();
+    const s = Math.max(fw / photoEntry.img.naturalWidth, fh / photoEntry.img.naturalHeight);
+    const dw = photoEntry.img.naturalWidth * s;
+    const dh = photoEntry.img.naturalHeight * s;
+    g.drawImage(photoEntry.img, fx + (fw - dw) / 2, fy + (fh - dh) / 2, dw, dh);
+    g.restore();
+  } else {
+    drawBackstageEmblem(g, item.id, fx + fw / 2, fy + fh / 2 - 22, item.accent || "#f5b962");
+    g.fillStyle = "rgba(235, 222, 204, 0.62)";
+    g.font = "600 20px Menlo, Consolas, monospace";
+    g.textAlign = "center";
+    g.fillText(item.photo || "", fx + fw / 2, fy + fh - 56);
+    g.textAlign = "left";
+  }
+  g.strokeStyle = "rgba(30, 22, 18, 0.35)";
+  g.lineWidth = 3;
+  g.strokeRect(fx, fy, fw, fh);
+
+  // Italic archival caption under photo
+  g.fillStyle = "#362b25";
+  g.font = "italic 30px Georgia, serif";
+  g.textAlign = "center";
+  g.fillText(loc.caption, 0, fy + fh + 48, pw - 80);
+  g.textAlign = "left";
+
+  // Metallic brass thumbtack pin at top-center
+  g.fillStyle = "rgba(0,0,0,0.45)";
+  g.beginPath(); g.arc(4, -ph / 2 + 12, 20, 0, Math.PI * 2); g.fill();
+  const pinG = g.createRadialGradient(-6, -ph / 2 + 2, 3, 0, -ph / 2 + 8, 20);
+  pinG.addColorStop(0, "#ffe8b0");
+  pinG.addColorStop(1, "#a8621c");
+  g.fillStyle = pinG;
+  g.beginPath(); g.arc(0, -ph / 2 + 8, 18, 0, Math.PI * 2); g.fill();
+  g.restore();
+
+  // ---- RIGHT: Pinned Cream-Paper Editorial Card (book-grade readability) ----
+  g.save();
+  g.translate(1455, 625);
+  g.rotate(0.014);
+  const nw = 960, nh = 840;
+  g.fillStyle = "rgba(0, 0, 0, 0.48)";
+  g.fillRect(-nw / 2 + 14, -nh / 2 + 20, nw, nh);
+  g.fillStyle = "#f4ead7";
+  g.fillRect(-nw / 2, -nh / 2, nw, nh);
+  g.strokeStyle = "rgba(70, 50, 40, 0.24)";
+  g.lineWidth = 3;
+  g.strokeRect(-nw / 2, -nh / 2, nw, nh);
+
+  // Masking tape strip across top-right corner
+  g.save();
+  g.translate(nw / 2 - 120, -nh / 2 + 6);
+  g.rotate(0.16);
+  g.fillStyle = "rgba(245, 198, 118, 0.56)";
+  g.fillRect(-75, -18, 150, 36);
+  g.restore();
+
+  const lx = -nw / 2 + 64, lw = nw - 128;
+  let y = -nh / 2 + 56;
+  g.fillStyle = "#7c2d42";
+  g.font = "bold 22px Menlo, Consolas, monospace";
+  g.fillText(loc.kicker, lx, y);
+
+  y += 42;
+  g.fillStyle = "#191311";
+  g.font = "bold 56px Georgia, serif";
+  g.fillText(loc.title, lx, y, lw);
+
+  y += 72;
+  g.fillStyle = "#5f493e";
+  g.font = "italic 28px Georgia, serif";
+  g.fillText(loc.sub, lx, y, lw);
+
+  y += 50;
+  g.strokeStyle = "rgba(124, 45, 66, 0.35)";
+  g.lineWidth = 2;
+  g.beginPath(); g.moveTo(lx, y); g.lineTo(lx + lw, y); g.stroke();
+  y += 34;
+
+  // Scannable burgundy-bordered bullet cards
+  g.font = "30px Georgia, serif";
+  const lh = 42;
+  for (const b of loc.bullets || []) {
+    const lines = wrapLines(g, b, lw - 38);
+    const bh = lines.length * lh + 26;
+    g.fillStyle = "rgba(124, 45, 66, 0.07)";
+    g.fillRect(lx, y, lw, bh);
+    g.fillStyle = "#7c2d42";
+    g.fillRect(lx, y, 7, bh);
+    g.fillStyle = "#1f1815";
+    lines.forEach((line, li) => g.fillText(line, lx + 24, y + 14 + li * lh));
+    y += bh + 20;
+  }
+
+  // Footer tag
+  g.fillStyle = "#756054";
+  g.font = "bold 20px Menlo, Consolas, monospace";
+  g.fillText(loc.tag || "OFF THE CLOCK", lx, nh / 2 - 58);
+  g.restore();
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+export function createBackstageWall(items, initialLang = "es") {
+  let lang = initialLang;
+  const group = new THREE.Group();
+  const W = 8.8, H = 5.15;
+
+  // Matte dark studio backboard + warm brushed-bronze frame
+  const boardMat = new THREE.MeshStandardMaterial({ color: 0x1a1419, roughness: 0.78, metalness: 0.12 });
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x4b3830, roughness: 0.42, metalness: 0.52 });
+  const back = new THREE.Mesh(new THREE.BoxGeometry(W + 0.36, H + 0.36, 0.24), frameMat);
+  back.position.z = -0.14;
+  group.add(back);
+
+  // Subtle top overhead tungsten gallery picture lamp
+  const lampBar = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.1, 0.16), frameMat);
+  lampBar.position.set(0, H / 2 + 0.34, 0.48);
+  group.add(lampBar);
+  const lampBulb = new THREE.Mesh(
+    new THREE.BoxGeometry(3.1, 0.04, 0.08),
+    new THREE.MeshBasicMaterial({ color: 0xffd796 })
+  );
+  lampBulb.position.set(0, H / 2 + 0.28, 0.48);
+  group.add(lampBulb);
+  [-1.2, 1.2].forEach((sx) => {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.52), frameMat);
+    arm.position.set(sx, H / 2 + 0.34, 0.22);
+    group.add(arm);
+  });
+
+  // Soft local tungsten fill light (no shadow map — zero extra shadow pass)
+  const warmLight = new THREE.PointLight(0xffc278, 1.8, 14, 1.6);
+  warmLight.position.set(0, H / 2 + 0.1, 2.2);
+  group.add(warmLight);
+
+  let textures = null;
+  let screenMat = null;
+  const photoEntries = items.map((it, i) =>
+    loadBackstagePhoto(it.photo, () => {
+      if (!textures || !screenMat) return;
+      const old = textures[i];
+      textures[i] = backstageCardTexture(items[i], lang, i, items.length, photoEntries[i]);
+      if (api.index === i) screenMat.map = textures[i];
+      screenMat.needsUpdate = true;
+      old?.dispose();
+    })
+  );
+
+  textures = items.map((it, i) => backstageCardTexture(it, lang, i, items.length, photoEntries[i]));
+  screenMat = new THREE.MeshBasicMaterial({ map: textures[0] });
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(W, H), screenMat);
+  screen.position.z = 0.01;
+  group.add(screen);
+
+  // Subtle rear shell so back looks neat if ever orbited
+  const rearMat = boardMat;
+  const rearPlate = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.3, H + 0.3), rearMat);
+  rearPlate.rotation.y = Math.PI;
+  rearPlate.position.z = -0.27;
+  group.add(rearPlate);
+
+  let swapT0 = -10;
+  const api = {
+    index: 0,
+    count: items.length,
+    goto(i) {
+      const next = ((i % items.length) + items.length) % items.length;
+      if (next === api.index) return;
+      api.index = next;
+      screenMat.map = textures[next];
+      screenMat.needsUpdate = true;
+      swapT0 = performance.now() / 1000;
+    },
+    cycle(dir) {
+      api.goto(api.index + dir);
+    },
+    setLang(nextLang) {
+      lang = nextLang;
+      const prev = textures;
+      textures = items.map((it, i) => backstageCardTexture(it, lang, i, items.length, photoEntries[i]));
+      screenMat.map = textures[api.index];
+      screenMat.needsUpdate = true;
+      prev.forEach((t) => t.dispose());
+    },
+    getMeta(curLang = lang) {
+      const it = items[api.index];
+      const loc = it?.[curLang] || it?.es;
+      return {
+        caption: loc ? `${loc.title} — ${loc.sub}` : "",
+        links: [],
+      };
+    },
+    update(t) {
+      const k = Math.min((t - swapT0) / 0.32, 1);
+      const ease = 1 - Math.pow(1 - k, 3);
+      screen.scale.set(0.985 + 0.015 * ease, 0.985 + 0.015 * ease, 1);
+    },
+  };
+  group.userData = api;
+  return group;
+}
+
 // Where each decoration sits on the table. x < 0 is left, x > 0 is right.
 // turn = 0.82 angles the camera outward so the wider TV stays completely out of frame on wide screens.
 export function createDecorations({ bookChapters, certificates, galleryItems }) {

@@ -1,8 +1,8 @@
 // 3D playmat CV. Each CV entry is a card in your hand.
 // Click or drag a card up: it flies onto the mat and the camera focuses on the TV, certificate stand, or 3D gallery.
 import * as THREE from "three";
-import { BOOK_CHAPTERS, CARDS, CERTIFICATES, DIORAMA_MATH_STOPS, GALLERY_ITEMS, PROFILE, TOUR_STEPS, TV_SLIDES, UI, getContactEmail } from "./cv-data.js";
-import { createDecorations } from "./decorations.js";
+import { BACKSTAGE_ITEMS, BOOK_CHAPTERS, CARDS, CERTIFICATES, DIORAMA_MATH_STOPS, GALLERY_ITEMS, PROFILE, TOUR_STEPS, TV_SLIDES, UI, getContactEmail } from "./cv-data.js";
+import { createBackstageWall, createDecorations } from "./decorations.js";
 import { THEME, createContactShadow, createMicroRoughnessMap, createSynthwaveEnvironment } from "./theme.js";
 import { createTV } from "./tv.js";
 import { createTraces } from "./traces.js";
@@ -237,6 +237,17 @@ const VIEW_BOOK = (() => {
   const look = new THREE.Vector3(d.x, d.bookFocusY, d.z).addScaledVector(n, 0.16);
   return { pos: look.clone().addScaledVector(n, d.bookDist).add(new THREE.Vector3(0, 1.32, 0)), look };
 })();
+// Behind the Curtain: 4th-wall backstage gallery wall placed behind the viewer (180° camera flip)
+const backstageWall = createBackstageWall(BACKSTAGE_ITEMS, lang);
+backstageWall.position.set(0, 5.0, 26.0);
+backstageWall.rotation.y = Math.PI;
+scene.add(backstageWall);
+decor.push(backstageWall);
+decorById.backstage = backstageWall;
+const VIEW_BACKSTAGE = {
+  pos: new THREE.Vector3(0, 5.0, 17.2),
+  look: new THREE.Vector3(0, 4.95, 26.0),
+};
 function syncResponsiveCamera() {
   const aspect = innerWidth / innerHeight;
   camera.aspect = aspect;
@@ -256,6 +267,8 @@ function syncResponsiveCamera() {
   const bookDist = Math.max(leftD.bookDist, 2.35 / safeHalfTanX);
   const bookElev = 0.92 * (bookDist / leftD.bookDist);
   VIEW_BOOK.pos.copy(VIEW_BOOK.look).addScaledVector(n, bookDist).add(new THREE.Vector3(0, bookElev, 0));
+  const backDist = Math.max(8.8, 5.0 / safeHalfTanX);
+  VIEW_BACKSTAGE.pos.set(0, 5.0, 26.0 - backDist);
 }
 syncResponsiveCamera();
 const OVERVIEW_LOOK = new THREE.Vector3(0, 4.5, -14);
@@ -310,9 +323,10 @@ const _handOut = { pos: _handPos, q: _handQuat, scale: 1 };
 const _dragQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.2, 0, 0));
 function handPose(i, hover) {
   const t = i - mid;
+  const isBackstage = CARDS[i]?.target === "backstage";
   _handPos.set(
-    t * handGap() * (hover ? 0.86 : 1),
-    2.85 + (hover ? 1.15 : 0) - Math.abs(t) * 0.1,
+    t * handGap() * (hover ? 0.86 : 1) + (isBackstage && !hover ? 0.22 : 0),
+    2.85 + (hover ? 1.15 : isBackstage ? 0.14 : 0) - Math.abs(t) * 0.1,
     5.4 + Math.abs(t) * 0.09 + i * 0.06 + (hover ? 1.75 : 0)
   );
   _handEuler.set(hover ? -0.16 : -0.5, 0, hover ? 0 : -t * 0.075);
@@ -712,6 +726,19 @@ function jumpToGalleryModel(modelIdx) {
   remoteHost?.broadcast();
 }
 
+function jumpToBackstage(itemIdx = 0) {
+  const bsCard = cards.find((c) => CARDS[c.userData.i].target === "backstage");
+  if (!bsCard) return;
+  qrViewActive = false;
+  tv.clearQR();
+  tvApps?.closeAll(true);
+  played = bsCard; target = "backstage"; seqT0 = -1; fxArmed = false; tvIsOn = false; tv.turnOff();
+  backstageWall.userData.goto(itemIdx);
+  view = VIEW_BACKSTAGE;
+  syncActionBar();
+  syncHint();
+  remoteHost?.broadcast();
+}
 function jumpToBookChapter(chapterIdx) {
   const bookCard = cards.find((c) => CARDS[c.userData.i].target === "book");
   if (!bookCard) return;
@@ -738,6 +765,15 @@ function syncActionBar() {
     captionEl.hidden = true;
     linksEl.hidden = true;
     syncFormulaPlaque();
+    return;
+  }
+  if (target === "backstage") {
+    const bs = backstageWall.userData;
+    const meta = bs.getMeta ? bs.getMeta(lang) : { caption: "", links: [] };
+    const actions = bs.index === 2
+      ? [{ label: lang === "es" ? "🧊 Ver Sello Dimir 3D" : "🧊 View 3D Dimir Signet", onClick: () => jumpToGalleryModel(5) }]
+      : [];
+    renderActionDock({ showCycle: true, counter: `${bs.index + 1} / ${bs.count}`, caption: meta.caption, links: meta.links, actions });
     return;
   }
   if (target === "book") {
@@ -772,7 +808,7 @@ function syncActionBar() {
           { label: lang === "es" ? "📖 Ver tesis (Libro)" : "📖 View Thesis (Book)", onClick: () => jumpToBookChapter(2) },
         ],
         4: [{ label: lang === "es" ? "📺 Ver en TV (FinOps)" : "📺 View on TV (FinOps)", onClick: () => jumpToTVSlide(0) }],
-        5: [{ label: lang === "es" ? "📖 Ver en Libro (Dimir)" : "📖 View in Book (Dimir)", onClick: () => jumpToBookChapter(5) }],
+        5: [{ label: lang === "es" ? "🎭 Detrás del Telón (Dimir)" : "🎭 Behind the Curtain (Dimir)", onClick: () => jumpToBackstage(2) }],
       };
       renderActionDock({
         showCycle: true,
@@ -988,6 +1024,9 @@ function updateSeq(now) {
       if (target === "right") {
         rightTourIndex = 0;
         applyRightTourView();
+      } else if (target === "backstage") {
+        view = VIEW_BACKSTAGE;
+        backstageWall.userData.goto(0);
       } else if (target === "book") {
         view = VIEW_BOOK;
         const b = decorById.left.userData.book;
@@ -1160,7 +1199,7 @@ addEventListener("wheel", (e) => {
   }
   if (
     played &&
-    (target === "tv" || target === "left" || target === "right" || target === "book") &&
+    (target === "tv" || target === "left" || target === "right" || target === "book" || target === "backstage") &&
     !tvApps?.isActive()
   ) {
     const delta = Math.abs(dy) >= Math.abs(dx) ? dy : dx;
@@ -1193,7 +1232,7 @@ addEventListener("keydown", (e) => {
     return;
   }
   if (e.key === "Escape" && (played || qrViewActive || tvApps?.isActive())) back();
-  if (played && (target === "tv" || target === "left" || target === "right" || target === "book") && !tvApps?.isActive()) {
+  if (played && (target === "tv" || target === "left" || target === "right" || target === "book" || target === "backstage") && !tvApps?.isActive()) {
     if (e.key === "ArrowRight") cycleBy(1);
     if (e.key === "ArrowLeft") cycleBy(-1);
   }
@@ -1254,6 +1293,7 @@ function getRemoteSnapshot() {
     nowLabel,
     view: view === VIEW_HAND ? "hand" : view === VIEW_TV ? "tv" : view === VIEW_LEFT ? "left"
       : view === VIEW_BOOK ? "book"
+      : view === VIEW_BACKSTAGE ? "backstage"
       : view === VIEW_RIGHT || Object.values(MATH_STOP_VIEWS).includes(view) ? "right" : "transition",
     cycleIndex: target === "tv" ? tvSlideIndex : target === "right" ? rightTourIndex : target === "book" ? decorById.left.userData.book.index : (target && decorById[target] ? decorById[target].userData.index : null),
     cycleCount: target === "tv" ? TV_SLIDES.length : target === "right" ? totalRight : target === "book" ? decorById.left.userData.book.count : (target && decorById[target] ? decorById[target].userData.count : null),
@@ -1284,7 +1324,7 @@ function handleRemoteCmd(msg) {
   } else if (msg.action === "tvControl" && msg.ctrl) {
     activateTVControl(msg.ctrl);
   } else if (msg.action === "cycle") {
-    if (played && (target === "tv" || target === "left" || target === "right" || target === "book")) cycleBy(msg.delta || 1);
+    if (played && (target === "tv" || target === "left" || target === "right" || target === "book" || target === "backstage")) cycleBy(msg.delta || 1);
   } else if (msg.action === "cycleFormula") {
     if (played && target === "right" && formulaPlaque && !formulaPlaque.hidden) {
       formulaPlaque.click();
@@ -1444,6 +1484,7 @@ window.__CV__ = {
     target,
     view: view === VIEW_HAND ? "hand" : view === VIEW_TV ? "tv" : view === VIEW_LEFT ? "left"
       : view === VIEW_BOOK ? "book"
+      : view === VIEW_BACKSTAGE ? "backstage"
       : view === VIEW_RIGHT || Object.values(MATH_STOP_VIEWS).includes(view) ? "right" : "transition",
     cycleIndex: target === "tv" ? tvSlideIndex : target === "book" ? decorById.left.userData.book.index : (target && decorById[target] ? decorById[target].userData.index : null),
     cycleCount: target === "tv" ? TV_SLIDES.length : target === "book" ? decorById.left.userData.book.count : (target && decorById[target] ? decorById[target].userData.count : null),
@@ -1481,6 +1522,8 @@ window.__CV__ = {
 // ---------- Loop ----------
 let lastT = performance.now() / 1000;
 let lastMathT = "";
+const _camTargetDir = new THREE.Vector3();
+const _camCurDir = new THREE.Vector3();
 function tick() {
   requestAnimationFrame(tick);
   if (document.hidden) { lastT = performance.now() / 1000; return; }
@@ -1514,7 +1557,15 @@ function tick() {
   dockLedMat.color.setHex(played ? 0x29e5ff : 0xd4a44a);
   const t = performance.now() / 1000;
   decor.forEach((o) => o.userData.update?.(t));
-  camPos.lerp(view.pos, camK); camLook.lerp(view.look, camK);
+  camPos.lerp(view.pos, camK);
+  _camTargetDir.copy(view.look).sub(view.pos);
+  _camCurDir.copy(camLook).sub(camPos);
+  if (_camTargetDir.lengthSq() > 0.01 && _camCurDir.lengthSq() > 0.01) {
+    _camTargetDir.normalize();
+    _camCurDir.normalize();
+    if (_camTargetDir.dot(_camCurDir) < -0.2) camLook.x += (14 - camLook.x) * camK;
+  }
+  camLook.lerp(view.look, camK);
   camera.position.copy(camPos); camera.lookAt(camLook);
   bloom.render();
 }

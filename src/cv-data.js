@@ -413,24 +413,133 @@ export const BOOK_CHAPTERS = [
       { url: "https://www.linkedin.com/in/sanhuezafce", label: { es: "LinkedIn ↗", en: "LinkedIn ↗" } },
     ],
   },
+];
+
+// Behind the Curtain — 4th-wall backstage gallery items (personal hobbies outside work)
+export const BACKSTAGE_ITEMS = [
   {
-    style: "creative", rank: "06", suit: "UB",
+    id: "tabletop",
+    photo: null, // Drop a photo at assets/hobbies/tabletop.jpg and set photo: "assets/hobbies/tabletop.jpg"
+    accent: "#f5b962",
+    icon: "🎲",
     es: {
-      title: "Hobbies · Dimir {U/B}",
-      sub: "Magic: The Gathering · Próximamente fotos",
-      body: "Espacio reservado para fotos e historias personales — guiño a Magic: The Gathering y la Casa Dimir (Azul/Negro).",
-      detail: "Sección en preparación para sumar fotos personales.\n\nMientras tanto, un guiño a Magic: The Gathering y los colores Dimir {U/B} (Azul/Negro — estrategia, información y control). También puedes ver la moneda 3D flotante del Sello Dimir en la Galería 3D a la derecha.",
+      kicker: "DETRÁS DEL TELÓN · 01 / 04",
+      title: "Juegos de Mesa",
+      sub: "Estrategia, sistemas y tardes de tablero",
+      caption: "Fig. 01 — Estrategia y mecánicas en la mesa",
+      tag: "SISTEMAS Y JUEGO",
+      bullets: [
+        "Juegos de tablero y estrategia — donde las reglas limpias, la tensión y la toma de decisiones brillan.",
+        "Inspiración directa para convertir este CV en un tapete interactivo con cartas físicas en vez de un PDF.",
+        "Lo mejor: aprender sistemas nuevos rápido y compartir una buena partida con amigos.",
+      ],
     },
     en: {
-      title: "Hobbies · Dimir {U/B}",
-      sub: "Magic: The Gathering · Photos coming soon",
-      body: "Placeholder reserved for personal photos & stories — with a nod to Magic: The Gathering and House Dimir (Blue/Black).",
-      detail: "Section on standby for personal photos.\n\nIn the meantime, a nod to Magic: The Gathering and Dimir {U/B} colors (Blue/Black — strategy, knowledge, and control). Check out the floating 3D Dimir Signet / {U/B} mana coin in the 3D Gallery on the right.",
+      kicker: "BEHIND THE CURTAIN · 01 / 04",
+      title: "Tabletop Games",
+      sub: "Strategy, systems & tabletop nights",
+      caption: "Fig. 01 — Strategy & tabletop nights",
+      tag: "SYSTEMS & PLAY",
+      bullets: [
+        "Board games & tabletop strategy — where clean rules, tension, and clever mechanics meet.",
+        "Direct inspiration for turning this CV into a physical playmat with tactile chips instead of a PDF.",
+        "Favorite part: learning new systems quickly and sharing a great table with friends.",
+      ],
+    },
+  },
+  {
+    id: "music",
+    photo: null, // Drop a photo at assets/hobbies/music.jpg and set photo: "assets/hobbies/music.jpg"
+    accent: "#ff55dc",
+    icon: "🎸",
+    es: {
+      kicker: "DETRÁS DEL TELÓN · 02 / 04",
+      title: "Tocar Música",
+      sub: "Instrumentos, riffs y diseño sonoro",
+      caption: "Fig. 02 — Ritmo, riffs e improvisación",
+      tag: "SONIDO Y RITMO",
+      bullets: [
+        "Tocar música como espacio creativo fuera del código — ritmo, tono e improvisación.",
+        "Desde riffs pesados hasta texturas de sintetizador, el sonido es la mitad de la atmósfera de cualquier proyecto.",
+        "Razón por la cual este portafolio esconde un sintetizador DJ en vivo dentro del control remoto.",
+      ],
+    },
+    en: {
+      kicker: "BEHIND THE CURTAIN · 02 / 04",
+      title: "Playing Music",
+      sub: "Instruments, riffs & sound design",
+      caption: "Fig. 02 — Rhythm, riffs & late-night jamming",
+      tag: "SOUND & RHYTHM",
+      bullets: [
+        "Playing music as a creative outlet outside code — rhythm, tone, and improvisation.",
+        "From heavy riffs to synth textures, sound design is half the atmosphere of anything I build.",
+        "Why this portfolio hides a playable Web Audio DJ synthesizer inside the phone remote.",
+      ],
+    },
+  },
+  {
+    id: "mtg",
+    photo: null, // Drop a photo at assets/hobbies/mtg-dimir.jpg and set photo: "assets/hobbies/mtg-dimir.jpg"
+    accent: "#5be4fa",
+    icon: "💧💀",
+    es: {
+      kicker: "DETRÁS DEL TELÓN · 03 / 04",
+      title: "Magic: The Gathering",
+      sub: "Casa Dimir {U/B} · Control e intriga",
+      caption: "Fig. 03 — Casa Dimir {U/B} · Estrategia y sinergia",
+      tag: "CASA DIMIR {U/B}",
+      bullets: [
+        "Casa Dimir ({U/B}) de corazón — ventaja de cartas, timing e información oculta.",
+        "Armar mazos activa exactamente el mismo músculo que la arquitectura de software: sinergias, trade-offs y casos borde.",
+        "Acompañado por la moneda 3D flotante del Sello Dimir en la Galería 3D.",
+      ],
+    },
+    en: {
+      kicker: "BEHIND THE CURTAIN · 03 / 04",
+      title: "Magic: The Gathering",
+      sub: "House Dimir {U/B} · Control & intrigue",
+      caption: "Fig. 03 — House Dimir {U/B} · Strategy & synergy",
+      tag: "HOUSE DIMIR {U/B}",
+      bullets: [
+        "House Dimir ({U/B}) at heart — card advantage, timing, and hidden information.",
+        "Deckbuilding scratches the exact same itch as software architecture: synergies, trade-offs, and edge cases.",
+        "Paired with the floating 3D Dimir mana signet in the 3D Gallery.",
+      ],
+    },
+  },
+  {
+    id: "horror",
+    photo: null, // Drop a photo at assets/hobbies/horror.jpg and set photo: "assets/hobbies/horror.jpg"
+    accent: "#e06278",
+    icon: "📼",
+    es: {
+      kicker: "DETRÁS DEL TELÓN · 04 / 04",
+      title: "Cine de Terror",
+      sub: "Atmósfera, iluminación y suspenso",
+      caption: "Fig. 04 — Atmósfera, sombras y cine de terror",
+      tag: "ATMÓSFERA Y CINE",
+      bullets: [
+        "Fanático del cine de terror — especialmente la atmósfera, el ritmo, los efectos prácticos y el diseño sonoro.",
+        "El buen terror demuestra cuánta narrativa vive en la iluminación, las sombras y lo que se deja fuera de cuadro.",
+        "De ahí el gusto por los monitores CRT oscuros, el grano analógico y las luces de estudio.",
+      ],
+    },
+    en: {
+      kicker: "BEHIND THE CURTAIN · 04 / 04",
+      title: "Horror Movies",
+      sub: "Atmosphere, cinematography & suspense",
+      caption: "Fig. 04 — Mood, lighting & horror cinema",
+      tag: "ATMOSPHERE & CRAFT",
+      bullets: [
+        "Big fan of horror cinema — especially atmosphere, pacing, practical effects, and sound design.",
+        "Great horror proves how much storytelling lives in lighting, shadows, and what you leave unseen.",
+        "Notice the moody CRT scanlines, analog grain, and dark studio framing across this diorama.",
+      ],
     },
   },
 ];
 
-// 4 streamlined section chips in the hand — enter any section and cycle through all its items with ◀ ▶
+// 5 section chips in the hand — 4 work/demo chips + 1 4th-wall backstage chip
 export const CARDS = [
   {
     style: "programming", rank: "01", suit: "ENG", target: "tv",
@@ -448,14 +557,14 @@ export const CARDS = [
   {
     style: "academic", rank: "02", suit: "EDU", target: "book", slot: 0,
     es: {
-      title: "Educación", sub: "VOLUMEN // CAP. 01–06",
-      body: "Cap. 01 · Perfil y Biografía\nCap. 02 · Grados U. de Chile\nCap. 03 · Tesis ACM ITiCSE 2024\nCap. 04 · Docencia y Cátedra\nCap. 05 · Contacto y Enlaces\nCap. 06 · Hobbies · Dimir",
-      detail: "Abre el libro para recorrer perfil, formación en la Universidad de Chile, tesis de Magíster, docencia, contacto y hobbies.",
+      title: "Educación", sub: "VOLUMEN // CAP. 01–05",
+      body: "Cap. 01 · Perfil y Biografía\nCap. 02 · Grados U. de Chile\nCap. 03 · Tesis ACM ITiCSE 2024\nCap. 04 · Docencia y Cátedra\nCap. 05 · Contacto y Enlaces",
+      detail: "Abre el libro para recorrer perfil, formación en la Universidad de Chile, tesis de Magíster, docencia y contacto.",
     },
     en: {
-      title: "Education", sub: "VOLUME // CH. 01–06",
-      body: "Ch. 01 · Profile & Bio\nCh. 02 · U. of Chile Degrees\nCh. 03 · Thesis ACM ITiCSE 2024\nCh. 04 · Teaching & Mentoring\nCh. 05 · Contact & Links\nCh. 06 · Hobbies · Dimir",
-      detail: "Open the book to browse my profile, University of Chile degrees, Master's thesis, teaching, contact details, and hobbies.",
+      title: "Education", sub: "VOLUME // CH. 01–05",
+      body: "Ch. 01 · Profile & Bio\nCh. 02 · U. of Chile Degrees\nCh. 03 · Thesis ACM ITiCSE 2024\nCh. 04 · Teaching & Mentoring\nCh. 05 · Contact & Links",
+      detail: "Open the book to browse my profile, University of Chile degrees, Master's thesis, teaching, and contact details.",
     },
   },
   {
@@ -482,6 +591,19 @@ export const CARDS = [
       title: "Demo", sub: "3D GALLERY · SHADERS · CRT",
       body: "▸ 3D Models · CubeSats, Dimir\n▸ Shaders · Mountains & Waves\n▸ CRT Apps · Parsons & >_ CLI",
       detail: "Explore all 6 procedural 3D models, live diorama math stops, and launch the interactive Parsons Problem or programmable CRT CLI.",
+    },
+  },
+  {
+    style: "backstage", rank: "05", suit: "META", target: "backstage",
+    es: {
+      title: "Detrás del Telón", sub: "4ª PARED // HOBBIES",
+      body: "• Juegos de Mesa\n• Tocar Música\n• Magic: The Gathering\n• Cine de Terror",
+      detail: "Gira la cámara 180° detrás del escenario para ver el lado personal: juegos de mesa, música, Magic (Casa Dimir) y cine de terror.",
+    },
+    en: {
+      title: "Behind the Curtain", sub: "4TH WALL // HOBBIES",
+      body: "• Tabletop Games\n• Playing Music\n• Magic: The Gathering\n• Horror Movies",
+      detail: "Flip the camera 180° behind the stage for the person behind the work: tabletop games, playing music, Magic (Dimir), and horror movies.",
     },
   },
 ];

@@ -158,7 +158,9 @@ async function main() {
     const tvIdx = CARDS.findIndex((c) => c.target === "tv");
     const certIdx = CARDS.findIndex((c) => c.target === "left");
     const galleryIdx = CARDS.findIndex((c) => c.target === "right");
-    assert.equal(CARDS.length, 4, "Hand should have 4 streamlined section chips");
+    const backstageIdx = CARDS.findIndex((c) => c.target === "backstage");
+    assert.equal(CARDS.length, 5, "Hand should have 4 work chips + Behind the Curtain 5th chip");
+    assert.ok(backstageIdx >= 0, "Behind the Curtain chip should exist");
 
     await page.evaluate((i) => window.__CV__.playCard(i), bookIdx);
     await waitForView(page, "book");
@@ -176,6 +178,25 @@ async function main() {
     await page.waitForTimeout(150);
     const revealed = await copyEmailBtn.textContent();
     assert.ok(revealed.includes("@gmail.com"), "Clicking copy-email should reveal assembled GitHub email");
+    await page.keyboard.press("Escape");
+    await waitForView(page, "hand");
+
+    // 3b. Play Behind the Curtain chip (5th chip) -> 180° 4th-wall flip to Backstage Hobbies wall
+    await page.evaluate((i) => window.__CV__.playCard(i), backstageIdx);
+    await waitForView(page, "backstage");
+    await page.waitForTimeout(900);
+    assert.equal(await page.locator("#cycle-count").textContent(), "1 / 4", "Backstage wall should start at 1 / 4 (Tabletop Games)");
+    await snap(page, "03a-backstage-tabletop-en");
+    await page.click("#next");
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator("#cycle-count").textContent(), "2 / 4", "Backstage next should advance to Playing Music");
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator("#cycle-count").textContent(), "3 / 4", "ArrowRight should advance to Magic: The Gathering");
+    await snap(page, "03a2-backstage-mtg-en");
+    await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator("#cycle-count").textContent(), "4 / 4", "Wheel should advance to Horror Movies");
     await page.keyboard.press("Escape");
     await waitForView(page, "hand");
 
