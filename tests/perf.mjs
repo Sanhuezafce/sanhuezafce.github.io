@@ -22,6 +22,7 @@ const MIME = {
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".jpg": "image/jpeg",
   ".mp3": "audio/mpeg",
   ".glb": "model/gltf-binary",
 };
@@ -79,6 +80,7 @@ async function waitForView(page, expected, timeoutMs = 8000) {
 }
 
 async function measureScenario(page, name, setupFn) {
+  process.stderr.write(`[perf] running ${name} (${FRAMES} frames)...\n`);
   await setupFn();
   // Settle camera / initial transition deterministically
   await page.waitForTimeout(450);

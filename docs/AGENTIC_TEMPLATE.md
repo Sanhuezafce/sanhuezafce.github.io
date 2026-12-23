@@ -94,6 +94,19 @@ PERF_FRAMES=45 PERF_BASELINE=/tmp/perf-base.json npm run perf
 | `crtUploads` | Redundant `CanvasTexture.needsUpdate = true` uploads | `0` on static TV channels; throttled only for animated CRT apps (`plot`, standby) |
 | `drawCalls` | WebGL draw-call proliferation from new 3D props | Keep steady; merge/instance repeated geometry and avoid per-prop shadow maps |
 
+### Recorded v3 Baseline (`docs/perf-v3-baseline.json`)
+
+Captured on `main` via `PERF_FRAMES=30 PERF_OUT=docs/perf-v3-baseline.json npm run perf` (1440×900 headless Chromium with SwiftShader software WebGL — absolute FPS/ms reflect CPU software rendering; compare relative deltas and structural counters against `PERF_BASELINE=docs/perf-v3-baseline.json`):
+
+| Scenario | Avg FPS (SwiftShader) | p50 ms | p95 ms | LongTasks | StyleWrites | CRT Uploads |
+|---|---:|---:|---:|---:|---:|---:|
+| `1. idle_hand` | 1.6 | 616.6 | 1666.6 | 0 | 0 | 0 |
+| `2. book_education` | 1.3 | 733.2 | 1983.2 | 0 | 0 | 0 |
+| `3. tv_programming` | 0.9 | 1216.6 | 2416.6 | 0 | 0 | 0 |
+| `4. tv_parsons` | 0.9 | 983.2 | 2699.9 | 0 | 6 | 0 |
+| `5. tv_cli_plot` | 0.9 | 1116.6 | 2116.6 | 0 | 0 | 29 |
+| `6. demo_gallery` | 2.7 | 299.9 | 900.0 | 0 | 0 | 0 |
+
 ### Adding Future Features to the Performance Reviewer
 
 Whenever you add a new interactive view, heavy 3D artifact, or shader effect (for example, a new camera mode or animated diorama prop):
