@@ -112,21 +112,19 @@ PERF_FRAMES=30 PERF_BASELINE=docs/perf-v3-baseline.json npm run perf
 URL=https://sanhuezafce.github.io npm run perf
 ```
 
-### Recorded v3 Baseline (`docs/perf-v3-baseline.json`) & Post-PR #40 7-Scenario Run
+### Recorded 7-Scenario Baseline (`docs/perf-v3-baseline.json`)
 
-> **Hardware caveat:** Both tables below were captured on a CPU-only Linux VM running Chromium **SwiftShader** software WebGL (`PERF_FRAMES=30`). Absolute FPS/ms reflect software rasterization, **not** real GPU performance. Use **relative deltas** (`PERF_BASELINE`) and the **structural counters** (`LongTasks`, `StyleWrites`, `CRT Uploads`, `Draw Calls`) as hard gates; run `npm run perf` on a GPU machine for true 60 FPS measurements.
+> **Hardware caveat:** Captured on `main` (`60eb430`) on a CPU-only Linux VM running Chromium **SwiftShader** software WebGL (`PERF_FRAMES=30`). Absolute FPS/ms reflect software rasterization, **not** real GPU performance. Use **relative deltas** (`PERF_BASELINE=docs/perf-v3-baseline.json`) and the **structural counters** (`LongTasks`, `StyleWrites`, `CRT Uploads`, `Draw Calls`) as hard gates; run `npm run perf` on a GPU machine for true 60 FPS measurements.
 
 | Scenario | Avg FPS (SwiftShader) | p50 ms | p95 ms | p99 ms | LongTasks | StyleWrites | CRT Uploads | Draw Calls |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `1. idle_hand` | 1.8 | 516.7 | 950.0 | 1133.2 | 0 | 0 | 0 | 1 |
-| `2. book_education` | 1.3 | 750.0 | 1683.2 | 2433.2 | 0 | 0 | 0 | 1 |
-| `3. tv_programming` | 1.0 | 983.2 | 1966.7 | 2733.3 | 0 | 0 | 0 | 1 |
-| `4. tv_parsons` | 0.9 | 1049.9 | 2699.9 | 3249.9 | 0 | 6 | 0 | 1 |
-| `5. tv_cli_plot` | 0.8 | 1433.4 | 2716.6 | 3016.5 | 0 | 6 | 29 | 1 |
-| `6. demo_gallery` | 3.2 | 283.3 | 700.0 | 816.6 | 0 | 0 | 0 | 1 |
-| `7. backstage_hobbies` | 4.5 | 183.3 | 516.7 | 633.3 | 0 | 0 | 0 | 1 |
-
-*(Note: `docs/perf-v3-baseline.json` holds scenarios 1–6 from v3 before `7. backstage_hobbies` was added in PR #40. Refresh `docs/perf-v3-baseline.json` when establishing a new 7-scenario baseline.)*
+| `1. idle_hand` | 2.1 | 433.3 | 1133.3 | 1666.6 | 0 | 0 | 0 | 1 |
+| `2. book_education` | 1.4 | 666.7 | 1650.0 | 1699.9 | 0 | 0 | 0 | 1 |
+| `3. tv_programming` | 1.1 | 816.6 | 2133.3 | 2249.9 | 0 | 0 | 0 | 1 |
+| `4. tv_parsons` | 1.1 | 783.3 | 2199.9 | 2300.0 | 0 | 0 | 0 | 1 |
+| `5. tv_cli_plot` | 1.1 | 866.6 | 1716.6 | 1766.6 | 0 | 0 | 29 | 1 |
+| `6. demo_gallery` | 2.9 | 300.0 | 833.3 | 1083.3 | 0 | 0 | 0 | 1 |
+| `7. backstage_hobbies` | 1.7 | 566.7 | 1416.6 | 1566.7 | 0 | 0 | 0 | 1 |
 
 ### Hard Performance Guardrails (Do Not Regress)
 - **`longTasks`:** Must remain `0` on steady-state scenes (stalls cause Web Audio BGM stutter).
